@@ -102,6 +102,19 @@ function aptidaoAdulto(aluno, checkins, hojeISO) {
 
 // Barra de progresso do próximo passo: adulto conta as aulas desde a faixa (meta proporcional ao passo);
 // kids, as aulas desde a última graduação (mínimo do mês).
+// Grava uma graduação: muda a ficha e entra no histórico. escolha = { tipo: "grau" } ou { tipo: "faixa", proxima }.
+// Devolve o registro do histórico, ou null se não deu para graduar (5º grau, faixa sem destino).
+export function graduarAluno(d, aluno, escolha, hojeISO, extra = {}) {
+  const graus = Number(aluno.graus) || 0;
+  if (escolha?.tipo === "faixa" && escolha.proxima) Object.assign(aluno, { faixa: escolha.proxima, graus: 0, desdeFaixa: hojeISO });
+  else if (escolha?.tipo === "grau" && graus < 4) aluno.graus = graus + 1;
+  else return null;
+  aluno.ultimaGraduacao = hojeISO;
+  const reg = { alunoId: aluno.id, data: hojeISO, faixa: aluno.faixa, graus: aluno.graus, ...extra };
+  d.graduacoes.push(reg);
+  return reg;
+}
+
 export function progressoGraduacao(aluno, apt) {
   if (ehKids(aluno)) return { feitas: apt.aulas, necessarias: REGRAS_KIDS.aulasPorGrau };
   return { feitas: apt.aulas, necessarias: apt.aulasNecessarias || 0 };

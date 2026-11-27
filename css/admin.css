@@ -979,3 +979,23 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
   .rel-quadro{font-size:13px;font-weight:700}
   @page{margin:14mm}
 }
+/* Graduações: seleção de vários aptos e cartão "Passam para Adultos" */
+.barra-sel{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;position:sticky;bottom:10px;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.barra-sel #sel-conta{flex:1;font-size:13px}
+.barra-sel .btn:disabled{opacity:.5;cursor:not-allowed}
+.apto-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.apto-topo>a{min-width:0;color:inherit;text-decoration:none}
+.sel-um input{width:22px;height:22px;accent-color:var(--red,#d60b14);cursor:pointer}
+.card.apto.sel{border-color:var(--red,#d60b14);box-shadow:0 0 0 2px rgba(214,11,20,.15)}
+.vira-adultos{display:flex;flex-direction:column}
+.vira-adulto{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #f0d39a}
+.vira-adulto:last-child{border-bottom:0}
+.vira-adulto .promo{display:flex;align-items:center;gap:8px;min-width:0}
+.vira-adulto>.pessoa{min-width:0}
+.vira-adulto .promo small{font-size:12px;color:var(--muted);white-space:nowrap}
+@media (max-width:699px){
+  .vira-adulto{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  .vira-adulto>:first-child{grid-column:1/-1}
+
+  .barra-sel .btn{width:100%;justify-content:center}
+}

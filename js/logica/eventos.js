@@ -1,6 +1,6 @@
 // Página do evento: graduação (quem troca de faixa, quem pega grau), campeonato (categorias e medalhas)
 // e confraternização (acompanhantes e pagamento). Os dados de cada participante ficam em ev.detalhes[alunoId].
-import { aptidao, idadeEm, ehKids } from "./graduacao.js";
+import { aptidao, idadeEm, ehKids, graduarAluno } from "./graduacao.js";
 import { categoriaIdade, categoriaPeso } from "./categorias.js";
 import { nomeFaixa } from "../ui/faixa.js";
 
@@ -39,12 +39,7 @@ export function aplicarGraduacoes(d, ev, escolhas, hoje) {
   for (const e of escolhas) {
     const a = d.alunos.find(x => x.id === e.id);
     if (!a || ev.graduados.some(g => g.alunoId === a.id)) continue;
-    if (e.tipo === "faixa" && e.proxima) Object.assign(a, { faixa: e.proxima, graus: 0, desdeFaixa: hoje });
-    else if (e.tipo === "grau" && (Number(a.graus) || 0) < 4) a.graus = (Number(a.graus) || 0) + 1;
-    else continue;
-    a.ultimaGraduacao = hoje;
-    const reg = { alunoId: a.id, data: hoje, faixa: a.faixa, graus: a.graus };
-    d.graduacoes.push(ev.id ? { ...reg, eventoId: ev.id } : reg);
+    if (!graduarAluno(d, a, e, hoje, ev.id ? { eventoId: ev.id } : {})) continue;
     ev.graduados.push({ alunoId: a.id, tipo: e.tipo, faixa: a.faixa, graus: a.graus });
     n++;
   }

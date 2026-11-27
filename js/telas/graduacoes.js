@@ -3,11 +3,11 @@
 import { esc, perguntar, toast, dataLonga } from "../ui/util.js";
 import { faixaSVG, nomeFaixa, faixasDe, CORES_FAIXA, corBase } from "../ui/faixa.js";
 import { hojeISO } from "../logica/datas.js";
-import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, REGRAS, REGRAS_KIDS, progressoGraduacao } from "../logica/graduacao.js";
+import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, REGRAS, REGRAS_KIDS, progressoGraduacao, graduarAluno } from "../logica/graduacao.js";
 import { cabecalho, pessoa, faixaCelula, porId, aba, daAba, abasCategoria, ligarAbas, anosTexto, estrelas } from "./comum.js";
 import { mediaComportamento } from "../logica/familia.js";
 
-const estado = { aba: "Aptos" };
+const estado = { aba: "Aptos", sel: new Set() };
 
 function situacao(a, apt, hoje) {
   const R = regrasDe(a), kids = a.categoria === "kids";
@@ -47,21 +47,26 @@ export default {
 
     const cartaoVirarAdulto = viramAdultos.length ? `<div class="card" style="border-color:#f0d39a;background:#fffaf0">
         <div class="card-cab"><div><h3>Passam para Adultos</h3><small>completaram ${REGRAS_KIDS.idadeAdulto} anos</small></div></div>
-        <div class="lista">${viramAdultos.map(a => `<div>${pessoa(a, `${anosTexto(idadeEm(a.nascimento, hoje))} · ${nomeFaixa(a.faixa)}`)}
-          <div class="promo" style="margin-left:auto">${faixaSVG(a.faixa, a.graus, { mini: true })}<span class="seta">→</span>${faixaSVG(faixaAdulta(a.faixa), 0, { mini: true })}</div>
+        <div class="vira-adultos">${viramAdultos.map(a => `<div class="vira-adulto">${pessoa(a, `${anosTexto(idadeEm(a.nascimento, hoje))} · ${nomeFaixa(a.faixa)}`)}
+          <div class="promo">${faixaSVG(a.faixa, a.graus, { mini: true })}<span class="seta">→</span>${faixaSVG(faixaAdulta(a.faixa), 0, { mini: true })}<small>${nomeFaixa(faixaAdulta(a.faixa))} adulto</small></div>
           <button class="btn peq" data-adulto="${esc(a.id)}">Passar para Adultos</button></div>`).join("")}</div></div>` : "";
 
     const conteudo = estado.aba === "Aptos"
       ? (aptos.length ? `<div class="grade3">${aptos.map(({ a, apt }) => {
           const nova = apt.tipo === "faixa" ? { faixa: apt.proximaFaixa, graus: 0 } : { faixa: a.faixa, graus: a.graus + 1 };
-          return `<div class="card" style="display:flex;flex-direction:column;gap:12px">
-            <a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, `${kids ? `${anosTexto(idadeEm(a.nascimento, hoje))} · ` : ""}${apt.aulas} aulas desde ${dataLonga(a.ultimaGraduacao)}`)}</a>
+          return `<div class="card apto${estado.sel.has(a.id) ? " sel" : ""}" style="display:flex;flex-direction:column;gap:12px">
+            <div class="apto-topo"><a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, `${kids ? `${anosTexto(idadeEm(a.nascimento, hoje))} · ` : ""}${apt.aulas} aulas desde ${dataLonga(a.ultimaGraduacao)}`)}</a>
+              <label class="check sel-um" title="Selecionar ${esc(a.nome)}"><input type="checkbox" data-sel="${esc(a.id)}"${estado.sel.has(a.id) ? " checked" : ""} aria-label="Selecionar ${esc(a.nome)}"></label></div>
             <div class="promo">${faixaSVG(a.faixa, a.graus)}<span class="seta">→</span>${faixaSVG(nova.faixa, nova.graus)}</div>
             ${kids ? (() => { const m = mediaComportamento(d.avaliacoes || [], a.id); return m == null ? '<small class="muted">Sem avaliação de comportamento</small>'
               : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><small class="muted">Comportamento</small>${estrelas(m)}<b style="font-size:13px">${String(m).replace(".", ",")}</b>${m < 3 ? '<span class="pill alerta">abaixo de 3</span>' : ""}</div>`; })() : ""}
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">${situacao(a, apt, hoje)}
               <button class="btn peq" data-graduar="${esc(a.id)}">${apt.tipo === "faixa" ? "Trocar faixa" : "Dar grau"}</button></div></div>`;
-        }).join("")}</div>` : `<div class="card vazio">Ninguém apto agora. ${regraTexto}</div>`)
+        }).join("")}</div>
+        <div class="barra-sel">
+          <label class="check"><input type="checkbox" id="sel-todos"${aptos.every(x => estado.sel.has(x.a.id)) ? " checked" : ""}> Selecionar todos</label>
+          <span class="muted" id="sel-conta"></span>
+          <button class="btn" id="grad-sel">Graduar selecionados</button></div>` : `<div class="card vazio">Ninguém apto agora. ${regraTexto}</div>`)
       : estado.aba === "Todos"
       ? `<div class="card">${lista.length ? `<table class="tabela resp"><thead><tr><th>${kids ? "Criança" : "Aluno"}</th><th>Faixa</th><th>Aulas p/ próximo grau</th><th>Situação</th></tr></thead><tbody>${lista
           .sort((x, y) => faixas.indexOf(y.a.faixa) - faixas.indexOf(x.a.faixa) || y.a.graus - x.a.graus || x.a.nome.localeCompare(y.a.nome, "pt-BR"))
@@ -94,12 +99,40 @@ export default {
       if (!apt.tipo) return;
       const texto = apt.tipo === "faixa" ? `${a.nome} passa para a faixa ${nomeFaixa(apt.proximaFaixa).toLowerCase()}.` : `${a.nome} recebe o ${a.graus + 1}º grau na faixa ${nomeFaixa(a.faixa).toLowerCase()}.`;
       if (!await perguntar("Confirmar graduação?", texto, "Graduar", "Cancelar")) return;
-      if (apt.tipo === "faixa") Object.assign(a, { faixa: apt.proximaFaixa, graus: 0, desdeFaixa: hoje });
-      else a.graus += 1;
-      a.ultimaGraduacao = hoje;
-      d.graduacoes.push({ alunoId: a.id, data: hoje, faixa: a.faixa, graus: a.graus });
+      if (!graduarAluno(d, a, { tipo: apt.tipo, proxima: apt.proximaFaixa }, hoje)) return;
+      estado.sel.delete(a.id);
       store.salvar(); toast(`Parabéns, ${a.nome.split(" ")[0]}! 🥋`); ctx.redesenhar();
     });
+
+    // Seleção: marcar vários aptos e graduar todos de uma vez.
+    const contar = () => {
+      const n = aptos.filter(x => estado.sel.has(x.a.id)).length, conta = el.querySelector("#sel-conta"), btn = el.querySelector("#grad-sel");
+      if (!btn) return;
+      conta.textContent = n ? `${n} selecionado${n === 1 ? "" : "s"}` : "Marque quem vai graduar";
+      btn.disabled = !n; btn.textContent = n ? `Graduar ${n} selecionado${n === 1 ? "" : "s"}` : "Graduar selecionados";
+      el.querySelector("#sel-todos").checked = n === aptos.length;
+    };
+    el.querySelectorAll("[data-sel]").forEach(c => c.onchange = () => {
+      if (c.checked) estado.sel.add(c.dataset.sel); else estado.sel.delete(c.dataset.sel);
+      c.closest(".apto")?.classList.toggle("sel", c.checked); contar();
+    });
+    el.querySelector("#sel-todos")?.addEventListener("change", e => {
+      aptos.forEach(x => { if (e.target.checked) estado.sel.add(x.a.id); else estado.sel.delete(x.a.id); });
+      el.querySelectorAll("[data-sel]").forEach(c => { c.checked = e.target.checked; c.closest(".apto")?.classList.toggle("sel", c.checked); });
+      contar();
+    });
+    el.querySelector("#grad-sel")?.addEventListener("click", async () => {
+      const escolhidos = aptos.filter(x => estado.sel.has(x.a.id));
+      if (!escolhidos.length) return;
+      const faixasN = escolhidos.filter(x => x.apt.tipo === "faixa").length, grausN = escolhidos.length - faixasN;
+      const nomes = escolhidos.map(x => x.a.nome.split(" ")[0]);
+      const texto = `${faixasN ? `${faixasN} troca${faixasN === 1 ? "" : "s"} de faixa` : ""}${faixasN && grausN ? " e " : ""}${grausN ? `${grausN} grau${grausN === 1 ? "" : "s"}` : ""}: ${nomes.slice(0, 8).join(", ")}${nomes.length > 8 ? ` e mais ${nomes.length - 8}` : ""}. A ficha de cada um muda e entra no histórico.`;
+      if (!await perguntar(`Graduar ${escolhidos.length} aluno${escolhidos.length === 1 ? "" : "s"}?`, texto, "Graduar", "Cancelar")) return;
+      const feitos = escolhidos.filter(x => graduarAluno(d, x.a, { tipo: x.apt.tipo, proxima: x.apt.proximaFaixa }, hoje)).length;
+      estado.sel.clear();
+      store.salvar(); toast(`${feitos} graduaç${feitos === 1 ? "ão registrada" : "ões registradas"} 🥋`); ctx.redesenhar();
+    });
+    contar();
     el.querySelectorAll("[data-adulto]").forEach(b => b.onclick = async () => {
       const a = d.alunos.find(x => x.id === b.dataset.adulto), nova = faixaAdulta(a.faixa);
       if (!await perguntar("Passar para Adultos?", `${a.nome} sai das turmas kids e começa como faixa ${nova} na turma de adultos. O plano passa para Mensal.`, "Passar", "Cancelar")) return;

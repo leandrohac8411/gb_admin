@@ -38,3 +38,17 @@ export async function lerAulas() {
   const s = await getDocs(collection(db, "portalAulas"));
   return s.docs.map(d => ({ id: d.id, ...d.data() }));
 }
+
+// Inscrições em eventos pedidas pelo portal (o painel junta nos inscritos e apaga).
+export async function inscricoesPendentes() {
+  const s = await getDocs(collection(db, "inscricoesAluno"));
+  return s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, criadoEm: x.criadoEm?.toMillis?.() }; });
+}
+
+export async function apagarInscricoesAluno(ids) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const lote = writeBatch(db);
+    ids.slice(i, i + 400).forEach(id => lote.delete(doc(db, "inscricoesAluno", id)));
+    await lote.commit();
+  }
+}

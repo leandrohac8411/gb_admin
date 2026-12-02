@@ -69,3 +69,8 @@ export async function presentesDaAula(turmaId, data) {
   const s = await getDoc(doc(db, "portalAulas", idAula(turmaId, data)));
   return s.exists() ? s.data().presentes || [] : null;
 }
+
+/* ---------- Eventos: o pedido de inscrição (entrar ou sair) que o painel junta nos inscritos ---------- */
+export const ouvirInscricoes = (alunoId, cb, erro) => onSnapshot(query(collection(db, "inscricoesAluno"), where("alunoId", "==", alunoId)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), erro);
+export const pedirInscricao = ({ alunoId, eventoId, quer, acompanhantes }) =>
+  setDoc(doc(db, "inscricoesAluno", `${alunoId}_${eventoId}`), { alunoId, eventoId, quer, acompanhantes, criadoEm: serverTimestamp() });

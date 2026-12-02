@@ -50,3 +50,7 @@ export const registrarPeso = (uid, peso) => n.registrarPeso(aluno.alunoId, peso)
 /* ---------- Grade, currículo e ciclo: da academia ---------- */
 export const chaveCurriculo = (programa, semana) => `${programa}-${semana}`;
 export const salvarTurma = daAcademia, excluirTurma = daAcademia, salvarCurriculo = daAcademia, importarCurriculo = daAcademia, adicionarAncora = daAcademia;
+
+/* ---------- Eventos: o aluno pede para entrar ou sair; a academia (painel) confirma ---------- */
+export const pedirInscricao = (eventoId, quer, acompanhantes = 0) =>
+  n.pedirInscricao({ alunoId: aluno.alunoId, eventoId, quer: !!quer, acompanhantes: Math.max(0, Math.min(10, Math.floor(Number(acompanhantes) || 0))) });

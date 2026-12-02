@@ -62,3 +62,17 @@ test("quem participou de cada aula: aluno liberado lê, só o painel grava", () 
   assert.match(bloco("portalAulas/{id}"), /allow read: if permitido\(\) \|\| aluno\(\);/);
   assert.match(bloco("portalAulas/{id}"), /allow write: if permitido\(\);/);
 });
+
+test("inscrição em evento: só o próprio aluno, em evento aberto, com formato conferido", () => {
+  const b = bloco("inscricoesAluno/{id}");
+  assert.match(b, /allow read: if permitido\(\) \|\| \(aluno\(\) && resource\.data\.alunoId == meuAlunoId\(\)\)/);
+  assert.match(b, /allow delete: if permitido\(\);/);
+  assert.match(b, /allow create, update: if aluno\(\) && inscricaoOk\(id, request\.resource\.data\)/);
+  const f = regras.slice(regras.indexOf("function inscricaoOk"));
+  assert.match(f, /hasOnly\(\['alunoId', 'eventoId', 'quer', 'acompanhantes', 'criadoEm'\]\)/);
+  assert.match(f, /d\.alunoId == meuAlunoId\(\)/);
+  assert.match(f, /id == d\.alunoId \+ '_' \+ d\.eventoId/);
+  assert.match(f, /d\.eventoId in get\(\/databases\/\$\(database\)\/documents\/portalGrade\/atual\)\.data\.eventosAbertos/);
+  assert.match(f, /d\.acompanhantes >= 0 && d\.acompanhantes <= 10/);
+  assert.match(f, /criadoEm == request\.time/);
+});

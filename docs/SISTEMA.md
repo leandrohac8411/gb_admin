@@ -364,6 +364,7 @@ Projeto `gbadmin-48ff9`, separado do Diário de Tatame. É usado no **plano grat
 | `diarios/{alunoId}/aulas` | Diário de cada aluno, um documento por aula (`turma_data`): `aula` = as anotações do Diário de Tatame num texto JSON de até 20 mil caracteres. Só o próprio aluno lê e grava (nem o painel lê). |
 | `portalAulas` | Portal do aluno: quem participou de cada aula adulta dos últimos 30 dias (`turmaId`, `data`, `presentes` = só os nomes). Escrito só pelo painel; qualquer aluno liberado lê. |
 | `checkinsAluno` | Check-in feito pelo aluno no celular (`aluno_turma_data`). O painel junta na lista de presença ao abrir e apaga. |
+| `inscricoesAluno` | Pedido de inscrição em evento pelo portal (`aluno_evento`: `quer`, `acompanhantes`). Só vale para evento da lista `eventosAbertos` do `portalGrade/atual`. O painel junta nos inscritos ao abrir e apaga. |
 | `alunos`, `turmas`, `checkins` | Coleções da etapa 1. Agora são **só leitura**, porque o conteúdo já foi copiado para o painel. |
 
 ### Os "baldes" da coleção `painel` (`js/logica/baldes.js`)
@@ -529,6 +530,11 @@ As **telas do Diário de Tatame** (mesmo visual e funções), com os dados do GB
 - **Grade:** a semana (dá para voltar até 4 semanas), o ciclo GB1/GB2 com o tema e as turmas do dia. Tocar numa aula de hoje ou de antes abre a **aula**: qual foi (tema e técnicas do ciclo), o roteiro com horários, a foto da academia e **quem participou**. Quem treinou nela vê **Ver meu diário** e **Editar** (dificuldades, técnicas, anotações); quem não treinou só vê; hoje, no horário, aparece **Fazer check-in**. Só leitura: a grade e o currículo são da academia.
 - **Check-in:** o formulário do Diário (foi essa aula ou outra, como saiu cada técnica, dificuldade, o que aprendi, o que revisar, onde sofreu no rola, duração). Só vale na academia (GPS) e de 30 min antes do início até 1 hora depois do fim. Salvar grava a presença (`checkinsAluno`) e o diário.
 - **Diário:** a lista das aulas (cada presença registrada pela academia ou pelo check-in vira uma aula), com filtros. **Aula:** a foto que a academia tirou, as anotações, **Editar aula** e **Apagar anotações** (a presença fica).
+- **Eventos:** botão **Eventos** no Início, logo abaixo do cartão vermelho. O selo escuro mostra quantos eventos ainda aceitam a inscrição dele; se ele já está inscrito em tudo, aparece **Inscrito ✓**. A tela (`#eventos`) lista os próximos eventos de adultos.
+  - O aluno pede **Quero participar** ou **Cancelar inscrição**. O cancelamento vale até a véspera e não vale com pagamento marcado.
+  - Campeonato mostra a categoria do aluno. Confraternização pede os acompanhantes (até 10). Graduação aparece só como aviso, porque a lista é da academia.
+  - O pedido vai para `inscricoesAluno/{aluno_evento}`. Ao abrir, o painel junta os pedidos nos inscritos por ordem de chegada, respeitando as vagas (`js/logica/portal-eventos.js`), e apaga o pedido depois de gravar.
+  - Até lá, o aluno vê "Pedido enviado".
 - **Evolução:** semana, mês, frequência, meu jogo e a linha do tempo dos graus (só o último tem data, a da última graduação).
 - **Perfil:** faixa, categoria de idade e de peso (nascimento e sexo informados pelo aluno), peso, meta por semana, aulas até a próxima faixa e Sair. O portal não cai por inatividade.
 - Ficam de fora por enquanto: foto do aluno (aula e perfil), aula fora da grade, registrar grau e mexer na grade/currículo.

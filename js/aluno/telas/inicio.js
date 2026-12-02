@@ -5,9 +5,11 @@ import { faixaSVG, CORES, NOMES, corDaFaixa, proximaFaixa } from "../ui/faixa.js
 import { anelSVG } from "../ui/graficos.js";
 import { esc, temaCurto, saudacao, iniciais, horaTexto, numero, fotoSegura, dataLonga } from "../ui/util.js";
 import { turmasDoDia, conteudoPrevisto, pintarFoto, minutosAgora, minutosDe } from "./comum.js";
+import { resumoBotaoEventos } from "../../logica/portal-eventos.js";
 
 const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h3M13.5 14h3M7.5 17.5h3"/></svg>';
 const KIMONO = '<svg class="kimono" viewBox="0 0 64 48" aria-hidden="true"><path d="M24 5h16l4 2 14 9-6 11-6-3v19H18V24l-6 3-6-11 14-9z"/><path d="m24 5 8 13 8-13M32 18v25"/><path d="M26 6.5 32 18l-8 10M38 6.5 32 18"/><path d="M18 30h28"/><path d="m29 30-3 8M35 30l3 8"/><path d="M14 18.5 18 24M50 18.5 46 24"/></svg>';
+const TROFEU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M9 20h6M10 17h4"/></svg>';
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const dataExtenso = iso => { const [a, m, d] = iso.split("-").map(Number); return `${DIAS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]}, ${d} de ${MESES[m - 1]}`; };
@@ -79,6 +81,8 @@ export default {
         </div>
         ${troca && prox ? `<p class="troca-faixa">Faixa ${NOMES[prox]} prevista para <b>${dataLonga(troca.data)}</b>${troca.dias ? ` · em ~${troca.dias} dias` : ""}</p>` : ""}
       </div>
+      ${(r => `<a class="btn-eventos" href="#eventos"><span class="be-ic">${TROFEU}</span><b>Eventos</b>
+        ${r.abertos ? `<span class="be-selo" aria-label="${r.abertos} evento${r.abertos === 1 ? "" : "s"} com inscrição aberta">${r.abertos}</span>` : r.inscrito ? '<span class="be-ok">Inscrito ✓</span>' : ""}<span class="be-seta" aria-hidden="true">›</span></a>`)(resumoBotaoEventos(e.eventos || []))}
       <section class="card-grade">
         <div class="cg-cab"><span class="cg-ic">${CAL}</span><div class="cg-tit"><b>Grade de hoje</b><small>${dataExtenso(hoje)}</small></div>${semGB1 ? `<span class="selo-sem">${CAL}Semana ${semGB1}</span>` : ""}</div>
         ${linhas ? `<div class="cls">${linhas}</div>` : `<div class="cg-vazio">${KIMONO}<p><b>Sem treino hoje.</b>Bom descanso!</p></div>`}

@@ -3,6 +3,7 @@
 // "nuvem" é o js/nuvem/portal.js (injetado para o teste usar um falso).
 import { espelhoAluno, espelhoAcesso, espelhoGrade, espelhoAulas, mudancasEspelho, podeTerAcesso, emailValido } from "./portal.js";
 import { juntarCheckinsAluno } from "./portal-checkin.js";
+import { juntarInscricoesAluno } from "./portal-eventos.js";
 import { somarDias } from "./datas.js";
 
 export function criarSincroniaPortal({ store, nuvem, hoje }) {
@@ -14,7 +15,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje }) {
     return {
       acessos: new Map(comAcesso.map(a => [emailValido(a.emailPortal), espelhoAcesso(a)])),
       portal: new Map(comAcesso.map(a => [a.id, espelhoAluno(d, a, hoje)])),
-      portalGrade: new Map([["atual", espelhoGrade(d)]]),
+      portalGrade: new Map([["atual", espelhoGrade(d, hoje)]]),
       portalAulas: espelhoAulas(d, hoje)
     };
   };
@@ -43,6 +44,13 @@ export function criarSincroniaPortal({ store, nuvem, hoje }) {
         gravou = store.salvar() !== false && (await store.gravando) !== false;
       }
       if (gravou && apagar.length) await nuvem.apagarCheckinsAluno(apagar);
+      // Inscrições em eventos pedidas pelo portal: entram na lista (ordem de chegada, respeitando as vagas).
+      const pedidos = nuvem.inscricoesPendentes ? await nuvem.inscricoesPendentes() : [];
+      if (pedidos.length) {
+        const r = juntarInscricoesAluno(store.dados.eventos || [], pedidos, { alunos: store.dados.alunos || [], hoje });
+        const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+        if (ok) await nuvem.apagarInscricoesAluno(r.apagar);
+      }
       // O que já está no banco entra na memória: assim um acesso que ninguém mais tem é apagado.
       for (const a of await nuvem.lerAcessos()) {
         const { id, alunoId, nome, ativo } = a;

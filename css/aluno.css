@@ -362,3 +362,28 @@ textarea.input{min-height:72px;resize:vertical}
 .med-ic{font-size:26px;width:34px;text-align:center;flex:none}
 .med-linha div{display:flex;flex-direction:column;min-width:0}
 .med-linha small{font-size:12px;color:var(--muted,#888)}
+/* Botão Eventos na tela inicial (selo escuro: o cartão logo acima já é vermelho) */
+.btn-eventos{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 16px;color:var(--fg);text-decoration:none}
+.btn-eventos .be-ic{width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center;flex:none}
+.btn-eventos .be-ic svg{width:20px;height:20px;fill:none;stroke:var(--fg);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn-eventos b{flex:1;font-size:15px}
+.be-selo{min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:var(--fg);color:#fff;font-size:12.5px;font-weight:800;display:grid;place-items:center}
+.be-ok{font-size:12.5px;font-weight:700;color:var(--good)}
+.be-seta{font-size:22px;color:var(--muted);line-height:1}
+/* Tela de eventos */
+.ev-lista{display:flex;flex-direction:column;gap:12px;padding:0 16px 16px}
+.ev-cartao{display:flex;flex-direction:column;gap:10px;padding:14px}
+.ev-cab{display:flex;gap:12px;align-items:flex-start}
+.ev-dia{flex:none;width:50px;border-radius:14px;background:var(--soft);text-align:center;padding:7px 0}
+.ev-dia b{display:block;font-size:20px;line-height:1}.ev-dia small{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted)}
+.ev-tit{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ev-tit b{font-size:15.5px}.ev-tit small{color:var(--muted);font-size:12.5px}
+.ev-tipo{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ev-desc{margin:0;font-size:13px;color:var(--muted2)}
+.ev-sit{align-self:flex-start;font-size:12.5px;font-weight:700;border-radius:99px;padding:5px 11px}
+.ev-sit.ok{background:#e6f4ec;color:var(--good)}.ev-sit.espera{background:#fdf3e2;color:#9a5c06}.ev-sit.cinza{background:var(--soft);color:var(--muted2)}
+.ev-info{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+.ev-info b{text-align:right}
+.ev-aviso{margin:0;font-size:12.5px;color:var(--muted2)}
+.ev-vazio{text-align:center;padding:22px 16px}.ev-vazio p{margin:6px 0 0;font-size:13px}
+.ev-nota{font-size:12px;text-align:center;margin:0 16px 16px}

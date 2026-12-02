@@ -127,6 +127,23 @@ service cloud.firestore {
         && request.resource.data.turmaId in get(/databases/$(database)/documents/portalGrade/atual).data.turmas
         && checkinOk(request.resource.data);
     }
+    // Inscrição em evento pelo celular: o aluno grava o pedido dele (entrar ou sair) só em evento aberto
+    // (lista eventosAbertos do portalGrade, que o painel mantém); o painel junta nos inscritos e apaga.
+    match /inscricoesAluno/{id} {
+      allow read: if permitido() || (aluno() && resource.data.alunoId == meuAlunoId());
+      allow delete: if permitido();
+      allow create, update: if aluno() && inscricaoOk(id, request.resource.data);
+    }
+    function inscricaoOk(id, d) {
+      return d.keys().hasOnly(['alunoId', 'eventoId', 'quer', 'acompanhantes', 'criadoEm'])
+        && d.alunoId == meuAlunoId()
+        && d.eventoId is string && d.eventoId.size() <= 60
+        && id == d.alunoId + '_' + d.eventoId
+        && d.eventoId in get(/databases/$(database)/documents/portalGrade/atual).data.eventosAbertos
+        && d.quer is bool
+        && d.acompanhantes is int && d.acompanhantes >= 0 && d.acompanhantes <= 10
+        && d.criadoEm == request.time;
+    }
     function prefsOk(d) {
       return d.keys().hasOnly(['metaSemanal'])
         && (!('metaSemanal' in d) || (d.metaSemanal is int && d.metaSemanal >= 1 && d.metaSemanal <= 7));

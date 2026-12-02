@@ -85,3 +85,29 @@ test("aoAbrir grava quem participou de cada aula e apaga as aulas antigas que es
   assert.ok(g.some(x => x.gravar.some(([id, o]) => id === "t1_2026-11-25" && o.presentes.includes("Ana"))));
   assert.ok(g.some(x => x.apagar.includes("t1_2026-09-01")));
 });
+
+test("aoAbrir junta as inscrições em eventos pedidas pelo portal e só apaga depois de gravar", async () => {
+  for (const ok of [true, false]) {
+    const c = cenario({ gravacao: Promise.resolve(ok) });
+    c.store.dados.eventos = [{ id: "e1", titulo: "Copa", tipo: "Campeonato", publico: "todos", data: "2026-12-20", hora: "09:00", vagas: 10, inscritos: [] }];
+    const apagadas = [];
+    const s = criarSincroniaPortal({ store: c.store, nuvem: {
+      gravarEspelho: async () => {}, lerAcessos: async () => [], lerAulas: async () => [], checkinsPendentes: async () => [], apagarCheckinsAluno: async () => {},
+      inscricoesPendentes: async () => [{ id: "a1_e1", alunoId: "a1", eventoId: "e1", quer: true, acompanhantes: 0, criadoEm: 1 }],
+      apagarInscricoesAluno: async ids => { apagadas.push(...ids); }
+    }, hoje: "2026-11-25" });
+    await s.aoAbrir();
+    assert.deepEqual(c.store.dados.eventos[0].inscritos, ["a1"]);
+    assert.deepEqual(apagadas, ok ? ["a1_e1"] : [], ok ? "gravou: apaga o pedido" : "não gravou: o pedido fica para a próxima");
+  }
+});
+
+test("a grade do portal leva os próximos eventos e o espelho do aluno, os dele", async () => {
+  const c = cenario();
+  c.store.dados.eventos = [{ id: "e1", titulo: "Copa", tipo: "Campeonato", publico: "todos", data: "2026-12-20", hora: "09:00", vagas: 10, inscritos: ["a1"] }];
+  await c.s.aoAbrir();
+  const grade = da(c.gravados, "portalGrade")[0].gravar[0][1], ana = da(c.gravados, "portal")[0].gravar[0][1];
+  assert.deepEqual(grade.eventosAbertos, ["e1"]);
+  assert.equal(grade.eventos[0].ocupadas, 1);
+  assert.equal(ana.eventos.e1.inscrito, true);
+});

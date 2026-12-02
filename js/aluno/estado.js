@@ -3,14 +3,17 @@
 import * as n from "./nuvem.js";
 import { definirAluno } from "./dados.js";
 import { montarEstadoDiario } from "../logica/portal-diario.js";
+import { eventosDoPortal } from "../logica/portal-eventos.js";
+import { hojeISO } from "./logica/datas.js";
 
 export function iniciarEstado(usuario, acesso, onMudar) {
-  const fontes = { portal: undefined, grade: undefined, diario: [], pendentes: [], prefs: {} };
+  const fontes = { portal: undefined, grade: undefined, diario: [], pendentes: [], prefs: {}, inscricoes: [] };
   const e = { uid: usuario.uid, email: usuario.email, nome: acesso.nome, alunoId: acesso.alunoId, perfil: null, aulas: null, grade: null, curriculo: null, ancoras: null, pronto: false, erro: null };
   definirAluno({ alunoId: acesso.alunoId, presente: (turmaId, data) => (e.aulas || []).some(a => a.turmaId === turmaId && a.data === data) });
   const montar = () => {
     if (fontes.portal === undefined || fontes.grade === undefined) return;
-    Object.assign(e, montarEstadoDiario(fontes), { pronto: true, academia: fontes.grade?.academia || null });
+    Object.assign(e, montarEstadoDiario(fontes), { pronto: true, academia: fontes.grade?.academia || null,
+      eventos: eventosDoPortal(fontes.grade, fontes.portal?.eventos, fontes.inscricoes, hojeISO()) });
     onMudar();
   };
   const falhou = err => {
@@ -24,7 +27,8 @@ export function iniciarEstado(usuario, acesso, onMudar) {
     n.ouvirGrade(g => { fontes.grade = g; montar(); }, falhou),
     n.ouvirDiario(acesso.alunoId, l => { fontes.diario = l; montar(); }, err => console.error(err)),
     n.meusCheckins(acesso.alunoId, l => { fontes.pendentes = l; montar(); }, err => console.error(err)),
-    n.ouvirPreferencias(acesso.alunoId, p => { fontes.prefs = p; montar(); }, err => console.error(err))
+    n.ouvirPreferencias(acesso.alunoId, p => { fontes.prefs = p; montar(); }, err => console.error(err)),
+    n.ouvirInscricoes(acesso.alunoId, l => { fontes.inscricoes = l; montar(); }, err => console.error(err))
   ];
   e.parar = () => paradas.forEach(f => f());
   return e;

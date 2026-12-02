@@ -3,6 +3,8 @@
 import { aptidao, planoDaFaixa } from "./graduacao.js";
 import { somarDias } from "./datas.js";
 import { medalhasDoAluno } from "./eventos.js";
+import { espelhoEventos, eventosDoAluno } from "./portal-eventos.js";
+import { hojeISO as hojeAgora } from "./datas.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Logo da academia (Configurações): imagem PNG/JPEG/WebP em data URL, até ~200 KB.
@@ -36,7 +38,9 @@ export function espelhoAluno(d, aluno, hojeISO) {
     // Aulas da faixa até a próxima, pela regra da academia (Configurações): 4 graus + a troca de faixa.
     metaFaixa: planoDaFaixa(aluno.faixa)?.aulasFaixa ?? null,
     // Medalhas dos campeonatos registrados na página do evento (ouro, prata e bronze).
-    medalhas: medalhasDoAluno(d.eventos, aluno.id).map(m => ({ ...m, categoria: m.categoria || "" }))
+    medalhas: medalhasDoAluno(d.eventos, aluno.id).map(m => ({ ...m, categoria: m.categoria || "" })),
+    // Eventos do aluno: inscrito, categoria do campeonato e acompanhantes da confraternização.
+    eventos: eventosDoAluno(d, aluno, hojeISO)
   };
 }
 
@@ -51,7 +55,7 @@ export function problemaNoEmail(texto, alunoId, alunos) {
 export const espelhoAcesso = (aluno, email) => ({ alunoId: aluno.id, nome: aluno.nome, ativo: aluno.status === "ativo" });
 
 // Grade do portal: só turmas adultas e só o que a tela do aluno usa (sem dado pessoal).
-export function espelhoGrade(d) {
+export function espelhoGrade(d, hoje = hojeAgora()) {
   const profs = Object.fromEntries((d.professores || []).map(p => [p.id, p.nome]));
   const turmas = {};
   for (const t of d.turmas || []) {
@@ -59,7 +63,9 @@ export function espelhoGrade(d) {
     turmas[t.id] = { diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: profs[t.professorId] || "", modeloAulaId: t.modeloAulaId || "", aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60 };
   }
   return { turmas, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [], modelosAula: d.modelosAula || [],
-    academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo) } };
+    academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo) },
+    // Próximos eventos (sem nomes nem pagamentos) e quais aceitam inscrição pelo aluno (a regra do banco confere).
+    ...espelhoEventos(d, hoje) };
 }
 
 // Quem participou de cada aula adulta dos últimos DIAS_AULAS dias: id "turma_data" -> { turmaId, data, presentes }.

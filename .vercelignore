@@ -9,3 +9,4 @@ firestore.rules
 firebase.json
 img/_teste
 .firebaserc
+.htaccess

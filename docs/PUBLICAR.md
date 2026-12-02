@@ -78,15 +78,28 @@ Depois do `git push` e do `firebase deploy --only firestore:rules` (as regras do
 - As coleções `alunos`, `turmas` e `checkins` da etapa 1 ficam só para leitura: no 1º acesso, o conteúdo delas foi copiado para o painel.
 - As fotos das aulas continuam não sendo guardadas no modo logado.
 
-## 6. Domínio bjjcore.com.br (Hostinger → Vercel)
+## 6. Hostinger: bjjcore.com.br, admin.bjjcore.com.br e aluno.bjjcore.com.br
 
-O mesmo projeto da Vercel atende os dois endereços. No `aluno.` o `vercel.json` abre o portal direto (sem `/aluno`) e libera o GPS do check-in.
+O site também roda na Hostinger, importado pelo Git na pasta `public_html`. A Hostinger não lê o `vercel.json` nem o `.vercelignore`. Quem faz esse papel lá é o **`.htaccess`** da raiz do projeto:
 
-1. **Vercel** › projeto › Settings › Domains: adicione `admin.bjjcore.com.br` e `aluno.bjjcore.com.br`.
-2. **Hostinger** › Domínios › bjjcore.com.br › DNS: crie dois registros **CNAME**:
-   - nome `admin` → `cname.vercel-dns.com`;
-   - nome `aluno` → `cname.vercel-dns.com`.
+- bloqueia `docs/`, `tests/`, `ferramentas/`, `servidor.py`, `firestore.rules`, os arquivos de configuração e os ocultos (`.git`, `.env`...);
+- manda os mesmos cabeçalhos de segurança do `vercel.json` (o teste confere que são iguais);
+- faz o `aluno.<domínio>` abrir o portal direto e libera o GPS só no portal.
 
-   Use o valor que a Vercel mostrar, se for diferente.
-3. **Firebase** › Authentication › Settings › Authorized domains: adicione os dois. Sem isso, o login não funciona nesses endereços.
-4. Espere a propagação e teste: o `admin.` abre o painel e o `aluno.` abre o portal. O `admin-gbsob.vercel.app` continua funcionando.
+Ao mudar um cabeçalho no `vercel.json`, mude também no `.htaccess`, senão o teste falha.
+
+### Subdomínios no hPanel
+1. Em **Sites › Domínios › Subdomínios**, crie `admin` e `aluno`.
+2. Na hora de criar, marque **pasta personalizada** e aponte os dois para a **mesma pasta do site** (`public_html`).
+
+   A Hostinger cria o DNS sozinha. Se o domínio estiver com os nameservers dela, não precisa criar CNAME.
+3. Ative o **SSL** dos dois subdomínios, se não ativar sozinho.
+4. **Firebase** › Authentication › Settings › Authorized domains: adicione `bjjcore.com.br`, `admin.bjjcore.com.br` e `aluno.bjjcore.com.br`. Sem isso, o login não funciona nesses endereços.
+
+### A cada atualização
+Depois do `git push`, a Hostinger só atualiza quando você clica em **Implantar** (Sites › Git), ou sozinha se o webhook de implantação automática estiver ligado no GitHub.
+
+### Conferir depois de publicar
+- [ ] `https://bjjcore.com.br/docs/SISTEMA.md` e `https://bjjcore.com.br/firestore.rules` respondem **403**.
+- [ ] `https://bjjcore.com.br/` responde com o cabeçalho `Content-Security-Policy` completo.
+- [ ] `https://aluno.bjjcore.com.br/` abre o portal e `https://admin.bjjcore.com.br/` abre o painel.

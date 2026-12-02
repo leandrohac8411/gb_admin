@@ -53,3 +53,37 @@ test("aluno.bjjcore.com.br abre o portal direto, com o GPS liberado para o check
   // O /aluno do painel continua funcionando.
   assert.ok(v.rewrites.some(r => r.source === "/aluno" && r.destination === "/aluno/index.html"));
 });
+
+// Hostinger (LiteSpeed/Apache) ignora o vercel.json: o .htaccess faz o mesmo papel.
+test(".htaccess bloqueia os arquivos internos (docs, tests, regras, servidor, configs e ocultos)", () => {
+  const h = readFileSync(".htaccess", "utf8");
+  assert.match(h, /RewriteRule \^\(docs\|tests\|ferramentas\|node_modules\)\(\/\|\$\) - \[F,L\]/);
+  for (const a of ["servidor\\.py", "firestore\\.rules", "firebase\\.json", "package\\.json", "vercel\\.json", "grade-diario\\.json"]) assert.ok(h.includes(a), a);
+  assert.match(h, /RewriteRule \(\^\|\/\)\\\.\(\?!well-known\) - \[F,L\]/, "arquivos ocultos (.git, .env...) bloqueados");
+  assert.match(h, /Options -Indexes/);
+});
+
+test(".htaccess: mesmos cabeçalhos de segurança do vercel.json (sem diferença entre os dois servidores)", () => {
+  const h = readFileSync(".htaccess", "utf8");
+  const v = JSON.parse(readFileSync("vercel.json", "utf8"));
+  const geral = v.headers.find(x => x.source === "/(.*)" && !x.has).headers;
+  for (const { key, value } of geral) {
+    if (key === "Permissions-Policy") continue;
+    assert.ok(h.includes(`Header always set ${key} "${value}"`), key);
+  }
+  const ppGeral = geral.find(x => x.key === "Permissions-Policy").value;
+  const ppAluno = v.headers.find(x => x.source === "/aluno(.*)").headers.find(x => x.key === "Permissions-Policy").value;
+  assert.ok(h.includes(`Header always set Permissions-Policy "${ppAluno}" env=PORTAL_ALUNO`));
+  assert.ok(h.includes(`Header always set Permissions-Policy "${ppGeral}" env=!PORTAL_ALUNO`));
+});
+
+test(".htaccess: aluno.<domínio> abre o portal e /aluno abre o portal sem redirecionar", () => {
+  const h = readFileSync(".htaccess", "utf8");
+  assert.match(h, /RewriteCond %\{HTTP_HOST\} \^aluno\\. \[NC\]\s*\r?\nRewriteRule \^\$ aluno\/index\.html \[L\]/);
+  assert.match(h, /RewriteRule \^aluno\$ aluno\/index\.html \[L\]/);
+  assert.match(h, /SetEnvIfNoCase Host "\^aluno\\." PORTAL_ALUNO/);
+});
+
+test(".vercelignore também tira o .htaccess (só serve na Hostinger)", () => {
+  assert.ok(readFileSync(".vercelignore", "utf8").split(/\r?\n/).includes(".htaccess"));
+});

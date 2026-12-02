@@ -389,3 +389,24 @@ textarea.input{min-height:72px;resize:vertical}
 .ev-nota{font-size:12px;text-align:center;margin:0 16px 16px}
 .ev-pag{margin:0;font-size:12.5px;font-weight:700;color:#9a5c06;background:#fdf3e2;border-radius:12px;padding:8px 11px}
 .ev-pag.ok{color:var(--good);background:#e6f4ec}
+/* Login no computador: foto do kimono na tela toda, frase à esquerda e o formulário num cartão à direita.
+   No celular nada muda (a frase .lp-desk fica escondida). */
+.lp-desk{display:none}
+@media (min-width:900px) and (min-height:560px){
+  body:has(#tela.login){background:#f3f3f4 url(../img/login-desktop.jpg) 30% center/cover no-repeat}
+  #app:has(#tela.login){max-width:none;justify-content:center}
+  #tela.login{flex:none;width:440px;margin:auto 7vw auto auto;min-height:0;border-radius:28px;
+    background:#fffffff2;box-shadow:0 30px 80px rgba(20,14,14,.22),0 0 0 1px rgba(0,0,0,.04);padding:6px 26px 26px;overflow:visible}
+  #tela.login .lp-fundo{display:none}
+  #tela.login .lp-conteudo{padding:0}
+  #tela.login .lp-marca{margin-bottom:18px}
+  #tela.login .lp-frase{margin-bottom:16px}
+  .lp-desk{display:block;position:fixed;left:6vw;top:50%;translate:0 -50%;width:min(36vw,520px);color:#0d0f14;z-index:0}
+  .lp-desk-marca{display:flex;align-items:center;gap:14px}
+  .lp-desk-marca img{width:64px;height:64px;object-fit:contain}
+  .lp-desk-marca strong{font-size:22px;font-weight:900;letter-spacing:-.04em}
+  .lp-desk-regua{display:block;width:90px;height:3px;border-radius:9px;margin-top:26px;background:linear-gradient(90deg,#c81920,#e1222a 70%,#e1222a00)}
+  .lp-desk h2{margin:22px 0 0;font-size:clamp(40px,4.2vw,60px);line-height:1.02;font-weight:900;letter-spacing:-.045em}
+  .lp-desk h2 em{display:block;font-style:normal;color:#e0101b}
+  .lp-desk p{margin:20px 0 0;max-width:420px;font-size:17px;line-height:1.45;color:#5d6069}
+}

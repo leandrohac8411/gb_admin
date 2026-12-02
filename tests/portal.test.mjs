@@ -158,7 +158,10 @@ test("espelhoAluno leva as medalhas dos campeonatos para o portal", () => {
 
 import { enderecoPortal } from "../js/logica/portal.js";
 test("endereço do portal: admin.<domínio> vira aluno.<domínio>; nos outros, /aluno", () => {
+  // Publicado (Hostinger ou Vercel), o portal é sempre aluno.bjjcore.com.br; no computador, o /aluno local.
   assert.equal(enderecoPortal("https://admin.bjjcore.com.br"), "https://aluno.bjjcore.com.br");
-  assert.equal(enderecoPortal("https://admin-gbsob.vercel.app"), "https://admin-gbsob.vercel.app/aluno");
+  assert.equal(enderecoPortal("https://bjjcore.com.br"), "https://aluno.bjjcore.com.br");
+  assert.equal(enderecoPortal("https://admin-gbsob.vercel.app"), "https://aluno.bjjcore.com.br");
   assert.equal(enderecoPortal("http://localhost:8767"), "http://localhost:8767/aluno");
+  assert.equal(enderecoPortal("http://127.0.0.1:8767"), "http://127.0.0.1:8767/aluno");
 });

@@ -94,10 +94,10 @@ export function mudancasEspelho(anterior, novos) {
   return { gravar, apagar };
 }
 
-// Endereço do portal do aluno a partir do endereço do painel:
-// admin.<domínio> → aluno.<domínio> (o mesmo site; a Vercel abre o portal direto); nos outros, <painel>/aluno.
+// Endereço do portal do aluno. Publicado (Hostinger ou Vercel), é sempre aluno.bjjcore.com.br
+// (na Vercel, o /aluno redireciona para lá); no computador (localhost), o /aluno local para testar.
+export const PORTAL_PUBLICADO = "https://aluno.bjjcore.com.br";
 export function enderecoPortal(origem) {
   const u = new URL(origem);
-  if (u.hostname.startsWith("admin.")) return `${u.protocol}//aluno.${u.hostname.slice(6)}${u.port ? `:${u.port}` : ""}`;
-  return `${u.origin}/aluno`;
+  return ["localhost", "127.0.0.1"].includes(u.hostname) ? `${u.origin}/aluno` : PORTAL_PUBLICADO;
 }

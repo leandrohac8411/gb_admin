@@ -523,7 +523,7 @@ Depois de mudar qualquer coisa: rode `npm test`, faça o commit e o `git push`. 
 
 ## 11. Portal do aluno (`/aluno`)
 
-O aluno adulto entra em `aluno.bjjcore.com.br` (ou `admin-gbsob.vercel.app/aluno`; o painel fica em `admin.bjjcore.com.br`) e vê as aulas da academia, a foto do dia e escreve o próprio diário. Desenho completo em `docs/superpowers/specs/2026-11-25-portal-aluno-design.md`. Kids, peso e evolução ficam para depois.
+O aluno adulto entra em `aluno.bjjcore.com.br` (na Hostinger; o `admin-gbsob.vercel.app/aluno` redireciona para lá) e vê as aulas da academia, a foto do dia e escreve o próprio diário. Desenho completo em `docs/superpowers/specs/2026-11-25-portal-aluno-design.md`. Kids, peso e evolução ficam para depois.
 
 ### Como o aluno ganha acesso
 1. Na ficha do aluno (painel logado, só adulto), cartão **Portal do aluno**: e-mail e **Liberar acesso**. O e-mail não pode estar liberado para outro aluno.

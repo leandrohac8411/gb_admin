@@ -41,17 +41,15 @@ test("servidor local usa os mesmos cabeçalhos do vercel.json (sem drift)", () =
   assert.ok(s.includes("upgrade-insecure-requests"), "remove upgrade-insecure-requests no http local");
 });
 
-test("aluno.bjjcore.com.br abre o portal direto, com o GPS liberado para o check-in", () => {
+test("Vercel: /aluno vai para o portal em aluno.bjjcore.com.br (que roda na Hostinger)", () => {
   const v = JSON.parse(readFileSync("vercel.json", "utf8"));
-  const host = r => (r.has || []).some(h => h.type === "host" && h.value === "aluno.bjjcore.com.br");
-  const rw = v.rewrites.find(r => r.source === "/" && host(r));
-  assert.equal(rw?.destination, "/aluno/index.html");
-  const cab = v.headers.find(r => host(r));
-  assert.ok(cab, "cabeçalho próprio do domínio do aluno");
-  const pp = cab.headers.find(x => x.key === "Permissions-Policy").value;
-  assert.ok(pp.includes("geolocation=(self)") && pp.includes("camera=(self)"));
-  // O /aluno do painel continua funcionando.
-  assert.ok(v.rewrites.some(r => r.source === "/aluno" && r.destination === "/aluno/index.html"));
+  const r = s => (v.redirects || []).find(x => x.source === s);
+  assert.equal(r("/aluno")?.destination, "https://aluno.bjjcore.com.br/");
+  assert.equal(r("/aluno/:caminho*")?.destination, "https://aluno.bjjcore.com.br/:caminho*");
+  // Temporário (307): dá para voltar atrás sem o navegador do aluno ficar preso no endereço antigo.
+  assert.equal(r("/aluno").permanent, false);
+  // O domínio do aluno não passa mais pela Vercel: nada de regra por host.
+  assert.ok(![...v.headers, ...(v.rewrites || [])].some(x => x.has));
 });
 
 // Hostinger (LiteSpeed/Apache) ignora o vercel.json: o .htaccess faz o mesmo papel.

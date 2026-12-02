@@ -51,37 +51,24 @@
           "value": "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
         }
       ]
-    },
-    {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "aluno.bjjcore.com.br"
-        }
-      ],
-      "headers": [
-        {
-          "key": "Permissions-Policy",
-          "value": "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
-        }
-      ]
     }
   ],
   "rewrites": [
     {
       "source": "/aluno",
       "destination": "/aluno/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/aluno",
+      "destination": "https://aluno.bjjcore.com.br/",
+      "permanent": false
     },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "aluno.bjjcore.com.br"
-        }
-      ],
-      "destination": "/aluno/index.html"
+      "source": "/aluno/:caminho*",
+      "destination": "https://aluno.bjjcore.com.br/:caminho*",
+      "permanent": false
     }
   ]
 }

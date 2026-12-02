@@ -62,7 +62,7 @@ Se o reconhecimento marcar a pessoa errada como **Reconhecido**, ou deixar quase
 Depois do `git push` e do `firebase deploy --only firestore:rules` (as regras do portal estão no mesmo arquivo):
 
 - [ ] No painel, abra a ficha de um aluno adulto (pode ser você) e, no cartão **Portal do aluno**, digite o e-mail e toque em **Liberar acesso**.
-- [ ] No celular, abra `admin-gbsob.vercel.app/aluno` e toque em **Primeiro acesso**. Crie a senha (mínimo 8 caracteres).
+- [ ] No celular, abra `aluno.bjjcore.com.br` e toque em **Primeiro acesso**. Crie a senha (mínimo 8 caracteres).
 - [ ] Abra o e-mail de confirmação (veja o spam), toque no link e volte ao portal. Toque em **Já confirmei**.
 - [ ] Aparece o **Início** com a sua faixa, os graus e as aulas de hoje. Em **Aulas**, as aulas de cada dia, com a foto quando tiver.
 - [ ] Na academia, no horário de uma aula: **Check-in**. Ele pede a localização. Depois, abra o painel: a presença aparece em **Check-ins** (pode levar até abrir ou recarregar o painel).
@@ -86,14 +86,22 @@ O site também roda na Hostinger, importado pelo Git na pasta `public_html`. A H
 - manda os mesmos cabeçalhos de segurança do `vercel.json` (o teste confere que são iguais);
 - faz o `aluno.<domínio>` abrir o portal direto e libera o GPS só no portal.
 
-Ao mudar um cabeçalho no `vercel.json`, mude também no `.htaccess`, senão o teste falha.
+Ao mudar um cabeçalho no `vercel.json`, mude também no `.htaccess` da raiz e nos de `admin/` e `aluno/`, senão o teste falha.
 
 ### Subdomínios no hPanel
-1. Em **Sites › Domínios › Subdomínios**, crie `admin` e `aluno`.
-2. Na hora de criar, marque **pasta personalizada** e aponte os dois para a **mesma pasta do site** (`public_html`).
+A Hostinger cria cada subdomínio numa pasta própria: `public_html/admin` e `public_html/aluno`. Não dá para escolher outra.
 
-   A Hostinger cria o DNS sozinha. Se o domínio estiver com os nameservers dela, não precisa criar CNAME.
+Por isso o projeto guarda **atalhos** (links simbólicos no Git) nessas pastas, apontando para a pasta principal:
+- `admin/`: `index.html`, `css`, `js`, `img` e `vendor`;
+- `aluno/`: `css`, `js` e `img`.
+
+No Windows, esses atalhos aparecem como arquivos de texto com o caminho; no servidor, viram atalhos de verdade. Cada pasta tem o próprio `.htaccess` com a segurança completa.
+
+1. Em **Domínios › Subdomínios**, crie `admin` e `aluno`. A Hostinger cria o DNS sozinha.
+2. Na pasta `public_html/admin` que ela criar, apague a página padrão ("Em breve") **antes** de implantar, senão o Git não consegue colocar o painel no lugar.
 3. Ative o **SSL** dos dois subdomínios, se não ativar sozinho.
+
+O `admin-gbsob.vercel.app/aluno` redireciona para `aluno.bjjcore.com.br` (`redirects` no `vercel.json`).
 4. **Firebase** › Authentication › Settings › Authorized domains: adicione `bjjcore.com.br`, `admin.bjjcore.com.br` e `aluno.bjjcore.com.br`. Sem isso, o login não funciona nesses endereços.
 
 ### A cada atualização

@@ -90,3 +90,38 @@ test(".htaccess: aluno.<domínio> abre o portal e /aluno abre o portal sem redir
 test(".vercelignore também tira o .htaccess (só serve na Hostinger)", () => {
   assert.ok(readFileSync(".vercelignore", "utf8").split(/\r?\n/).includes(".htaccess"));
 });
+
+// Hostinger: cada subdomínio abre a própria pasta (public_html/admin e public_html/aluno).
+// Atalhos (links simbólicos guardados no Git) fazem essas pastas enxergarem os arquivos do site.
+import { execSync } from "node:child_process";
+const atalhos = () => Object.fromEntries(execSync("git ls-files -s admin aluno", { encoding: "utf8" }).trim().split(/\r?\n/)
+  .map(l => l.split(/\s+/)).filter(([modo]) => modo === "120000")
+  .map(([, blob, , caminho]) => [caminho, execSync(`git cat-file -p ${blob}`, { encoding: "utf8" })]));
+
+test("admin.<domínio> (pasta admin/): atalhos para o painel e seus arquivos", () => {
+  const a = atalhos();
+  for (const [caminho, alvo] of [["admin/index.html", "../index.html"], ["admin/css", "../css"], ["admin/js", "../js"], ["admin/img", "../img"], ["admin/vendor", "../vendor"]])
+    assert.equal(a[caminho], alvo, caminho);
+});
+
+test("aluno.<domínio> (pasta aluno/): atalhos para o visual, o código e as imagens do portal", () => {
+  const a = atalhos();
+  for (const [caminho, alvo] of [["aluno/css", "../css"], ["aluno/js", "../js"], ["aluno/img", "../img"]]) assert.equal(a[caminho], alvo, caminho);
+});
+
+test("pastas dos subdomínios com os cabeçalhos de segurança completos (o GPS só no portal)", () => {
+  const v = JSON.parse(readFileSync("vercel.json", "utf8"));
+  const geral = v.headers.find(x => x.source === "/(.*)" && !x.has).headers;
+  const ppAluno = v.headers.find(x => x.source === "/aluno(.*)").headers.find(x => x.key === "Permissions-Policy").value;
+  for (const [arquivo, pp] of [["admin/.htaccess", geral.find(x => x.key === "Permissions-Policy").value], ["aluno/.htaccess", ppAluno]]) {
+    const h = readFileSync(arquivo, "utf8");
+    for (const { key, value } of geral) assert.ok(h.includes(`Header always set ${key} "${key === "Permissions-Policy" ? pp : value}"`), `${arquivo}: ${key}`);
+    assert.match(h, /RewriteRule \(\^\|\/\)\\.\(\?!well-known\) - \[F,L\]/, `${arquivo}: ocultos bloqueados`);
+    assert.match(h, /Options -Indexes/);
+  }
+});
+
+test(".vercelignore tira a pasta admin/ e os atalhos do aluno/ (a Vercel não precisa deles)", () => {
+  const l = readFileSync(".vercelignore", "utf8").split(/\r?\n/);
+  for (const x of ["admin", "aluno/css", "aluno/js", "aluno/img"]) assert.ok(l.includes(x), x);
+});

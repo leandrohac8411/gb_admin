@@ -1,5 +1,19 @@
-# Portal do aluno na Hostinger: libera o GPS do check-in (igual ao /aluno do vercel.json).
-# Vale para a pasta aluno/: /aluno e aluno.<domínio> são reescritos para aluno/index.html.
+# Portal do aluno na Hostinger. Vale em bjjcore.com.br/aluno e em aluno.<domínio>, onde a pasta aluno/
+# é a raiz do subdomínio (css, js e img chegam por atalhos para a pasta principal).
+# Mesma segurança do vercel.json, com o GPS do check-in liberado (igual ao /aluno da Vercel).
+Options -Indexes
+DirectoryIndex index.html
+
+RewriteEngine On
+# Arquivos ocultos (.htaccess, .git...), menos o .well-known (certificado HTTPS).
+RewriteRule (^|/)\.(?!well-known) - [F,L]
+
 <IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; frame-src https://gbadmin-48ff9.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "no-referrer"
   Header always set Permissions-Policy "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
 </IfModule>

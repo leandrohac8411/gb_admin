@@ -1,0 +1,5 @@
+# Portal do aluno na Hostinger: libera o GPS do check-in (igual ao /aluno do vercel.json).
+# Vale para a pasta aluno/: /aluno e aluno.<domínio> são reescritos para aluno/index.html.
+<IfModule mod_headers.c>
+  Header always set Permissions-Policy "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
+</IfModule>

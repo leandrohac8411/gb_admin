@@ -73,15 +73,18 @@ test(".htaccess: mesmos cabeçalhos de segurança do vercel.json (sem diferença
   }
   const ppGeral = geral.find(x => x.key === "Permissions-Policy").value;
   const ppAluno = v.headers.find(x => x.source === "/aluno(.*)").headers.find(x => x.key === "Permissions-Policy").value;
-  assert.ok(h.includes(`Header always set Permissions-Policy "${ppAluno}" env=PORTAL_ALUNO`));
-  assert.ok(h.includes(`Header always set Permissions-Policy "${ppGeral}" env=!PORTAL_ALUNO`));
+  // No site todo, sem GPS; só a pasta do portal (aluno/.htaccess) libera o GPS do check-in.
+  // (O LiteSpeed da Hostinger não aplicou o SetEnvIf + env=, por isso a regra fica na pasta.)
+  assert.ok(h.includes(`Header always set Permissions-Policy "${ppGeral}"`));
+  assert.ok(!h.includes("env=PORTAL_ALUNO"));
+  const pasta = readFileSync("aluno/.htaccess", "utf8");
+  assert.ok(pasta.includes(`Header always set Permissions-Policy "${ppAluno}"`));
 });
 
 test(".htaccess: aluno.<domínio> abre o portal e /aluno abre o portal sem redirecionar", () => {
   const h = readFileSync(".htaccess", "utf8");
   assert.match(h, /RewriteCond %\{HTTP_HOST\} \^aluno\\. \[NC\]\s*\r?\nRewriteRule \^\$ aluno\/index\.html \[L\]/);
   assert.match(h, /RewriteRule \^aluno\$ aluno\/index\.html \[L\]/);
-  assert.match(h, /SetEnvIfNoCase Host "\^aluno\\." PORTAL_ALUNO/);
 });
 
 test(".vercelignore também tira o .htaccess (só serve na Hostinger)", () => {

@@ -24,9 +24,6 @@ RewriteRule ^aluno$ aluno/index.html [L]
   Header always set Referrer-Policy "no-referrer"
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
   Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
-  # GPS do check-in liberado só no portal do aluno (aluno.<domínio> ou /aluno).
-  SetEnvIfNoCase Host "^aluno\." PORTAL_ALUNO
-  SetEnvIf Request_URI "^/aluno" PORTAL_ALUNO
-  Header always set Permissions-Policy "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()" env=PORTAL_ALUNO
-  Header always set Permissions-Policy "geolocation=(), camera=(self), microphone=(), payment=(), usb=()" env=!PORTAL_ALUNO
+  # Sem GPS no site todo. O portal do aluno libera o GPS do check-in no aluno/.htaccess.
+  Header always set Permissions-Policy "geolocation=(), camera=(self), microphone=(), payment=(), usb=()"
 </IfModule>

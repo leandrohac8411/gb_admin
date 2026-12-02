@@ -164,11 +164,11 @@ export default {
     if (!estado.comp) estado.comp = hoje.slice(0, 7);
     const comp = estado.comp;
     const kpi = (rotulo, valor, sub, classe = "") => `<div class="kpi ${classe}"><div class="kpi-top"><span>${rotulo}</span></div><b>${valor}</b><small>${sub}</small></div>`;
-    const seletorMes = `<div class="card" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="btn sec peq" id="ant" aria-label="Mês anterior">‹</button><b style="min-width:130px;text-align:center">${competenciaTexto(comp)}</b>
-        <button class="btn sec peq" id="prox" aria-label="Próximo mês">›</button>
-        ${comp !== hoje.slice(0, 7) ? `<button class="link" id="atual">Mês atual</button>` : ""}
-        <div class="chips" style="margin-left:auto">${["Mensalidades", "Fluxo de caixa"].map(v => `<button class="chip${estado.visao === v ? " on" : ""}" data-visao="${v}">${v}</button>`).join("")}</div>
+    const seletorMes = `<div class="card seletor-mes">
+        <div class="sm-mes"><button class="btn sec peq" id="ant" aria-label="Mês anterior">‹</button>
+          <div class="sm-nome"><b>${competenciaTexto(comp)}</b>${comp !== hoje.slice(0, 7) ? `<button class="link" id="atual">Voltar ao mês atual</button>` : ""}</div>
+          <button class="btn sec peq" id="prox" aria-label="Próximo mês">›</button></div>
+        <div class="chips sm-visao">${["Mensalidades", "Fluxo de caixa"].map(v => `<button class="chip${estado.visao === v ? " on" : ""}" data-visao="${v}">${v}</button>`).join("")}</div>
       </div>`;
     const ligarComum = () => {
       el.querySelector("#ant").onclick = () => { estado.comp = somarMeses(comp, -1); ctx.redesenhar(); };

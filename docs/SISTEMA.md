@@ -534,7 +534,7 @@ As **telas do Diário de Tatame** (mesmo visual e funções), com os dados do GB
   - O aluno pede **Quero participar** ou **Cancelar inscrição**. O cancelamento vale até a véspera e não vale com pagamento marcado.
   - Campeonato mostra a categoria do aluno. Confraternização pede os acompanhantes (até 10). Graduação aparece só como aviso, porque a lista é da academia.
   - O pedido vai para `inscricoesAluno/{aluno_evento}`. Ao abrir, o painel junta os pedidos nos inscritos por ordem de chegada, respeitando as vagas (`js/logica/portal-eventos.js`), e apaga o pedido depois de gravar.
-  - Até lá, o aluno vê "Pedido enviado".
+  - Até lá, o aluno vê "Inscrição enviada ✓"; ninguém precisa aprovar.
 - **Evolução:** semana, mês, frequência, meu jogo e a linha do tempo dos graus (só o último tem data, a da última graduação).
 - **Perfil:** faixa, categoria de idade e de peso (nascimento e sexo informados pelo aluno), peso, meta por semana, aulas até a próxima faixa e Sair. O portal não cai por inatividade.
 - Ficam de fora por enquanto: foto do aluno (aula e perfil), aula fora da grade, registrar grau e mexer na grade/currículo.

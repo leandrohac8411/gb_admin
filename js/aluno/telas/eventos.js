@@ -1,5 +1,5 @@
 // Portal do aluno: próximos eventos da academia (#eventos). Dá para pedir inscrição ou cancelar;
-// a academia (GB Admin) confirma ao abrir o painel, respeitando as vagas. Graduação aparece só como aviso.
+// o pedido entra sozinho na lista quando o GB Admin abre (ordem de chegada, respeitando as vagas). Graduação aparece só como aviso.
 import { hojeISO } from "../logica/datas.js";
 import { esc, dataLonga, horaTexto, toast, perguntar } from "../ui/util.js";
 import { pedirInscricao } from "../dados.js";
@@ -7,8 +7,8 @@ import { pedirInscricao } from "../dados.js";
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const SITUACAO = {
   inscrito: ["ok", "Inscrito ✓"],
-  enviado: ["espera", "Pedido enviado · a academia confirma"],
-  saindo: ["espera", "Cancelamento enviado"],
+  enviado: ["espera", "Inscrição enviada ✓"],
+  saindo: ["espera", "Cancelamento enviado ✓"],
   esgotado: ["cinza", "Vagas esgotadas"]
 };
 const acomp = new Map(); // acompanhantes escolhidos antes de enviar (por evento)
@@ -45,7 +45,7 @@ export default {
     el.innerHTML = `
       <div class="turma-topo"><a class="back" href="#inicio" aria-label="Voltar">←</a><div><small>${esc(e.academia?.nome || "Academia")}</small><b>Eventos</b></div></div>
       <div class="ev-lista">${lista.length ? lista.map(cartao).join("") : '<div class="card ev-vazio"><b>Nenhum evento marcado.</b><p class="muted">Quando a academia marcar um campeonato, seminário ou confraternização, ele aparece aqui.</p></div>'}</div>
-      ${lista.some(ev => ev.situacao === "enviado" || ev.situacao === "saindo") ? '<p class="muted ev-nota">Seu pedido fica guardado e a academia confirma quando abrir o painel.</p>' : ""}`;
+      ${lista.some(ev => ev.situacao === "enviado" || ev.situacao === "saindo") ? '<p class="muted ev-nota">Inscrição enviada: ela entra na lista do evento automaticamente assim que o sistema da academia atualizar (se ainda houver vaga).</p>' : ""}`;
 
     const ev = id => lista.find(x => x.id === id);
     const enviar = async (id, quer) => {
@@ -53,7 +53,7 @@ export default {
       try {
         await pedirInscricao(id, quer, quer ? (acomp.has(id) ? acomp.get(id) : x?.acompanhantes || 0) : 0);
         acomp.delete(id);
-        toast(quer ? "Pedido enviado!" : "Cancelamento enviado");
+        toast(quer ? "Inscrição enviada!" : "Cancelamento enviado");
       } catch (err) {
         console.error(err);
         toast(err?.code === "permission-denied" ? "Esse evento não está aceitando inscrições agora." : "Não consegui enviar. Confira a internet.");

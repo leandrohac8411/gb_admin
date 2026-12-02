@@ -999,3 +999,12 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 
   .barra-sel .btn{width:100%;justify-content:center}
 }
+/* Financeiro: novo lançamento e meses cobertos */
+.lanc-aluno{display:flex;flex-direction:column;gap:4px;background:var(--soft,#f4f4f6);border-radius:12px;padding:10px 12px;font-size:13px}
+.lanc-aluno>div{display:flex;justify-content:space-between;gap:10px}
+.lanc-aluno span{color:var(--muted)}
+.lanc-aluno b{text-align:right}
+.lanc-pago{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lanc-pago .input{width:auto}
+.cobertos{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.cobertos h4{margin:0 0 4px;font-size:13px}

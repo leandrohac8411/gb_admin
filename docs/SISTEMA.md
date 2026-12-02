@@ -196,7 +196,11 @@ Várias telas têm as abas **Adultos | Kids**, e a escolha fica lembrada ao troc
 - **Mensalidades**:
   - mês a mês, com os totais previsto, recebido, pendente e atrasado;
   - **Marcar pago**, com a data (até hoje) e a forma de pagamento;
-  - **Novo lançamento**: mensalidade avulsa para um aluno ativo.
+  - **Novo lançamento** (`js/logica/lancamento.js`):
+    - Mostra o plano atual do aluno, o vencimento, o tipo de cobrança e o último pagamento.
+    - "Referente a" escolhe o plano pago, que pode ser diferente do costume. O valor vem do plano; no plano do próprio aluno, vem o valor dele (desconto ou combinado).
+    - Também tem a forma de pagamento, "Já foi pago em" (lança e dá baixa juntos) e "Passar a usar daqui para frente" (troca o plano na ficha).
+    - A mensalidade guarda `planoId` e `meses`. Um trimestral cobre o mês dele e os 2 seguintes: nesses meses o aluno aparece em "Já pagos por plano de mais meses" (Coberto), e o sistema não deixa lançar de novo.
 - **Fluxo de caixa**:
   - entradas (mensalidades pagas) × saídas (despesas) nos últimos 3 meses;
   - "Para onde vai o dinheiro", por categoria;

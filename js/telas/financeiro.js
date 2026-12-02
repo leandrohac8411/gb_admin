@@ -7,7 +7,8 @@ import { icone } from "../menu.js";
 import { cabecalho, pessoa, porId, PILL_STATUS, aba, daAba, abasCategoria, ligarAbas } from "./comum.js";
 import { fluxoDoMes, CATEGORIAS_DESPESA } from "../logica/caixa.js";
 import { valorReais } from "../logica/regras-cadastro.js";
-import { formaPadrao } from "../logica/cobranca.js";
+import { formaPadrao, noCartaoRecorrente } from "../logica/cobranca.js";
+import { mesesCobertos, coberturaDe, cobertosNoMes, ultimoPagamento, valorSugerido, problemaNoLancamento, montarLancamento } from "../logica/lancamento.js";
 
 const estado = { comp: null, filtro: "Todos", visao: "Mensalidades" };
 const FORMAS = ["Pix", "Cartão", "Dinheiro", "Cartão recorrente"];
@@ -32,29 +33,73 @@ function abrirPagamento(store, m, aluno, aoSalvar) {
   });
 }
 
+// Novo lançamento: mostra o plano e o costume do aluno, deixa escolher a que plano o pagamento se refere
+// (um trimestral cobre 3 meses), a forma, se já foi pago e se o aluno passa a usar o plano novo.
 function abrirLancamento(store, comp, aoSalvar) {
-  const d = store.dados, ativos = d.alunos.filter(a => a.status === "ativo" && daAba(a)).sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
+  const d = store.dados, hoje = hojeISO(), ativos = d.alunos.filter(a => a.status === "ativo" && daAba(a)).sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
+  const planoDe = id => d.planos.find(p => p.id === id);
+  const textoMeses = (c, n) => mesesCobertos({ competencia: c, meses: n }).map(x => competenciaTexto(x)).join(", ");
+  let forma = null;
   abrirFolha((el, fechar) => {
     el.innerHTML = `<h3>Novo lançamento</h3><p class="muted" style="margin:0">Mensalidade de ${competenciaTexto(comp)}</p>
       <form class="campos" novalidate>
-        <div class="field cheio"><label for="l-aluno">Aluno</label><select class="input" id="l-aluno">${ativos.map(a => `<option value="${esc(a.id)}">${esc(a.nome)} · ${esc(a.plano)}</option>`).join("")}</select></div>
-        <div class="field"><label for="l-venc">Vencimento</label><input class="input" type="date" id="l-venc" value="${comp}-10"></div>
+        <div class="field cheio"><label for="l-aluno">Aluno</label><select class="input" id="l-aluno">${ativos.map(a => `<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join("")}</select></div>
+        <div class="cheio lanc-aluno" id="l-info"></div>
+        <div class="field cheio"><label for="l-plano">Referente a</label><select class="input" id="l-plano"></select><small class="muted" id="l-cobre"></small></div>
+        <div class="field"><label for="l-venc">Vencimento</label><input class="input" type="date" id="l-venc"></div>
         <div class="field"><label for="l-valor">Valor (R$)</label><input class="input" type="number" inputmode="decimal" min="1" step="0.01" id="l-valor"></div>
+        <div class="field cheio"><label>Forma de pagamento</label><div class="chips" id="l-formas">${FORMAS.map(f => `<button type="button" class="chip" data-forma="${f}">${f}</button>`).join("")}</div></div>
+        <div class="cheio lanc-pago"><label class="check"><input type="checkbox" id="l-pago"> Já foi pago em</label><input class="input" type="date" id="l-pagoem" value="${hoje}" max="${hoje}" disabled></div>
+        <label class="check cheio" id="l-trocar-caixa" hidden><input type="checkbox" id="l-trocar"> <span id="l-trocar-txt"></span></label>
         <p class="aviso cheio" id="l-erro" hidden></p>
         <div class="acoes cheio"><button type="button" class="btn ghost" id="l-cancelar">Cancelar</button><button class="btn" type="submit">Lançar</button></div>
       </form>`;
-    const sel = el.querySelector("#l-aluno"), valor = el.querySelector("#l-valor"), erro = el.querySelector("#l-erro");
-    const preencher = () => { valor.value = d.alunos.find(a => a.id === sel.value)?.valor ?? ""; };
-    sel.onchange = preencher; preencher();
-    el.querySelector("#l-cancelar").onclick = fechar;
+    const $ = s => el.querySelector(s), sel = $("#l-aluno"), selPlano = $("#l-plano"), valor = $("#l-valor"), erro = $("#l-erro");
+    const aluno = () => d.alunos.find(a => a.id === sel.value);
+    const marcarForma = f => { forma = f; el.querySelectorAll("[data-forma]").forEach(b => b.classList.toggle("on", b.dataset.forma === f)); };
+    const atualizarPlano = () => {
+      const a = aluno(), p = planoDe(selPlano.value), n = Math.max(1, Number(p?.meses) || 1);
+      valor.value = valorSugerido(a, p) || "";
+      $("#l-cobre").textContent = n > 1 ? `Cobre ${textoMeses(comp, n)}.` : "";
+      const outro = p && p.id !== a?.plano;
+      $("#l-trocar-caixa").hidden = !outro;
+      $("#l-trocar").checked = false;
+      $("#l-trocar-txt").textContent = outro ? `Passar a usar o ${p.nome} daqui para frente (hoje: ${planoDe(a.plano)?.nome || a.plano})` : "";
+    };
+    const atualizarAluno = () => {
+      const a = aluno();
+      if (!a) return;
+      const p = planoDe(a.plano), ult = ultimoPagamento(d.mensalidades, a.id), cob = coberturaDe(d.mensalidades, a.id, comp);
+      const dia = String(a.vencimentoDia || d.config.vencimentoPadrao || 10).padStart(2, "0");
+      $("#l-info").innerHTML = `<div><span>Plano atual</span><b>${esc(p?.nome || a.plano || "—")} · ${reais(a.valor)}${(p?.meses || 1) > 1 ? ` a cada ${p.meses} meses` : "/mês"}${a.valorCombinado ? " · valor combinado" : ""}</b></div>
+        <div><span>Vencimento</span><b>dia ${Number(dia)}</b></div>
+        <div><span>Cobrança</span><b>${noCartaoRecorrente(a, d.planos) ? "Cartão de crédito recorrente" : "Pix, dinheiro ou cartão na hora"}</b></div>
+        <div><span>Último pagamento</span><b>${ult ? `${competenciaTexto(ult.competencia)}${(ult.meses || 1) > 1 ? ` (${ult.meses} meses)` : ""} · ${reais(ult.valor)}${ult.forma ? ` · ${esc(ult.forma)}` : ""}` : "nenhum ainda"}</b></div>
+        ${cob ? `<p class="aviso" style="margin:4px 0 0">${competenciaTexto(comp)} já está pago pelo lançamento de ${competenciaTexto(cob.competencia)} (${cob.meses} meses).</p>` : ""}`;
+      selPlano.innerHTML = d.planos.filter(x => (x.ativo || x.id === a.plano) && (x.id === "Kids") === (a.categoria === "kids")).map(x => `<option value="${esc(x.id)}"${x.id === a.plano ? " selected" : ""}>${esc(x.nome)} · ${reais(x.valor)}${(x.meses || 1) > 1 ? ` (${x.meses} meses)` : ""}</option>`).join("");
+      $("#l-venc").value = `${comp}-${dia}`;
+      marcarForma(formaPadrao(a, d.planos));
+      atualizarPlano();
+    };
+    sel.onchange = atualizarAluno; selPlano.onchange = atualizarPlano;
+    el.querySelectorAll("[data-forma]").forEach(b => b.onclick = () => marcarForma(b.dataset.forma));
+    $("#l-pago").onchange = e => { $("#l-pagoem").disabled = !e.target.checked; };
+    $("#l-cancelar").onclick = fechar;
+    atualizarAluno();
     el.querySelector("form").onsubmit = e => {
       e.preventDefault();
-      const venc = el.querySelector("#l-venc").value, v = valorReais(valor.value, 100000);
-      const falha = !sel.value ? "Escolha o aluno." : !dataValida(venc) ? "Vencimento inválido." : v == null ? "Informe um valor entre R$ 0,01 e R$ 100.000 (no máximo 2 casas para os centavos)."
-        : d.mensalidades.some(m => m.alunoId === sel.value && m.competencia === comp) ? "Esse aluno já tem mensalidade neste mês." : "";
+      const a = aluno(), p = planoDe(selPlano.value), venc = $("#l-venc").value, v = valorReais(valor.value, 100000);
+      const pago = $("#l-pago").checked, pagoEm = $("#l-pagoem").value;
+      const falha = !a ? "Escolha o aluno." : !p ? "Escolha a que plano se refere." : !dataValida(venc) ? "Vencimento inválido."
+        : v == null ? "Informe um valor entre R$ 0,01 e R$ 100.000 (no máximo 2 casas para os centavos)."
+        : pago && (!dataValida(pagoEm) || pagoEm > hoje) ? "Data de pagamento inválida."
+        : problemaNoLancamento(d.mensalidades, a.id, comp, p.meses);
       if (falha) { erro.textContent = falha; erro.hidden = false; return; }
-      d.mensalidades.push({ id: store.novoId("m"), alunoId: sel.value, competencia: comp, vencimento: venc, valor: v, pagoEm: null, forma: null });
-      store.salvar(); fechar(); toast("Mensalidade lançada"); aoSalvar();
+      d.mensalidades.push(montarLancamento({ id: store.novoId("m"), alunoId: a.id, competencia: comp, vencimento: venc, valor: v, plano: p, pagoEm: pago ? pagoEm : null, forma }));
+      // Troca o plano na ficha: o valor do aluno passa a ser o lançado (diferente do plano = valor combinado).
+      if ($("#l-trocar").checked) Object.assign(a, { plano: p.id, valor: v, valorCombinado: v !== Number(p.valor) });
+      store.salvar(); fechar();
+      toast(`${pago ? "Lançado e pago" : "Mensalidade lançada"}${(p.meses || 1) > 1 ? ` · cobre ${p.meses} meses` : ""}`); aoSalvar();
     };
   });
 }
@@ -149,6 +194,8 @@ export default {
     const r = resumoFinanceiro(d.mensalidades, alunosAba, comp, hoje);
     const emAtraso = d.mensalidades.filter(m => ids.has(m.alunoId) && statusMensalidade(m, hoje) === "atrasado");
     const doMes = d.mensalidades.filter(m => m.competencia === comp && ids.has(m.alunoId));
+    // Quem pagou um plano de mais meses (trimestral...) num mês anterior e está coberto neste.
+    const cobertos = cobertosNoMes(d.mensalidades, comp).filter(x => ids.has(x.alunoId) && alunos[x.alunoId]);
     const visiveis = (estado.filtro === "Em atraso (todos os meses)" ? emAtraso
       : doMes.filter(m => estado.filtro === "Todos" || statusMensalidade(m, hoje) === estado.filtro.toLowerCase()))
       .sort((x, y) => x.vencimento.localeCompare(y.vencimento) || (alunos[x.alunoId]?.nome || "").localeCompare(alunos[y.alunoId]?.nome || "", "pt-BR"));
@@ -173,11 +220,15 @@ export default {
         <div class="chips" id="filtros" style="margin-bottom:10px">${["Todos", "Pago", "Pendente", "Atrasado", "Em atraso (todos os meses)"].map(f => `<button class="chip${estado.filtro === f ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
         ${visiveis.length ? `<table class="tabela resp"><thead><tr><th>${kids ? "Criança · responsável" : "Aluno"}</th><th>Mês</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th></th></tr></thead><tbody>${visiveis.map(m => {
           const a = alunos[m.alunoId], s = statusMensalidade(m, hoje);
-          const sub = a?.categoria === "kids" ? `resp.: ${esc(a.responsavel?.nome || "—")}` : esc(a?.plano || "");
+          const plano = d.planos.find(p => p.id === (m.planoId || a?.plano)), cobre = (Number(m.meses) || 1) > 1 ? ` · cobre ${m.meses} meses` : "";
+          const sub = a?.categoria === "kids" ? `resp.: ${esc(a.responsavel?.nome || "—")}${cobre}` : `${esc(plano?.nome || a?.plano || "")}${cobre}`;
           return `<tr><td class="cheia">${a ? `<a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, sub)}</a>` : "—"}</td><td class="${estado.filtro.startsWith("Em atraso") ? "" : "esconde-m"}" data-l="Mês:">${competenciaTexto(m.competencia)}</td>
             <td data-l="Vence:">${dataLonga(m.vencimento)}</td><td class="num"><b>${reais(m.valor)}</b></td><td>${PILL_STATUS[s]}${m.pagoEm ? `<br><small class="muted">${dataLonga(m.pagoEm)} · ${esc(m.forma || "")}</small>` : ""}</td>
             <td class="num">${s === "pago" ? "" : `<button class="btn sec peq" data-pagar="${esc(m.id)}">Marcar pago</button>`}</td></tr>`;
         }).join("")}</tbody></table>` : `<div class="vazio">Nenhuma mensalidade com esse filtro.</div>`}
+        ${cobertos.length && (estado.filtro === "Todos" || estado.filtro === "Pago") ? `<div class="cobertos"><h4>Já pagos por plano de mais meses <small class="muted">${cobertos.length}</small></h4>
+          <div class="lista">${cobertos.map(({ alunoId, mensalidade: m }) => { const a = alunos[alunoId], p = d.planos.find(x => x.id === m.planoId);
+            return `<div><a href="#aluno/${encodeURIComponent(alunoId)}" style="color:inherit;text-decoration:none">${pessoa(a, `${esc(p?.nome || "Plano")} de ${competenciaTexto(m.competencia)} · cobre ${m.meses} meses`)}</a><span class="pill ok" style="margin-left:auto">Coberto</span></div>`; }).join("")}</div></div>` : ""}
       </div>`;
 
     ligarComum();

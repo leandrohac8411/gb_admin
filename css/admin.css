@@ -1008,3 +1008,8 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 .lanc-pago .input{width:auto}
 .cobertos{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .cobertos h4{margin:0 0 4px;font-size:13px}
+/* Celular: botões do topo da tela (Novo lançamento, Novo evento...) na largura dos cards, centralizados */
+@media (max-width:899px){
+  .cab .acoes-cab{width:100%}
+  .cab .acoes-cab>.btn{flex:1 1 0;justify-content:center;text-align:center;min-height:46px}
+}

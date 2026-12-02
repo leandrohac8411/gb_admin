@@ -77,3 +77,16 @@ Depois do `git push` e do `firebase deploy --only firestore:rules` (as regras do
 - O rosto fica na coleção `rostos`, com regras próprias e mais rígidas.
 - As coleções `alunos`, `turmas` e `checkins` da etapa 1 ficam só para leitura: no 1º acesso, o conteúdo delas foi copiado para o painel.
 - As fotos das aulas continuam não sendo guardadas no modo logado.
+
+## 6. Domínio bjjcore.com.br (Hostinger → Vercel)
+
+O mesmo projeto da Vercel atende os dois endereços. No `aluno.` o `vercel.json` abre o portal direto (sem `/aluno`) e libera o GPS do check-in.
+
+1. **Vercel** › projeto › Settings › Domains: adicione `admin.bjjcore.com.br` e `aluno.bjjcore.com.br`.
+2. **Hostinger** › Domínios › bjjcore.com.br › DNS: crie dois registros **CNAME**:
+   - nome `admin` → `cname.vercel-dns.com`;
+   - nome `aluno` → `cname.vercel-dns.com`.
+
+   Use o valor que a Vercel mostrar, se for diferente.
+3. **Firebase** › Authentication › Settings › Authorized domains: adicione os dois. Sem isso, o login não funciona nesses endereços.
+4. Espere a propagação e teste: o `admin.` abre o painel e o `aluno.` abre o portal. O `admin-gbsob.vercel.app` continua funcionando.

@@ -11,6 +11,7 @@ import { statusMensalidade } from "../logica/financeiro.js";
 import { aulasNosUltimos } from "../logica/relatorios.js";
 import { MODULOS } from "../dados-extras.js";
 import { logoAcademia, reduzirLogo } from "../ui/logo.js";
+import { enderecoPortal } from "../logica/portal.js";
 import { validarDados, limparImportado } from "../store.js";
 import { aplicarGrade, temExemplos } from "../logica/baldes.js";
 import { irmaos, mediaComportamento } from "../logica/familia.js";
@@ -197,8 +198,8 @@ export const config = {
             </div></div>
         </div>
         <div class="cfg-linha cfg-tres">
-          ${cartaoAcao("Portal do aluno", `<p class="muted">Os alunos entram em <b>${esc(location.origin)}/aluno</b> com o e-mail liberado na ficha (ou no cadastro). Lá eles fazem check-in, veem as aulas, a foto e escrevem o diário.</p>
-            <div class="cfg-botoes"><a class="btn sec" href="/aluno" target="_blank" rel="noopener">Abrir o portal do aluno ↗</a></div>`)}
+          ${cartaoAcao("Portal do aluno", `<p class="muted">Os alunos entram em <b>${esc(enderecoPortal(location.origin).replace(/^https?:\/\//, ""))}</b> com o e-mail liberado na ficha (ou no cadastro). Lá eles fazem check-in, veem as aulas, a foto e escrevem o diário.</p>
+            <div class="cfg-botoes"><a class="btn sec" href="${esc(enderecoPortal(location.origin))}" target="_blank" rel="noopener">Abrir o portal do aluno ↗</a></div>`)}
           ${cartaoAcao("Ciclo do currículo", `<div class="lista">${["GB1", "GB2"].map(p => { const an = c.ancoras.filter(a => a.programa === p).sort((x, y) => y.data.localeCompare(x.data))[0];
             return `<div><div class="cresce"><b>${p}</b><small>${an ? `semana ${an.semana} a partir de ${dataLonga(an.data)}` : "sem referência"}</small></div></div>`; }).join("")}</div>
             <div class="cfg-botoes"><a class="btn sec" href="#cronogramas">Abrir cronogramas</a></div>`)}

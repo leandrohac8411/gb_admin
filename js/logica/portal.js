@@ -93,3 +93,11 @@ export function mudancasEspelho(anterior, novos) {
   for (const id of anterior.keys()) if (!novos.has(id)) apagar.push(id);
   return { gravar, apagar };
 }
+
+// Endereço do portal do aluno a partir do endereço do painel:
+// admin.<domínio> → aluno.<domínio> (o mesmo site; a Vercel abre o portal direto); nos outros, <painel>/aluno.
+export function enderecoPortal(origem) {
+  const u = new URL(origem);
+  if (u.hostname.startsWith("admin.")) return `${u.protocol}//aluno.${u.hostname.slice(6)}${u.port ? `:${u.port}` : ""}`;
+  return `${u.origin}/aluno`;
+}

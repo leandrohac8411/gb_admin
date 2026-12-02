@@ -40,3 +40,16 @@ test("servidor local usa os mesmos cabeçalhos do vercel.json (sem drift)", () =
   assert.ok(s.includes('open("vercel.json"'), "servidor.py lê vercel.json");
   assert.ok(s.includes("upgrade-insecure-requests"), "remove upgrade-insecure-requests no http local");
 });
+
+test("aluno.bjjcore.com.br abre o portal direto, com o GPS liberado para o check-in", () => {
+  const v = JSON.parse(readFileSync("vercel.json", "utf8"));
+  const host = r => (r.has || []).some(h => h.type === "host" && h.value === "aluno.bjjcore.com.br");
+  const rw = v.rewrites.find(r => r.source === "/" && host(r));
+  assert.equal(rw?.destination, "/aluno/index.html");
+  const cab = v.headers.find(r => host(r));
+  assert.ok(cab, "cabeçalho próprio do domínio do aluno");
+  const pp = cab.headers.find(x => x.key === "Permissions-Policy").value;
+  assert.ok(pp.includes("geolocation=(self)") && pp.includes("camera=(self)"));
+  // O /aluno do painel continua funcionando.
+  assert.ok(v.rewrites.some(r => r.source === "/aluno" && r.destination === "/aluno/index.html"));
+});

@@ -155,3 +155,10 @@ test("espelhoAluno leva as medalhas dos campeonatos para o portal", () => {
   assert.deepEqual(espelhoAluno(comEventos, ana, "2026-11-25").medalhas, [{ eventoId: "e1", titulo: "Copa", data: "2026-10-01", medalha: "bronze", categoria: "Branca · Adulto" }]);
   assert.deepEqual(espelhoAluno(d, ana, "2026-11-25").medalhas, []);
 });
+
+import { enderecoPortal } from "../js/logica/portal.js";
+test("endereço do portal: admin.<domínio> vira aluno.<domínio>; nos outros, /aluno", () => {
+  assert.equal(enderecoPortal("https://admin.bjjcore.com.br"), "https://aluno.bjjcore.com.br");
+  assert.equal(enderecoPortal("https://admin-gbsob.vercel.app"), "https://admin-gbsob.vercel.app/aluno");
+  assert.equal(enderecoPortal("http://localhost:8767"), "http://localhost:8767/aluno");
+});

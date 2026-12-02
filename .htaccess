@@ -27,3 +27,12 @@ RewriteRule ^aluno$ aluno/index.html [L]
   # Sem GPS no site todo. O portal do aluno libera o GPS do check-in no aluno/.htaccess.
   Header always set Permissions-Policy "geolocation=(), camera=(self), microphone=(), payment=(), usb=()"
 </IfModule>
+
+# HTML, CSS e JS: o navegador e o CDN da Hostinger conferem se mudou antes de usar a cópia guardada
+# (sem isso, a Hostinger segura CSS/JS por 7 dias e uma atualização demora para aparecer).
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css|js|mjs|json|webmanifest)$">
+    Header set Cache-Control "no-cache"
+    Header unset Expires
+  </FilesMatch>
+</IfModule>

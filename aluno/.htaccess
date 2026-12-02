@@ -17,3 +17,12 @@ RewriteRule (^|/)\.(?!well-known) - [F,L]
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
   Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
 </IfModule>
+
+# HTML, CSS e JS: o navegador e o CDN da Hostinger conferem se mudou antes de usar a cópia guardada
+# (sem isso, a Hostinger segura CSS/JS por 7 dias e uma atualização demora para aparecer).
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css|js|mjs|json|webmanifest)$">
+    Header set Cache-Control "no-cache"
+    Header unset Expires
+  </FilesMatch>
+</IfModule>

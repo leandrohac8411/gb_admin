@@ -123,3 +123,10 @@ test(".vercelignore tira a pasta admin/ e os atalhos do aluno/ (a Vercel não pr
   const l = readFileSync(".vercelignore", "utf8").split(/\r?\n/);
   for (const x of ["admin", "aluno/css", "aluno/js", "aluno/img"]) assert.ok(l.includes(x), x);
 });
+
+test("Hostinger: HTML, CSS e JS sempre conferidos (o CDN e o navegador não seguram versão antiga por 7 dias)", () => {
+  for (const arquivo of [".htaccess", "admin/.htaccess", "aluno/.htaccess"]) {
+    const h = readFileSync(arquivo, "utf8");
+    assert.match(h, /<FilesMatch "\\.\(html\|css\|js\|mjs\|json\|webmanifest\)\$">\s*\r?\n\s*Header set Cache-Control "no-cache"/, arquivo);
+  }
+});

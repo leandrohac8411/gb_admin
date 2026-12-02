@@ -1,6 +1,6 @@
 // Portal do aluno, lado do painel: grava o espelho (acessos, portal, portalGrade) e lê os check-ins dos alunos.
 import {
-  doc, getDocs, query, where, collection, writeBatch
+  doc, getDocs, query, where, collection, writeBatch, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db } from "./firebase.js";
 
@@ -52,3 +52,8 @@ export async function apagarInscricoesAluno(ids) {
     await lote.commit();
   }
 }
+
+// Painel aberto: avisa na hora quando um aluno pede inscrição (ou cancela) pelo portal.
+export const ouvirInscricoes = cb => onSnapshot(collection(db, "inscricoesAluno"),
+  s => cb(s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, criadoEm: x.criadoEm?.toMillis?.() }; })),
+  e => console.error(e));

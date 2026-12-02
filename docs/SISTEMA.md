@@ -533,7 +533,7 @@ As **telas do Diário de Tatame** (mesmo visual e funções), com os dados do GB
 - **Eventos:** botão **Eventos** no Início, logo abaixo do cartão vermelho. O selo escuro mostra quantos eventos ainda aceitam a inscrição dele; se ele já está inscrito em tudo, aparece **Inscrito ✓**. A tela (`#eventos`) lista os próximos eventos de adultos.
   - O aluno pede **Quero participar** ou **Cancelar inscrição**. O cancelamento vale até a véspera e não vale com pagamento marcado.
   - Campeonato mostra a categoria do aluno. Confraternização pede os acompanhantes (até 10). Graduação aparece só como aviso, porque a lista é da academia.
-  - O pedido vai para `inscricoesAluno/{aluno_evento}`. Ao abrir, o painel junta os pedidos nos inscritos por ordem de chegada, respeitando as vagas (`js/logica/portal-eventos.js`), e apaga o pedido depois de gravar.
+  - O pedido vai para `inscricoesAluno/{aluno_evento}`. O painel junta os pedidos nos inscritos ao abrir e, enquanto está aberto em algum aparelho, na hora (ouve a coleção) por ordem de chegada, respeitando as vagas (`js/logica/portal-eventos.js`), e apaga o pedido depois de gravar.
   - Até lá, o aluno vê "Inscrição enviada ✓"; ninguém precisa aprovar.
 - **Evolução:** semana, mês, frequência, meu jogo e a linha do tempo dos graus (só o último tem data, a da última graduação).
 - **Perfil:** faixa, categoria de idade e de peso (nascimento e sexo informados pelo aluno), peso, meta por semana, aulas até a próxima faixa e Sair. O portal não cai por inatividade.

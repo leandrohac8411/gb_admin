@@ -32,8 +32,24 @@ export function criarSincroniaPortal({ store, nuvem, hoje }) {
     }
   }));
 
+  // Inscrições em eventos pedidas pelo portal: entram na lista (ordem de chegada, respeitando as vagas)
+  // e o pedido só é apagado depois que o banco confirmou. Uma junção por vez (o banco pode avisar de novo).
+  let filaInscricoes = Promise.resolve();
+  const juntarInscricoes = pedidos => (filaInscricoes = filaInscricoes.catch(() => {}).then(async () => {
+    if (!pedidos?.length) return false;
+    const r = juntarInscricoesAluno(store.dados.eventos || [], pedidos, { alunos: store.dados.alunos || [], hoje });
+    const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+    if (ok) await nuvem.apagarInscricoesAluno(r.apagar);
+    return r.mudou;
+  }));
+
   return {
     aposSalvar: sincronizar,
+    // Painel aberto: recebe as inscrições na hora. Devolve a função que para de ouvir.
+    ouvirInscricoes(aoMudar) {
+      if (!nuvem.ouvirInscricoes) return () => {};
+      return nuvem.ouvirInscricoes(lista => juntarInscricoes(lista).then(mudou => { if (mudou) aoMudar?.(); }).catch(e => console.error(e)));
+    },
     async aoAbrir() {
       const pendentes = await nuvem.checkinsPendentes(somarDias(hoje, -7));
       const { novos, apagar } = juntarCheckinsAluno(store.dados.checkins, pendentes, { turmas: store.dados.turmas || [], hoje });
@@ -45,12 +61,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje }) {
       }
       if (gravou && apagar.length) await nuvem.apagarCheckinsAluno(apagar);
       // Inscrições em eventos pedidas pelo portal: entram na lista (ordem de chegada, respeitando as vagas).
-      const pedidos = nuvem.inscricoesPendentes ? await nuvem.inscricoesPendentes() : [];
-      if (pedidos.length) {
-        const r = juntarInscricoesAluno(store.dados.eventos || [], pedidos, { alunos: store.dados.alunos || [], hoje });
-        const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
-        if (ok) await nuvem.apagarInscricoesAluno(r.apagar);
-      }
+      if (nuvem.inscricoesPendentes) await juntarInscricoes(await nuvem.inscricoesPendentes());
       // O que já está no banco entra na memória: assim um acesso que ninguém mais tem é apagado.
       for (const a of await nuvem.lerAcessos()) {
         const { id, alunoId, nome, ativo } = a;

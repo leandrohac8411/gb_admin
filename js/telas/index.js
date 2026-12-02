@@ -87,7 +87,9 @@ async function abrirPainelLogado(fb, usuario) {
     const salvarPainel = store.salvar;
     store.salvar = () => { const ok = salvarPainel(); if (ok !== false) portal.aposSalvar().catch(e => console.error(e)); return ok; };
     store.portal = portal;
-    portal.aoAbrir().then(() => { if (store.pronto) desenhar(); }).catch(e => console.error(e));
+    portal.aoAbrir().then(() => { if (store.pronto) desenhar(); }).catch(e => console.error(e))
+      // Enquanto o painel está aberto, a inscrição feita pelo portal entra na lista do evento na hora.
+      .finally(() => { store.pararInscricoes = portal.ouvirInscricoes(() => { if (store.pronto && !haFolhaAberta()) desenhar(); }); });
   } catch (e) { console.error(e); }
   elLogin.hidden = true; elAdmin.hidden = false;
   definirSair(async () => {

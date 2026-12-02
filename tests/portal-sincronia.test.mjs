@@ -111,3 +111,25 @@ test("a grade do portal leva os próximos eventos e o espelho do aluno, os dele"
   assert.equal(grade.eventos[0].ocupadas, 1);
   assert.equal(ana.eventos.e1.inscrito, true);
 });
+
+test("painel aberto: inscrição que chega na hora entra na lista, uma de cada vez, e redesenha", async () => {
+  const c = cenario();
+  c.store.dados.eventos = [{ id: "e1", titulo: "Copa", tipo: "Campeonato", publico: "todos", data: "2026-12-20", hora: "09:00", vagas: 1, inscritos: [] }];
+  let ouvinte = null, redesenhos = 0;
+  const apagadas = [];
+  const s = criarSincroniaPortal({ store: c.store, nuvem: {
+    gravarEspelho: async () => {}, lerAcessos: async () => [], lerAulas: async () => [], checkinsPendentes: async () => [], apagarCheckinsAluno: async () => {},
+    inscricoesPendentes: async () => [], apagarInscricoesAluno: async ids => { apagadas.push(...ids); },
+    ouvirInscricoes: cb => { ouvinte = cb; return () => { ouvinte = null; }; }
+  }, hoje: "2026-11-25" });
+  const parar = s.ouvirInscricoes(() => { redesenhos++; });
+  const pedido = id => ({ id: `${id}_e1`, alunoId: id, eventoId: "e1", quer: true, acompanhantes: 0, criadoEm: 1 });
+  // Duas notificações seguidas com o mesmo pedido (o banco avisa de novo): entra uma vez só.
+  const a = ouvinte([pedido("a1")]), b = ouvinte([pedido("a1"), pedido("a2")]);
+  await Promise.all([a, b]);
+  assert.deepEqual(c.store.dados.eventos[0].inscritos, ["a1"], "a2 chegou depois e não tinha mais vaga");
+  assert.deepEqual([...new Set(apagadas)].sort(), ["a1_e1", "a2_e1"]);
+  assert.ok(redesenhos >= 1);
+  parar();
+  assert.equal(ouvinte, null);
+});

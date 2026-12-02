@@ -99,7 +99,7 @@ export const professores = {
           ${faixaSVG(p.faixa === "preta" ? "preta" : p.faixa, Math.min(4, p.graus))}
           <div class="dados" style="grid-template-columns:repeat(3,1fr)"><div><small>Turmas</small><b>${turmas.length}</b></div><div><small>Alunos 30d</small><b>${alunosUnicos}</b></div><div><small>Presenças 30d</small><b>${cks.length}</b></div></div>
           <div class="chips">${turmas.length ? turmas.map(t => `<span class="chip">${DIAS_CURTOS[t.diaSemana]} ${horaTexto(t.horario)}</span>`).join("") : '<span class="muted" style="font-size:12px">Sem turmas</span>'}</div>
-          <div style="display:flex;gap:8px"><button class="btn sec peq" data-editar="${esc(p.id)}">${store.modo === "painel" ? "Editar e foto" : "Editar"}</button>${turmas.length ? "" : `<button class="btn sec peq" data-excluir="${esc(p.id)}">Excluir</button>`}</div>
+          <div class="prof-acoes"><button class="btn sec peq" data-editar="${esc(p.id)}">${store.modo === "painel" ? "Editar e foto" : "Editar"}</button>${turmas.length ? "" : `<button class="btn sec peq" data-excluir="${esc(p.id)}">Excluir</button>`}</div>
         </div>`;
       }).join("")}</div>`;
     el.querySelector("#novo").onclick = () => formProfessor(store, null, ctx.redesenhar);

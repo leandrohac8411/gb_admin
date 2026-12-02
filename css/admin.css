@@ -1027,3 +1027,6 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
   .sm-visao{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .sm-visao .chip{justify-content:center;text-align:center;min-height:42px}
 }
+/* Professores: Editar e Excluir centralizados no cartão */
+.prof-acoes{display:flex;gap:10px;justify-content:center}
+.prof-acoes .btn{min-width:130px;justify-content:center}

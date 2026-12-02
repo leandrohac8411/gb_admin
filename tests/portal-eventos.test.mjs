@@ -18,7 +18,7 @@ test("espelho: só eventos de hoje em diante para adultos, sem nomes nem pagamen
   ] };
   const m = espelhoEventos(d, HOJE);
   assert.deepEqual(m.eventos.map(e => e.id), ["e5", "e4", "e1"]);
-  assert.deepEqual(m.eventos[2], { id: "e1", titulo: "Evento e1", tipo: "Campeonato", data: "2026-12-20", hora: "09:00", local: "Ginásio", descricao: "", vagas: 3, ocupadas: 2 });
+  assert.deepEqual(m.eventos[2], { id: "e1", titulo: "Evento e1", tipo: "Campeonato", data: "2026-12-20", hora: "09:00", local: "Ginásio", descricao: "", vagas: 3, ocupadas: 2, pago: false, preco: "" });
   // Abertos para inscrição pelo aluno: não é graduação e ainda não passou.
   assert.deepEqual(m.eventosAbertos, ["e5", "e1"]);
 });
@@ -31,9 +31,9 @@ test("do aluno: inscrito, categoria (sugerida ou a da academia) e acompanhantes"
     ev("e4", { data: "2026-11-01", inscritos: ["a1"] })
   ] };
   assert.deepEqual(eventosDoAluno(d, ana, HOJE), {
-    e1: { inscrito: true, categoria: "Azul · Leve (academia)", acompanhantes: 0 },
-    e2: { inscrito: false, categoria: "Azul · Master 1 · Leve", acompanhantes: 0 },
-    e3: { inscrito: true, categoria: "", acompanhantes: 2 }
+    e1: { inscrito: true, categoria: "Azul · Leve (academia)", acompanhantes: 0, pagou: false, valor: 0 },
+    e2: { inscrito: false, categoria: "Azul · Master 1 · Leve", acompanhantes: 0, pagou: false, valor: 0 },
+    e3: { inscrito: true, categoria: "", acompanhantes: 2, pagou: false, valor: 0 }
   });
 });
 
@@ -110,4 +110,15 @@ test("portal: junta o espelho com os pedidos ainda não processados", () => {
   assert.deepEqual(resumoBotaoEventos(l), { abertos: 0, inscrito: true });
   assert.deepEqual(resumoBotaoEventos(eventosDoPortal(grade, {}, [], HOJE)), { abertos: 1, inscrito: false });
   assert.deepEqual(resumoBotaoEventos([]), { abertos: 0, inscrito: false });
+});
+
+test("evento pago: espelho com o lote da vez, inscrição guarda o valor do lote e o aluno vê se já pagou", () => {
+  const e = ev("e1", { tipo: "Seminário", pago: true, lotes: [{ valor: 80, ate: "2026-12-05" }, { valor: 100 }] });
+  assert.equal(espelhoEventos({ eventos: [e] }, HOJE).eventos[0].preco, "R$ 80,00 · 1º lote até 05/12");
+  juntarInscricoesAluno([e], [{ id: "a1_e1", alunoId: "a1", eventoId: "e1", quer: true, acompanhantes: 0, criadoEm: 1 }], { alunos: [ana], hoje: HOJE });
+  assert.equal(e.detalhes.a1.valor, 80);
+  assert.deepEqual(eventosDoAluno({ eventos: [e] }, ana, "2026-12-10").e1, { inscrito: true, categoria: "", acompanhantes: 0, pagou: false, valor: 80 });
+  e.detalhes.a1.pago = true;
+  const l = eventosDoPortal(espelhoEventos({ eventos: [e] }, HOJE), eventosDoAluno({ eventos: [e] }, ana, HOJE), [], HOJE);
+  assert.deepEqual([l[0].pago, l[0].pagou, l[0].valor], [true, true, 80]);
 });

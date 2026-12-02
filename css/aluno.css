@@ -387,3 +387,5 @@ textarea.input{min-height:72px;resize:vertical}
 .ev-aviso{margin:0;font-size:12.5px;color:var(--muted2)}
 .ev-vazio{text-align:center;padding:22px 16px}.ev-vazio p{margin:6px 0 0;font-size:13px}
 .ev-nota{font-size:12px;text-align:center;margin:0 16px 16px}
+.ev-pag{margin:0;font-size:12.5px;font-weight:700;color:#9a5c06;background:#fdf3e2;border-radius:12px;padding:8px 11px}
+.ev-pag.ok{color:var(--good);background:#e6f4ec}

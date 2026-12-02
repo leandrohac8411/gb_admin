@@ -4,7 +4,7 @@
 // Portal → painel: o aluno grava um pedido em inscricoesAluno/{alunoId_eventoId} ({ quer, acompanhantes });
 //   ao abrir, o painel junta os pedidos nos inscritos (ordem de chegada, respeitando as vagas) e apaga.
 // Graduação não tem inscrição pelo aluno: quem decide a lista é a academia.
-import { categoriaDe, detalhe } from "./eventos.js";
+import { categoriaDe, detalhe, precoAtual, textoLote, valorDoInscrito } from "./eventos.js";
 
 const LIMITE_EVENTOS = 20;
 const doAdulto = ev => ev.publico === "todos" || ev.publico === "adulto";
@@ -18,7 +18,9 @@ export function espelhoEventos(d, hoje) {
     .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)).slice(0, LIMITE_EVENTOS);
   return {
     eventos: proximos.map(ev => ({ id: ev.id, titulo: ev.titulo, tipo: ev.tipo, data: ev.data, hora: ev.hora, local: ev.local || "",
-      descricao: ev.descricao || "", vagas: Number(ev.vagas) || 0, ocupadas: (ev.inscritos || []).length })),
+      descricao: ev.descricao || "", vagas: Number(ev.vagas) || 0, ocupadas: (ev.inscritos || []).length,
+      // Evento pago: o valor da vez (lote atual), em texto pronto.
+      pago: !!precoAtual(ev, hoje), preco: textoLote(precoAtual(ev, hoje)) })),
     eventosAbertos: proximos.filter(ev => aberto(ev, hoje)).map(ev => ev.id)
   };
 }
@@ -30,7 +32,8 @@ export function eventosDoAluno(d, aluno, hoje) {
     const inscrito = (ev.inscritos || []).includes(aluno.id);
     if (!inscrito && ev.tipo !== "Campeonato") continue;
     const x = ev.detalhes?.[aluno.id] || {};
-    r[ev.id] = { inscrito, categoria: ev.tipo === "Campeonato" ? categoriaDe(ev, aluno, hoje) : "", acompanhantes: Number(x.acompanhantes) || 0 };
+    r[ev.id] = { inscrito, categoria: ev.tipo === "Campeonato" ? categoriaDe(ev, aluno, hoje) : "", acompanhantes: Number(x.acompanhantes) || 0,
+      pagou: !!x.pago, valor: inscrito ? valorDoInscrito(ev, aluno.id, hoje) : 0 };
   }
   return r;
 }
@@ -52,7 +55,12 @@ export function juntarInscricoesAluno(eventos, pedidos, { alunos, hoje }) {
     if (p.quer === true) {
       if (ev.data < hoje) { recusa("prazo"); continue; }
       if (!dentro && ev.inscritos.length >= (Number(ev.vagas) || 0)) { recusa("esgotado"); continue; }
-      if (!dentro) { ev.inscritos.push(a.id); mudou = true; }
+      if (!dentro) {
+        ev.inscritos.push(a.id); mudou = true;
+        // Evento pago: guarda o valor do lote do dia da inscrição.
+        const p = precoAtual(ev, hoje);
+        if (p) detalhe(ev, a.id).valor = p.valor;
+      }
       if (ev.tipo === "Confraternização") {
         const n = Math.max(0, Math.min(10, Math.floor(Number(p.acompanhantes) || 0))), x = detalhe(ev, a.id);
         if ((Number(x.acompanhantes) || 0) !== n || !("acompanhantes" in x)) { x.acompanhantes = n; mudou = true; }
@@ -84,7 +92,7 @@ export function eventosDoPortal(grade, meus, pedidos, hoje) {
     else if (!restantes) situacao = "esgotado";
     else situacao = "livre";
     return { ...e, restantes, situacao, podeInscrever: podeInscrever && situacao !== "esgotado",
-      categoria: meu.categoria || "", acompanhantes: p?.quer === true ? Number(p.acompanhantes) || 0 : Number(meu.acompanhantes) || 0 };
+      categoria: meu.categoria || "", pagou: !!meu.pagou, valor: Number(meu.valor) || 0, acompanhantes: p?.quer === true ? Number(p.acompanhantes) || 0 : Number(meu.acompanhantes) || 0 };
   }).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
 }
 

@@ -96,13 +96,54 @@ export function quadroMedalhas(ev) {
 
 export const temMedalhas = ev => ev.tipo === "Campeonato" && Object.values(quadroMedalhas(ev)).some(n => n > 0);
 
-export function resumoConfra(ev) {
-  const valor = Number(ev.valorPessoa) || 0;
+// ---------- Evento pago: valor e lotes ----------
+// ev.pago = true e ev.lotes = [{ valor, ate? }] em ordem; vale o primeiro lote cujo prazo ("ate") ainda não passou.
+// Depois do último prazo, vale o último lote. Confraternização antiga: ev.valorPessoa vira um lote único.
+const reaisTexto = v => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export function lotesDo(ev) {
+  if (ev?.pago && Array.isArray(ev.lotes) && ev.lotes.length) return ev.lotes.filter(l => Number(l?.valor) > 0);
+  if (!ev?.pago && Number(ev?.valorPessoa) > 0) return [{ valor: Number(ev.valorPessoa) }];
+  return [];
+}
+
+export function precoAtual(ev, hoje) {
+  const lotes = lotesDo(ev);
+  if (!lotes.length) return null;
+  const i = lotes.findIndex(l => !l.ate || hoje <= l.ate), k = i < 0 ? lotes.length - 1 : i;
+  return { valor: Number(lotes[k].valor), lote: k + 1, ate: lotes[k].ate || "", total: lotes.length };
+}
+
+export function textoLote(p) {
+  if (!p) return "";
+  if (p.total === 1 && !p.ate) return reaisTexto(p.valor);
+  return `${reaisTexto(p.valor)} · ${p.lote}º lote${p.ate ? ` até ${p.ate.slice(8)}/${p.ate.slice(5, 7)}` : ""}`;
+}
+
+export function problemaNosLotes(lotes) {
+  if (!Array.isArray(lotes) || !lotes.length) return "Informe o valor do evento.";
+  if (lotes.some(l => !(Number(l.valor) > 0))) return "Informe o valor de cada lote (maior que zero).";
+  if (lotes.slice(0, -1).some(l => !l.ate)) return "Só o último lote pode ficar sem data final.";
+  const datas = lotes.map(l => l.ate).filter(Boolean);
+  if (datas.some((d, i) => i && d <= datas[i - 1])) return "As datas dos lotes precisam estar em ordem.";
+  return "";
+}
+
+// O valor de quem se inscreveu fica gravado na inscrição (o lote da época); sem ele, vale o preço atual.
+export function valorDoInscrito(ev, alunoId, hoje) {
+  const x = lerDetalhe(ev, alunoId);
+  return Number.isFinite(Number(x.valor)) && x.valor != null ? Number(x.valor) : (precoAtual(ev, hoje)?.valor || 0);
+}
+
+// Pessoas (com acompanhantes da confraternização), quantos pagaram, quanto entrou e quanto falta.
+export function resumoPagamentos(ev, hoje) {
   let pessoas = 0, pagos = 0, recebido = 0, falta = 0;
   for (const id of ev.inscritos || []) {
-    const x = lerDetalhe(ev, id), grupo = 1 + Math.max(0, Math.floor(Number(x.acompanhantes) || 0));
+    const x = lerDetalhe(ev, id), grupo = 1 + Math.max(0, Math.floor(Number(x.acompanhantes) || 0)), total = grupo * valorDoInscrito(ev, id, hoje);
     pessoas += grupo;
-    if (x.pago) { pagos++; recebido += grupo * valor; } else falta += grupo * valor;
+    if (x.pago) { pagos++; recebido += total; } else falta += total;
   }
   return { pessoas, pagos, recebido, falta };
 }
+
+export const resumoConfra = (ev, hoje = "") => resumoPagamentos(ev, hoje);

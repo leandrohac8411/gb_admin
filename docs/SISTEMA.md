@@ -157,7 +157,10 @@ Várias telas têm as abas **Adultos | Kids**, e a escolha fica lembrada ao troc
 - Clicar no evento abre a página dele (`#evento/<id>`, `js/telas/evento.js`). A lógica fica em `js/logica/eventos.js` e os dados de cada participante em `ev.detalhes[alunoId]`.
   - **Graduação:** os inscritos aparecem em três grupos: troca de faixa, grau e ainda não aptos. A partir do dia do evento, "Confirmar graduações marcadas" muda a ficha, grava em `graduacoes` (com `eventoId`) e guarda em `ev.graduados`. Ninguém é graduado duas vezes.
   - **Campeonato:** os atletas aparecem agrupados por faixa (adultos, depois kids). A categoria vem do cadastro (faixa, idade IBJJF e peso) e pode ser escrita à mão. Depois da data entra o resultado (ouro, prata, bronze ou participou). As medalhas aparecem na ficha do aluno, lidas dos eventos, e no perfil do portal do aluno (campo `medalhas` do espelho `portal/{alunoId}`).
-  - **Confraternização:** valor por pessoa (`ev.valorPessoa`), acompanhantes e pagamento de cada inscrito, com o total de pessoas, o recebido e o que falta.
+  - **Confraternização:** acompanhantes e pagamento de cada inscrito, com o total de pessoas, o recebido e o que falta (valor por pessoa = o do evento).
+  - **Evento pago** (qualquer tipo): em Editar, marque "Evento pago" e informe o valor, ou venda em lotes (cada lote vale até a data dele; só o último pode ficar sem data). Fica em `ev.pago` e `ev.lotes` (`js/logica/eventos.js`: `precoAtual`, `problemaNosLotes`).
+    - Cada inscrição guarda o valor do lote do dia (`detalhes[aluno].valor`). A página mostra o cartão Pagamentos (marcar "Pago"), o recebido e o que falta, e isso também vai para o relatório.
+    - O antigo `valorPessoa` da confraternização vira um lote único ao editar.
   - **Seminário:** presença no dia.
   - **Imprimir relatório:** só o relatório vai para a impressão (`@media print`). Graduação sai agrupada com uma coluna para conferir a entrega. Campeonato sai por faixa e categoria, com o quadro de medalhas. Confraternização sai como lista de entrada. Seminário sai como lista de presença com assinatura.
 - Excluir um evento com medalhas ou pagamentos avisa antes. As graduações confirmadas continuam na ficha.
@@ -534,7 +537,7 @@ As **telas do Diário de Tatame** (mesmo visual e funções), com os dados do GB
   - O aluno pede **Quero participar** ou **Cancelar inscrição**. O cancelamento vale até a véspera e não vale com pagamento marcado.
   - Campeonato mostra a categoria do aluno. Confraternização pede os acompanhantes (até 10). Graduação aparece só como aviso, porque a lista é da academia.
   - O pedido vai para `inscricoesAluno/{aluno_evento}`. O painel junta os pedidos nos inscritos ao abrir e, enquanto está aberto em algum aparelho, na hora (ouve a coleção) por ordem de chegada, respeitando as vagas (`js/logica/portal-eventos.js`), e apaga o pedido depois de gravar.
-  - Até lá, o aluno vê "Inscrição enviada ✓"; ninguém precisa aprovar.
+  - Ao se inscrever, o aluno vê "Inscrição realizada!". Em evento pago, a mensagem pede para procurar a secretaria e fazer o pagamento. O cartão mostra o valor e "Pagamento pendente" ou "Pagamento confirmado ✓". Ninguém precisa aprovar a inscrição.
 - **Evolução:** semana, mês, frequência, meu jogo e a linha do tempo dos graus (só o último tem data, a da última graduação).
 - **Perfil:** faixa, categoria de idade e de peso (nascimento e sexo informados pelo aluno), peso, meta por semana, aulas até a próxima faixa e Sair. O portal não cai por inatividade.
 - Ficam de fora por enquanto: foto do aluno (aula e perfil), aula fora da grade, registrar grau e mexer na grade/currículo.

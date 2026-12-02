@@ -12,7 +12,7 @@ import { cabecalho, pessoa, faixaCelula, porId, DIAS_LONGOS } from "./comum.js";
 import { formEvento, podeIr, pillPublico } from "./eventos.js";
 import {
   detalhe, gruposGraduacao, aplicarGraduacoes, categoriaSugerida, categoriaDe, MEDALHAS, EMOJI_MEDALHA,
-  quadroMedalhas, gruposCampeonato, resumoConfra
+  quadroMedalhas, gruposCampeonato, resumoPagamentos, precoAtual, textoLote, valorDoInscrito
 } from "../logica/eventos.js";
 
 const estado = { busca: "", eventoId: null };
@@ -53,16 +53,27 @@ function secaoCampeonato(ev, d, hoje, alunos) {
   </div>`;
 }
 
-function secaoConfra(ev, alunos) {
-  const r = resumoConfra(ev), lista = (ev.inscritos || []).map(id => alunos[id]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+function secaoConfra(ev, alunos, hoje) {
+  const r = resumoPagamentos(ev, hoje), preco = precoAtual(ev, hoje), lista = (ev.inscritos || []).map(id => alunos[id]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   return `<div class="ev-secoes"><div class="card">
-    <div class="card-cab"><h3>Participantes</h3><label class="ev-valor">Valor por pessoa (R$) <input class="input" type="number" min="0" step="0.01" inputmode="decimal" id="ev-valor" value="${esc(ev.valorPessoa ?? "")}" placeholder="0,00"></label></div>
-    ${lista.length ? `<table class="tabela resp"><thead><tr><th>Nome</th><th>Acompanhantes</th><th>Pagamento</th></tr></thead><tbody>${lista.map(a => {
+    <div class="card-cab"><h3>Participantes</h3><small>${preco ? `${esc(textoLote(preco))} por pessoa` : "Evento sem valor · defina em Editar"}</small></div>
+    ${lista.length ? `<table class="tabela resp"><thead><tr><th>Nome</th><th>Acompanhantes</th><th>${preco ? "Pagamento" : ""}</th></tr></thead><tbody>${lista.map(a => {
       const x = ev.detalhes?.[a.id] || {};
       return `<tr><td class="cheia">${pessoa(a)}</td><td><input class="input ev-num" type="number" min="0" max="20" step="1" data-acomp="${esc(a.id)}" value="${Number(x.acompanhantes) || 0}" aria-label="Acompanhantes de ${esc(a.nome)}"></td>
-        <td><label class="check"><input type="checkbox" data-pago="${esc(a.id)}"${x.pago ? " checked" : ""}> Pago</label></td></tr>`;
+        <td>${preco ? `<label class="check"><input type="checkbox" data-pago="${esc(a.id)}"${x.pago ? " checked" : ""}> Pago · ${reais(valorDoInscrito(ev, a.id, hoje) * (1 + (Number(x.acompanhantes) || 0)))}</label>` : ""}</td></tr>`;
     }).join("")}</tbody></table>` : vazio("Ninguém inscrito ainda.")}</div>
-    <p class="muted" style="margin:0;font-size:12.5px">${r.pessoas} pessoa${r.pessoas === 1 ? "" : "s"} contando acompanhantes · ${r.pagos} de ${lista.length} pagos${Number(ev.valorPessoa) ? ` · recebido ${reais(r.recebido)} · falta ${reais(r.falta)}` : ""}</p></div>`;
+    <p class="muted" style="margin:0;font-size:12.5px">${r.pessoas} pessoa${r.pessoas === 1 ? "" : "s"} contando acompanhantes${preco ? ` · ${r.pagos} de ${lista.length} pagos · recebido ${reais(r.recebido)} · falta ${reais(r.falta)}` : ""}</p></div>`;
+}
+
+// Evento pago (seminário, campeonato, graduação): quem já pagou, com o valor do lote de cada inscrição.
+function secaoPagamentos(ev, alunos, hoje) {
+  const preco = precoAtual(ev, hoje);
+  if (!preco) return "";
+  const r = resumoPagamentos(ev, hoje), lista = (ev.inscritos || []).map(id => alunos[id]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  return `<div class="card"><div class="card-cab"><div><h3>Pagamentos</h3><small>Agora: ${esc(textoLote(preco))}</small></div><span class="contador${r.pagos === lista.length && lista.length ? " ok" : ""}">${r.pagos}/${lista.length}</span></div>
+    ${lista.length ? `<table class="tabela resp"><thead><tr><th>Nome</th><th>Valor</th><th>Pagamento</th></tr></thead><tbody>${lista.map(a => `<tr><td class="cheia">${pessoa(a)}</td><td>${reais(valorDoInscrito(ev, a.id, hoje))}</td>
+      <td><label class="check"><input type="checkbox" data-pago="${esc(a.id)}"${ev.detalhes?.[a.id]?.pago ? " checked" : ""}> Pago</label></td></tr>`).join("")}</tbody></table>` : vazio("Ninguém inscrito ainda.")}
+    <p class="muted" style="margin:8px 0 0;font-size:12.5px">Recebido ${reais(r.recebido)} · falta ${reais(r.falta)}</p></div>`;
 }
 
 function secaoSeminario(ev, alunos, hoje) {
@@ -81,7 +92,7 @@ function secaoInscricoes(ev, d, hoje, alunos) {
   const espaco = ev.vagas - ev.inscritos.length;
   return `<aside class="card ev-inscricoes"><div class="card-cab"><h3>Inscritos</h3><span class="contador">${ev.inscritos.length}/${Number(ev.vagas)}</span></div>
     ${!passado && aptosFora.length && !cheio ? `<button class="btn sec bloco" id="ev-aptos">Inscrever ${Math.min(aptosFora.length, espaco)} apto${Math.min(aptosFora.length, espaco) === 1 ? "" : "s"} a graduar${aptosFora.length > espaco ? ` (de ${aptosFora.length}; faltam vagas)` : ""}</button>` : ""}
-    <div class="lista ev-rolagem">${inscritos.length ? inscritos.map(a => `<div>${pessoa(a)}${passado ? "" : `<button class="btn sec peq" data-tirar="${esc(a.id)}" aria-label="Tirar ${esc(a.nome)}">Tirar</button>`}</div>`).join("") : vazio("Ninguém inscrito ainda.")}</div>
+    <div class="lista ev-rolagem">${inscritos.length ? inscritos.map(a => `<div>${pessoa(a)}${passado ? "" : `<button class="btn sec peq" data-tirar="${esc(a.id)}" aria-label="Remover ${esc(a.nome)} da lista">Remover</button>`}</div>`).join("") : vazio("Ninguém inscrito ainda.")}</div>
     ${passado ? "" : `<label class="busca" style="max-width:none">${icone("alunos")}<input id="ev-busca" type="search" placeholder="Inscrever aluno" value="${esc(estado.busca)}" aria-label="Buscar aluno para inscrever" autocomplete="off"></label>
     <div class="lista ev-rolagem">${cheio ? vazio("Vagas esgotadas.") : livres.map(a => `<button data-por="${esc(a.id)}" style="text-align:left;width:100%">${pessoa(a)}<span class="link" style="margin-left:auto">Inscrever</span></button>`).join("") || vazio("Ninguém com essa busca.")}</div>`}
   </aside>`;
@@ -105,11 +116,17 @@ function relatorio(ev, d, hoje, alunos) {
       + gruposCampeonato(ev, alunos, hoje).map(gr => tabela(esc(gr.titulo), ["Atleta", "Categoria", depois ? "Resultado" : "Presente"],
         gr.atletas.map(({ aluno: a, categoria }) => [esc(a.nome), esc(categoria), depois ? (MEDALHAS[ev.detalhes?.[a.id]?.medalha] || "—") : caixa]))).join("");
   } else if (ev.tipo === "Confraternização") {
-    const r = resumoConfra(ev), lista = ev.inscritos.map(id => alunos[id]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-    corpo = `<p class="rel-quadro">${r.pessoas} pessoas (com acompanhantes) · ${r.pagos} de ${lista.length} pagos${Number(ev.valorPessoa) ? ` · ${reais(Number(ev.valorPessoa))} por pessoa · recebido ${reais(r.recebido)} · falta ${reais(r.falta)}` : ""}</p>`
-      + tabela("Lista de entrada", ["Nome", "Acompanhantes", "Pago", "Chegou"], lista.map(a => { const x = ev.detalhes?.[a.id] || {}; return [esc(a.nome), Number(x.acompanhantes) || 0, x.pago ? "Sim" : "Não", caixa]; }));
+    const r = resumoPagamentos(ev, hoje), preco = precoAtual(ev, hoje), lista = ev.inscritos.map(id => alunos[id]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    corpo = `<p class="rel-quadro">${r.pessoas} pessoas (com acompanhantes)${preco ? ` · ${r.pagos} de ${lista.length} pagos · ${esc(textoLote(preco))} por pessoa · recebido ${reais(r.recebido)} · falta ${reais(r.falta)}` : ""}</p>`
+      + tabela("Lista de entrada", ["Nome", "Acompanhantes", ...(preco ? ["Pago"] : []), "Chegou"], lista.map(a => { const x = ev.detalhes?.[a.id] || {}; return [esc(a.nome), Number(x.acompanhantes) || 0, ...(preco ? [x.pago ? "Sim" : "Não"] : []), caixa]; }));
   } else {
     corpo = tabela("Lista de presença", ["Nome", "Faixa", "Assinatura"], ev.inscritos.map(id => alunos[id]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map(a => [esc(a.nome), faixaTxt(a), '<span class="rel-linha"></span>']));
+  }
+  // Evento pago (fora a confraternização, que já mostra acima): quem pagou e quanto falta.
+  if (ev.tipo !== "Confraternização" && precoAtual(ev, hoje)) {
+    const r = resumoPagamentos(ev, hoje), lista = ev.inscritos.map(id => alunos[id]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    corpo += `<p class="rel-quadro">Pagamentos: ${r.pagos} de ${lista.length} · recebido ${reais(r.recebido)} · falta ${reais(r.falta)}</p>`
+      + tabela("Pagamentos", ["Nome", "Valor", "Pago"], lista.map(a => [esc(a.nome), reais(valorDoInscrito(ev, a.id, hoje)), ev.detalhes?.[a.id]?.pago ? "Sim" : "Não"]));
   }
   return `<div class="relatorio" aria-hidden="true">
     <header><b>${esc(d.config?.academia?.nome || "Academia")}</b><h2>${esc(ev.titulo)}</h2>
@@ -143,10 +160,16 @@ export default {
       kpis += kpi("Categorias", new Set(gruposCampeonato(ev, alunos, hoje).flatMap(g => g.atletas.map(x => x.categoria))).size, "pela faixa, idade e peso") + kpi("Medalhas", q.ouro + q.prata + q.bronze, `🥇 ${q.ouro} · 🥈 ${q.prata} · 🥉 ${q.bronze}`);
       secao = secaoCampeonato(ev, d, hoje, alunos);
     } else if (ev.tipo === "Confraternização") {
-      const r = resumoConfra(ev);
-      kpis += kpi("Pessoas", r.pessoas, "com acompanhantes") + kpi("Recebido", reais(r.recebido), Number(ev.valorPessoa) ? `falta ${reais(r.falta)}` : "sem valor definido");
-      secao = secaoConfra(ev, alunos);
+      const r = resumoPagamentos(ev, hoje);
+      kpis += kpi("Pessoas", r.pessoas, "com acompanhantes") + kpi("Recebido", reais(r.recebido), precoAtual(ev, hoje) ? `falta ${reais(r.falta)}` : "evento sem valor");
+      secao = secaoConfra(ev, alunos, hoje);
     } else secao = secaoSeminario(ev, alunos, hoje);
+    // Evento pago (fora a confraternização, que já tem a coluna): cartão de pagamentos e o total recebido.
+    if (ev.tipo !== "Confraternização" && precoAtual(ev, hoje)) {
+      const r = resumoPagamentos(ev, hoje);
+      kpis += kpi("Recebido", reais(r.recebido), `falta ${reais(r.falta)}`);
+      secao = secao.replace(/<\/div>$/, `${secaoPagamentos(ev, alunos, hoje)}</div>`);
+    }
 
     el.innerHTML = cabecalho(ev.titulo, `${esc(ev.tipo)} · ${esc(horaTexto(ev.hora))} · ${esc(ev.local || "")}`,
       `<a class="btn ghost" href="#eventos">← Eventos</a><button class="btn sec" id="ev-editar">Editar</button><button class="btn" id="ev-imprimir">${icone("documentos")}Imprimir relatório</button>`) +
@@ -161,24 +184,25 @@ export default {
     el.querySelector("#ev-editar").onclick = () => formEvento(store, ev, () => (d.eventos.includes(ev) ? ctx.redesenhar() : ctx.ir("eventos")));
     el.querySelector("#ev-imprimir").onclick = () => window.print();
 
-    // Inscrições
+    // Inscrições (evento pago: guarda o valor do lote do dia da inscrição)
+    const inscrever = id => { ev.inscritos.push(id); const p = precoAtual(ev, hoje); if (p) detalhe(ev, id).valor = p.valor; };
     const busca = el.querySelector("#ev-busca");
     if (busca) busca.oninput = () => { estado.busca = busca.value; const pos = busca.selectionStart; ctx.redesenhar(); const b = document.querySelector("#ev-busca"); b?.focus(); b?.setSelectionRange(pos, pos); };
     el.querySelector("#ev-aptos")?.addEventListener("click", () => {
       const espaco = ev.vagas - ev.inscritos.length;
       const aptos = d.alunos.filter(a => podeIr(ev, a) && !ev.inscritos.includes(a.id) && aptidao(a, d.checkins, hoje).tipo);
-      ev.inscritos.push(...aptos.slice(0, espaco).map(a => a.id)); salvar("Aptos inscritos");
+      aptos.slice(0, espaco).forEach(a => inscrever(a.id)); salvar("Aptos inscritos");
     });
     el.querySelectorAll("[data-tirar]").forEach(b => b.onclick = async () => {
       const id = b.dataset.tirar, x = ev.detalhes?.[id];
-      if ((x?.medalha || x?.pago) && !await perguntar("Tirar da lista?", `${alunos[id]?.nome} tem ${x.medalha ? "medalha" : "pagamento"} registrado neste evento. Isso se perde.`, "Tirar", "Cancelar")) return;
+      if ((x?.medalha || x?.pago) && !await perguntar("Remover da lista?", `${alunos[id]?.nome} tem ${x.medalha ? "medalha" : "pagamento"} registrado neste evento. Isso se perde.`, "Remover", "Cancelar")) return;
       ev.inscritos = ev.inscritos.filter(i => i !== id);
       if (ev.detalhes) delete ev.detalhes[id];
       salvar();
     });
     el.querySelectorAll("[data-por]").forEach(b => b.onclick = () => {
       if (ev.inscritos.length >= ev.vagas) { toast("Vagas esgotadas"); return; }
-      ev.inscritos.push(b.dataset.por); estado.busca = ""; salvar();
+      inscrever(b.dataset.por); estado.busca = ""; salvar();
     });
 
     // Graduação
@@ -202,11 +226,6 @@ export default {
     });
 
     // Confraternização
-    el.querySelector("#ev-valor")?.addEventListener("change", e => {
-      const v = Number(e.target.value);
-      if (e.target.value === "" || (Number.isFinite(v) && v >= 0 && v <= 100000)) { if (e.target.value === "") delete ev.valorPessoa; else ev.valorPessoa = Math.round(v * 100) / 100; salvar(); }
-      else toast("Valor inválido");
-    });
     el.querySelectorAll("[data-acomp]").forEach(i => i.onchange = () => { detalhe(ev, i.dataset.acomp).acompanhantes = Math.max(0, Math.min(20, Math.floor(Number(i.value) || 0))); salvar(); });
     el.querySelectorAll("[data-pago]").forEach(c => c.onchange = () => { detalhe(ev, c.dataset.pago).pago = c.checked; salvar(); });
 

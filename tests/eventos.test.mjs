@@ -96,3 +96,43 @@ test("resumo da confraternização: pessoas, recebido e quanto falta", () => {
   assert.deepEqual(resumoConfra(ev), { pessoas: 5, pagos: 1, recebido: 150, falta: 100 });
   assert.deepEqual(resumoConfra({ inscritos: ["a"] }), { pessoas: 1, pagos: 0, recebido: 0, falta: 0 });
 });
+
+import { precoAtual, problemaNosLotes, valorDoInscrito, resumoPagamentos, textoLote } from "../js/logica/eventos.js";
+
+test("preço do evento: o lote da vez pela data; depois do último com data, vale o último", () => {
+  const ev = { pago: true, lotes: [{ valor: 80, ate: "2026-12-05" }, { valor: 100, ate: "2026-12-15" }, { valor: 120 }] };
+  assert.deepEqual(precoAtual(ev, "2026-12-01"), { valor: 80, lote: 1, ate: "2026-12-05", total: 3 });
+  assert.deepEqual(precoAtual(ev, "2026-12-05"), { valor: 80, lote: 1, ate: "2026-12-05", total: 3 });
+  assert.deepEqual(precoAtual(ev, "2026-12-06"), { valor: 100, lote: 2, ate: "2026-12-15", total: 3 });
+  assert.deepEqual(precoAtual(ev, "2026-12-20"), { valor: 120, lote: 3, ate: "", total: 3 });
+  assert.equal(precoAtual({ pago: false, lotes: ev.lotes }, "2026-12-01"), null);
+  assert.equal(precoAtual({}, "2026-12-01"), null);
+  // Sem lote sem data: depois do último prazo continua o último valor.
+  assert.equal(precoAtual({ pago: true, lotes: [{ valor: 50, ate: "2026-12-01" }] }, "2026-12-09").valor, 50);
+  // Confraternização antiga, com valor por pessoa e sem lotes.
+  assert.deepEqual(precoAtual({ valorPessoa: 50 }, "2026-12-01"), { valor: 50, lote: 1, ate: "", total: 1 });
+});
+
+test("texto do lote: valor único ou '1º lote até 05/12'", () => {
+  assert.equal(textoLote({ valor: 50, lote: 1, ate: "", total: 1 }), "R$ 50,00");
+  assert.equal(textoLote({ valor: 80, lote: 1, ate: "2026-12-05", total: 3 }), "R$ 80,00 · 1º lote até 05/12");
+  assert.equal(textoLote({ valor: 120, lote: 3, ate: "", total: 3 }), "R$ 120,00 · 3º lote");
+  assert.equal(textoLote(null), "");
+});
+
+test("lotes: valor maior que zero, datas em ordem e só o último pode ficar sem data", () => {
+  assert.equal(problemaNosLotes([{ valor: 50 }]), "");
+  assert.equal(problemaNosLotes([]), "Informe o valor do evento.");
+  assert.equal(problemaNosLotes([{ valor: 0 }]), "Informe o valor de cada lote (maior que zero).");
+  assert.equal(problemaNosLotes([{ valor: 80 }, { valor: 100 }]), "Só o último lote pode ficar sem data final.");
+  assert.equal(problemaNosLotes([{ valor: 80, ate: "2026-12-10" }, { valor: 100, ate: "2026-12-05" }]), "As datas dos lotes precisam estar em ordem.");
+  assert.equal(problemaNosLotes([{ valor: 80, ate: "2026-12-05" }, { valor: 100 }]), "");
+});
+
+test("valor de cada inscrito: o que ficou gravado na inscrição; senão, o preço atual", () => {
+  const ev = { pago: true, lotes: [{ valor: 80, ate: "2026-12-05" }, { valor: 100 }], inscritos: ["a", "b"], detalhes: { a: { valor: 80, pago: true } } };
+  assert.equal(valorDoInscrito(ev, "a", "2026-12-10"), 80);
+  assert.equal(valorDoInscrito(ev, "b", "2026-12-10"), 100);
+  assert.deepEqual(resumoPagamentos(ev, "2026-12-10"), { pessoas: 2, pagos: 1, recebido: 80, falta: 100 });
+  assert.deepEqual(resumoPagamentos({ inscritos: ["a"] }, "2026-12-10"), { pessoas: 1, pagos: 0, recebido: 0, falta: 0 });
+});

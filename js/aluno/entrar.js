@@ -14,7 +14,7 @@ let modo = "entrar", ultimoEnvio = 0;
 const marca = () => {
   const a = academiaLembrada("../img/logo-sobradinho.png");
   return `<div class="lp-fundo" aria-hidden="true"></div>
-  <aside class="lp-desk">
+  <aside class="lp-desk" style="display:none">
     <div class="lp-desk-marca"><img src="${esc(a.logo)}" alt=""><strong>${esc(a.nome)}</strong></div>
     <span class="lp-desk-regua" aria-hidden="true"></span>
     <h2>Seu treino, <em>sempre com você.</em></h2>

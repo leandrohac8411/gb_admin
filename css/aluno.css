@@ -401,7 +401,7 @@ textarea.input{min-height:72px;resize:vertical}
   #tela.login .lp-conteudo{padding:0}
   #tela.login .lp-marca{margin-bottom:18px}
   #tela.login .lp-frase{margin-bottom:16px}
-  .lp-desk{display:block;position:fixed;left:6vw;top:50%;translate:0 -50%;width:min(36vw,520px);color:#0d0f14;z-index:0}
+  .lp-desk{display:block!important;position:fixed;left:6vw;top:50%;translate:0 -50%;width:min(36vw,520px);color:#0d0f14;z-index:0}
   .lp-desk-marca{display:flex;align-items:center;gap:14px}
   .lp-desk-marca img{width:64px;height:64px;object-fit:contain}
   .lp-desk-marca strong{font-size:22px;font-weight:900;letter-spacing:-.04em}

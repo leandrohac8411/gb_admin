@@ -28,3 +28,12 @@ test("diário antigo: só o migrar-diario.js lê a raiz, e leva para dentro da a
   assert.match(t, /\.\.\.caminho\("diarios", alunoId, sub\), d\.id/);
   assert.match(t, /export async function migrarDiarioAntigo\(alunoId\)/);
 });
+
+test("login do aluno não fica preso: mostra Carregando, tem prazo e leva o diário antigo em segundo plano", () => {
+  const t = readFileSync("js/aluno/app.js", "utf8");
+  assert.ok(!/await \(await import\("\.\/migrar-diario\.js"\)\)/.test(t), "a migração do diário não pode segurar a entrada");
+  assert.match(t, /import\("\.\/migrar-diario\.js"\)\.then\(m => m\.migrarDiarioAntigo\(/);
+  assert.match(t, /ctx\.situacao = "carregando"; desenhar\(\);/);
+  assert.match(t, /comPrazo\(nuvem\.lerAcesso\(/);
+  assert.match(readFileSync("js/aluno/entrar.js", "utf8"), /semResposta/);
+});

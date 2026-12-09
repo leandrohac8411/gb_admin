@@ -21,7 +21,10 @@ if (form) form.addEventListener("submit", async e => {
   if (!form.querySelector('[name="email"]').checkValidity() || !f.get("email")) { msg.textContent = "Confira o e-mail."; form.querySelector('[name="email"]').focus(); return; }
   bt.disabled = true; bt.textContent = "Enviando…"; msg.textContent = "";
   try {
-    const r = await fetch("/site/demo.php", { method: "POST", body: f });
+    // Formato simples de formulário (urlencoded): passa melhor por firewall/CDN que o multipart.
+    let r;
+    try { r = await fetch("/site/demo.php", { method: "POST", body: new URLSearchParams(f), headers: { Accept: "application/json" } }); }
+    catch (falha) { console.error("demo.php sem resposta:", falha); throw new Error("Não consegui conectar ao servidor. Confira a internet e tente de novo; se continuar, escreva para contato@bjjcore.com.br."); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.msg || "Não consegui enviar agora. Tente de novo em alguns minutos.");
     form.innerHTML = `<button type="button" class="demo-x" data-acao="fechar-demo" aria-label="Fechar">×</button>

@@ -5,7 +5,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 $DESTINO = 'leandrohacarvalho@gmail.com';   // quem recebe os pedidos
-$REMETENTE = 'noreply@bjjcore.com.br';      // precisa ser do domínio, senão cai no spam
+$REMETENTE = 'contato@bjjcore.com.br';      // caixa que existe na Hostinger (Emails); sem ela o Gmail recusa
 $MAX_POR_HORA = 5;                          // pedidos por endereço de internet (anti-abuso)
 
 function responder($ok, $msg = '', $codigo = 200) {

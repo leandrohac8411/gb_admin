@@ -19,7 +19,7 @@ async function carregarTela(nome) {
   return cache[nome];
 }
 
-// situacao: "carregando" | "login" | "verificar" | "naoLiberado" | "atualizando" | "suspensa" | "pronto"
+// situacao: "carregando" | "login" | "verificar" | "naoLiberado" | "atualizando" | "suspensa" | "semResposta" | "pronto"
 export const ctx = { nuvem, situacao: "carregando", usuario: null, acesso: null, estado: null };
 let limparAtual = null, telaAtual = null, rotaAtual = "";
 
@@ -92,20 +92,30 @@ export async function iniciar(user) {
   if (!user) { ctx.situacao = "login"; return desenhar(); }
   ctx.usuario = { uid: user.uid, email: (user.email || "").toLowerCase() };
   if (!user.emailVerified) { ctx.situacao = "verificar"; return desenhar(); }
-  try { ctx.acesso = await nuvem.lerAcesso(ctx.usuario.email); } catch { ctx.acesso = null; }
+  // Enquanto confere o acesso, mostra "Carregando…" (antes ficava a tela de login com o botão apagado).
+  ctx.situacao = "carregando"; desenhar();
+  try { ctx.acesso = await comPrazo(nuvem.lerAcesso(ctx.usuario.email)); }
+  catch (e) { if (e?.message === PRAZO) { ctx.situacao = "semResposta"; return desenhar(); } ctx.acesso = null; }
   if (!ctx.acesso?.ativo) { ctx.situacao = "naoLiberado"; return desenhar(); }
   // BJJ Core: o acesso diz de qual academia é o aluno. Sem academia = acesso antigo, antes da migração.
   if (!ctx.acesso.academiaId) { ctx.situacao = "atualizando"; return desenhar(); }
   definirAcademiaAtual(ctx.acesso.academiaId);
-  const academia = await nuvem.lerAcademia(ctx.acesso.academiaId).catch(() => null);
+  let academia;
+  try { academia = await comPrazo(nuvem.lerAcademia(ctx.acesso.academiaId)); }
+  catch (e) { if (e?.message === PRAZO) { ctx.situacao = "semResposta"; return desenhar(); } academia = null; }
   if (academia?.status !== "ativa") { ctx.situacao = "suspensa"; return desenhar(); }
-  // Primeiro acesso depois da mudança: o aluno leva o próprio diário antigo para dentro da academia.
-  await (await import("./migrar-diario.js")).migrarDiarioAntigo(ctx.acesso.alunoId);
   ctx.situacao = "pronto";
   const { iniciarEstado } = await import("./estado.js");
   ctx.estado = iniciarEstado({ ...ctx.usuario, nome: ctx.acesso.nome }, ctx.acesso, dadosMudaram);
   desenhar();
+  // Diário antigo (de antes do BJJ Core multiacademia): o aluno leva para dentro da academia em segundo plano.
+  // Quem tem muitos treinos levava minutos, com a entrada travada. O diário aparece aos poucos (a tela ouve as mudanças).
+  import("./migrar-diario.js").then(m => m.migrarDiarioAntigo(ctx.acesso.alunoId)).catch(e => console.error(e));
 }
+
+// Leitura que não volta em 20 s (internet ruim, banco travado): avisa em vez de deixar a tela parada.
+const PRAZO = "sem-resposta";
+const comPrazo = (promessa, ms = 20000) => Promise.race([promessa, new Promise((_, nao) => setTimeout(() => nao(new Error(PRAZO)), ms))]);
 
 if (!nuvem.configurado) $tela.innerHTML = '<p class="aviso">O portal ainda não está configurado.</p>';
 else nuvem.aoMudarUsuario(u => iniciar(u).catch(e => { console.error(e); ctx.situacao = "login"; desenhar(); }));

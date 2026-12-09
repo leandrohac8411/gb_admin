@@ -34,17 +34,20 @@ const marca = T => {
 export default {
   montar(el, ctx) {
     const n = ctx.nuvem, T = { ...TEXTOS_ALUNO, ...(ctx.textos || {}) };
-    if (["verificar", "naoLiberado", "atualizando", "suspensa"].includes(ctx.situacao)) {
+    if (["verificar", "naoLiberado", "atualizando", "suspensa", "semResposta"].includes(ctx.situacao)) {
       const verificar = ctx.situacao === "verificar";
       el.innerHTML = `${marca(T)}<div class="lp-conteudo"><div class="lp-form">
         <p class="lp-frase">${verificar ? `Confirme o e-mail que enviamos para <b>${esc(ctx.usuario.email)}</b>. Depois toque em <em>Já confirmei</em>.`
           : ctx.situacao === "atualizando" ? "O portal está sendo atualizado. Tente de novo em alguns minutos."
+          : ctx.situacao === "semResposta" ? "Não consegui falar com o servidor. Confira a internet e toque em <em>Tentar de novo</em>."
           : ctx.situacao === "suspensa" ? "O acesso da sua academia ao portal está suspenso no momento. Fale com a recepção."
           : `O e-mail <b>${esc(ctx.usuario.email)}</b> ainda não foi liberado pela academia. ${T.naoLiberado}`}</p>
         ${verificar ? '<button class="lp-entrar" id="ja"><span>JÁ CONFIRMEI</span></button><button class="lp-bio" id="reenviar" type="button"><span>Reenviar o e-mail</span></button>' : ""}
+        ${ctx.situacao === "semResposta" ? '<button class="lp-entrar" id="denovo"><span>TENTAR DE NOVO</span></button>' : ""}
         <button class="lp-bio" id="sair" type="button"><span>Sair</span></button>
         <p class="lp-aviso" id="erro" role="status" aria-live="polite"></p></div></div>`;
       el.querySelector("#sair").onclick = () => n.sair();
+      el.querySelector("#denovo")?.addEventListener("click", async () => { const iniciar = ctx.iniciar || (await import("./app.js")).iniciar; iniciar(n.usuarioAtual()); });
       el.querySelector("#ja")?.addEventListener("click", async () => {
         try {
           if (await n.conferirVerificacao()) { const iniciar = ctx.iniciar || (await import("./app.js")).iniciar; iniciar(n.usuarioAtual()); }

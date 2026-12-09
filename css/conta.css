@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#f4f4f2;color:#171717;font:16px/1.55 Arial,Helvetica,sans-serif}
 header{background:#111;padding:18px 24px}
-.logo{color:#fff;font-size:26px;font-weight:900;font-style:italic;letter-spacing:-1.5px}
+.logo{display:block;height:30px;width:auto}
 .red{color:#e51d30}
 .caixa{width:min(440px,calc(100% - 32px));margin:40px auto;background:#fff;border-radius:16px;padding:30px 26px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
 .caixa h1{font-size:23px;line-height:1.2;margin:0 0 10px;letter-spacing:-.5px}

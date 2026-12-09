@@ -4,7 +4,7 @@
 import { logoValida } from "../logica/portal.js";
 
 // Marca do BJJ Core: aparece no login (antes de saber a academia) e numa academia ainda sem logo.
-export const MARCA_BJJCORE = { logo: "img/bjjcore.svg", nome: "BJJ Core" };
+export const MARCA_BJJCORE = { logo: "img/bjjcore.png", nome: "BJJ Core" };
 export const LOGO_PADRAO = MARCA_BJJCORE.logo;
 const CHAVE = "gb-admin:logo";
 

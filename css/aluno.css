@@ -70,7 +70,7 @@ textarea.input{min-height:72px;resize:vertical}
 .foto{position:relative;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;
   background:linear-gradient(140deg,#3a3a40,#16161a) center/cover;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--blue)}
 .foto i{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--red);font-style:normal;font-size:10px;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
-.logo{width:54px;height:54px;flex:none;background:url(../img/bjjcore.svg) center/contain no-repeat;filter:drop-shadow(0 2px 4px #0000001f)}
+.logo{width:54px;height:54px;flex:none;background:url(../img/bjjcore.png) center/contain no-repeat;filter:drop-shadow(0 2px 4px #0000001f)}
 
 /* Início */
 .hrow{display:flex;align-items:center;gap:10px}

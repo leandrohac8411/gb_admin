@@ -59,7 +59,7 @@ export async function montarBjjcore(el, { nuvem, gerarDados, sair, entrarSuporte
   const ativas = lista.filter(x => x.linha.status === "ativa");
   const redesenhar = () => montarBjjcore(el, { nuvem, gerarDados, sair, entrarSuporte, irParaMinhaAcademia, migracao });
   el.innerHTML = `<div class="bjjcore-pagina">
-    <header class="bc-topo"><img src="img/bjjcore.svg" alt=""><div><h1>BJJ Core</h1><small>Painel do dono</small></div>
+    <header class="bc-topo"><img src="img/bjjcore.png" alt=""><div><h1>BJJ Core</h1><small>Painel do dono</small></div>
       <div class="bc-acoes">${irParaMinhaAcademia ? '<button class="btn sec" id="bc-minha">Minha academia</button>' : ""}<button class="btn" id="bc-nova">Nova academia</button><button class="btn ghost" id="bc-sair">Sair</button></div></header>
     <div class="kpis">
       <div class="kpi"><div class="kpi-top"><span>Academias ativas</span></div><b>${ativas.length}</b><small>${lista.length - ativas.length} suspensa(s)</small></div>

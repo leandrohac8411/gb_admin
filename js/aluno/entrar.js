@@ -17,7 +17,7 @@ let modo = "entrar", ultimoEnvio = 0;
 
 // Logo e nome da academia lembrados no aparelho (o banco só pode ser lido depois de entrar).
 const marca = T => {
-  const a = academiaLembrada("../img/bjjcore.svg");
+  const a = academiaLembrada("../img/bjjcore.png");
   return `<div class="lp-fundo" aria-hidden="true"></div>
   <aside class="lp-desk" style="display:none">
     <div class="lp-desk-marca"><img src="${esc(a.logo)}" alt=""><strong>${esc(a.nome)}</strong></div>

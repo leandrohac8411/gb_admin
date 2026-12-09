@@ -52,7 +52,7 @@ function mostrarLogin(fb, aviso = "") {
 // Telas simples antes do painel (confirmar e-mail, acesso suspenso), com a marca do BJJ Core.
 function telaEntrada(fb, titulo, texto, botoes = []) {
   elAdmin.hidden = true; elDemo.hidden = true; elLogin.hidden = false;
-  elLogin.innerHTML = `<div class="entrada-caixa"><img src="img/bjjcore.svg" alt="BJJ Core"><h1>${esc(titulo)}</h1><p class="muted">${texto}</p>
+  elLogin.innerHTML = `<div class="entrada-caixa"><img src="img/bjjcore.png" alt="BJJ Core"><h1>${esc(titulo)}</h1><p class="muted">${texto}</p>
     ${botoes.map(([id, rotulo, classe]) => `<button class="btn ${classe || ""}" id="en-${id}">${esc(rotulo)}</button>`).join("")}
     <button class="btn ghost" id="en-sair">Sair</button><p class="aviso" id="en-aviso" hidden></p></div>`;
   elLogin.querySelector("#en-sair").onclick = () => fb.sairELimpar();

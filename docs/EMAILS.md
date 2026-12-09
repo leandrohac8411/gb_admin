@@ -28,8 +28,8 @@ Em **Templates**, embaixo da lista, **Idioma do modelo**: Português (Brasil).
 ```html
 <div style="background:#f4f4f2;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#171717">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden">
-    <div style="background:#111111;padding:22px 28px;font-size:24px;font-weight:900;font-style:italic;letter-spacing:-1px;color:#ffffff">
-      BJJ<span style="color:#e51d30">CORE</span>
+    <div style="background:#111111;padding:20px 28px">
+      <img src="https://bjjcore.com.br/img/bjjcore-logo.png" alt="BJJ Core" width="150" style="display:block;width:150px;height:auto;border:0">
     </div>
     <div style="padding:28px">
       <h1 style="font-size:22px;margin:0 0 12px">Falta só confirmar seu e-mail</h1>
@@ -63,8 +63,8 @@ Em **Templates**, embaixo da lista, **Idioma do modelo**: Português (Brasil).
 ```html
 <div style="background:#f4f4f2;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#171717">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden">
-    <div style="background:#111111;padding:22px 28px;font-size:24px;font-weight:900;font-style:italic;letter-spacing:-1px;color:#ffffff">
-      BJJ<span style="color:#e51d30">CORE</span>
+    <div style="background:#111111;padding:20px 28px">
+      <img src="https://bjjcore.com.br/img/bjjcore-logo.png" alt="BJJ Core" width="150" style="display:block;width:150px;height:auto;border:0">
     </div>
     <div style="padding:28px">
       <h1 style="font-size:22px;margin:0 0 12px">Vamos criar uma senha nova</h1>

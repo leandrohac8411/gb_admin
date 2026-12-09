@@ -62,7 +62,7 @@ const textoSeguro = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 export function alternarGrupo(nome) { abertos.has(nome) ? abertos.delete(nome) : abertos.add(nome); }
 
 // permitidas: telas que o perfil vê (Set) ou null para todas (dono). papel: o que aparece embaixo do nome.
-export function desenharMenu(ativa, usuario = {}, { sair = false, restaurar = "Restaurar dados de exemplo", logo = "img/bjjcore.svg", academia = "BJJ Core", permitidas = null, papel = "Administrador", adminBjjcore = false } = {}) {
+export function desenharMenu(ativa, usuario = {}, { sair = false, restaurar = "Restaurar dados de exemplo", logo = "img/bjjcore.png", academia = "BJJ Core", permitidas = null, papel = "Administrador", adminBjjcore = false } = {}) {
   const grupoAtivo = MENU.find(g => g.itens.some(i => i.rota === ativa))?.grupo;
   // Ao trocar de tela, fica aberto só o grupo dela (sanfona); clicar num grupo abre/fecha à mão.
   if (ativa !== ultimaAtiva) { abertos.clear(); ultimaAtiva = ativa; }

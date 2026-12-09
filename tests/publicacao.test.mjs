@@ -174,3 +174,18 @@ test("landing: pedido de demonstração vai para o demo.php e a política de pri
   assert.ok(existsSync("site/privacidade.html"));
   assert.match(s, /href="\/privacidade"/);
 });
+
+test("modelo de rosto guardado por 1 ano (Hostinger e Vercel): os arquivos nunca mudam", () => {
+  const h = readFileSync("vendor/face-api/.htaccess", "utf8");
+  assert.match(h, /Header set Cache-Control "public, max-age=31536000, immutable"/);
+  assert.match(h, /Header unset Expires/);
+  const v = JSON.parse(readFileSync("vercel.json", "utf8"));
+  const regra = v.headers.find(x => x.source === "/vendor/(.*)");
+  assert.equal(regra.headers.find(x => x.key === "Cache-Control").value, "public, max-age=31536000, immutable");
+});
+
+test("o modelo de rosto começa a carregar quando a tela da foto abre (antes de tirar a foto)", () => {
+  assert.match(readFileSync("js/rostos.js", "utf8"), /export function prepararReconhecimento\(\)/);
+  for (const arq of ["js/telas/checkins.js", "js/professor/telas/aula.js", "js/telas/rosto.js"])
+    assert.match(readFileSync(arq, "utf8"), /prepararReconhecimento\(\)/, arq);
+});

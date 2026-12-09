@@ -6,6 +6,7 @@ import { icone } from "../menu.js";
 import { comprimirImagem } from "../foto.js";
 import { guardarFotoDaAula } from "../logica/validar-nuvem.js";
 import { abrirAnalise } from "../ui/analise-foto.js";
+import { prepararReconhecimento, prepararSeJaUsado } from "../rostos.js";
 import { fonteDoPainel } from "../logica/fonte-foto.js";
 import { temaDaAula } from "../logica/tema.js";
 import { secoesDaAula } from "../logica/folha.js";
@@ -140,6 +141,9 @@ export default {
     // depois da análise e só com autorização de imagem das crianças; na demonstração, no navegador).
     const fotoAtual = () => fotosDia.find(x => x.turmaId === turma.id && x.data === data);
     const aoGuardarNuvem = registro => { fotosNuvem.set(data, [...(fotosNuvem.get(data) || []).filter(x => x.id !== registro.id), registro]); ctx.redesenhar(); };
+    // Modelo de rosto: já prepara ao abrir (se o aparelho já baixou) e no toque na foto.
+    prepararSeJaUsado();
+    el.querySelector("#foto-arq")?.addEventListener("click", () => prepararReconhecimento());
     el.querySelector("#foto-arq")?.addEventListener("change", async e => {
       const arq = e.target.files?.[0]; e.target.value = "";
       if (!arq || !turma) return;

@@ -1,0 +1,10 @@
+# Modelo de reconhecimento de rosto (face-api): os arquivos nunca mudam, então o navegador guarda por 1 ano
+# sem conferir com o servidor (antes conferia a cada abertura e ainda baixava de novo os 316 KB do face-api.esm.js).
+# Em <FilesMatch> para vencer o "no-cache" de .js/.json do .htaccess principal (que também é <FilesMatch>).
+# Se um dia trocar a versão do face-api, mude também o nome da pasta (ex.: vendor/face-api-2) no js/rostos.js.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|json|bin)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header unset Expires
+  </FilesMatch>
+</IfModule>

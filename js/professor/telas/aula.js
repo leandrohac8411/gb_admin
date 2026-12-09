@@ -75,6 +75,9 @@ export default {
     const semFoto = () => {
       $foto.innerHTML = `<b>Foto da aula</b><p class="muted" style="margin:0">Tire a foto da turma: o app reconhece os rostos, você confere e a presença vai para a academia.</p>
         <label class="btn pp-camera">${CAMERA}<span>Tirar a foto</span><input type="file" accept="image/*" capture="environment" id="pp-arq" hidden></label>`;
+      // Modelo de rosto: já prepara ao abrir (se o aparelho já baixou) e no toque em "Tirar a foto".
+      import("../../rostos.js").then(m => m.prepararSeJaUsado()).catch(() => {});
+      $foto.querySelector("#pp-arq").onclick = () => import("../../rostos.js").then(m => m.prepararReconhecimento()).catch(() => {});
       $foto.querySelector("#pp-arq").onchange = async ev => {
         const arq = ev.target.files?.[0]; ev.target.value = "";
         if (!arq) return;

@@ -89,6 +89,8 @@ export function ligarCartaoRosto(el, store, a, ctx) {
   const cartao = el.querySelector("#cartao-rosto");
   if (!cartao) return;
   const atual = () => store.dados.rostos?.get(a.id);
+  // Enquanto escolhe a foto, o modelo de rosto já vai carregando.
+  cartao.querySelector("#rosto-arq")?.addEventListener("click", () => import("../rostos.js").then(m => m.prepararReconhecimento()).catch(() => {}));
   cartao.querySelector("#rosto-arq")?.addEventListener("change", e => {
     const arq = e.target.files?.[0]; e.target.value = "";
     if (arq) cadastrarFotoRosto(store, a, arq);

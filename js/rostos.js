@@ -24,10 +24,24 @@ function carregarReconhecimento() {
   if (!carregandoRec) {
     carregandoRec = carregar().then(async faceapi => {
       await Promise.all([faceapi.nets.faceLandmark68Net.loadFromUri(`${BASE}/model`), faceapi.nets.faceRecognitionNet.loadFromUri(`${BASE}/model`)]);
+      try { localStorage.setItem(MARCA_MODELO, "1"); } catch { /* modo privado */ }
       return faceapi;
     }).catch(e => { carregandoRec = null; throw e; });
   }
   return carregandoRec;
+}
+
+// Preparar antes da foto: carregar o modelo leva de 2 s (já guardado no aparelho) a 11 s ou mais (primeira vez:
+// ~12 MB). Começando antes, quando a foto chega o modelo já está pronto.
+//  - prepararReconhecimento: no toque em "tirar/escolher foto" (enquanto a câmera está aberta);
+//  - prepararSeJaUsado: ao abrir a tela, só se este aparelho já baixou o modelo antes (não gasta 12 MB
+//    de dados de quem só passou pela tela).
+const MARCA_MODELO = "gb:rostos-modelo";
+export function prepararReconhecimento() {
+  setTimeout(() => carregarReconhecimento().catch(() => { /* tenta de novo na hora da foto */ }), 0);
+}
+export function prepararSeJaUsado() {
+  try { if (localStorage.getItem(MARCA_MODELO)) prepararReconhecimento(); } catch { /* modo privado */ }
 }
 
 const imagem = src => new Promise((ok, erro) => {

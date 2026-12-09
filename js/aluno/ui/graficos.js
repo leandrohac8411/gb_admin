@@ -28,8 +28,9 @@ export function radarSVG(itens) {
   for (const f of [0.25, 0.5, 0.75, 1]) h += `<polygon points="${itens.map((_, i) => xy(pt(i, R * f))).join(" ")}" fill="none" stroke="#ebe7e6"/>`;
   itens.forEach((_, i) => { const p = pt(i, R); h += `<line x1="${cx}" y1="${cy}" x2="${f2(p[0])}" y2="${f2(p[1])}" stroke="#ebe7e6"/>`; });
   const com = itens.map((it, i) => ({ ...it, i })).filter(it => it.nota !== null && it.nota !== undefined);
+  // Posição sem dados não entra no polígono (desenhá-la no centro parecia 0%).
   if (com.length >= 3) {
-    h += `<polygon points="${itens.map((it, i) => xy(pt(i, R * (it.nota ?? 0) / 100))).join(" ")}" fill="rgba(36,73,201,.18)" stroke="#2449c9" stroke-width="2" stroke-linejoin="round"/>`;
+    h += `<polygon points="${com.map(it => xy(pt(it.i, R * it.nota / 100))).join(" ")}" fill="rgba(36,73,201,.18)" stroke="#2449c9" stroke-width="2" stroke-linejoin="round"/>`;
   }
   for (const it of com) {
     const p = pt(it.i, R * it.nota / 100);

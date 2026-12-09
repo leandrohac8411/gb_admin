@@ -423,12 +423,16 @@ button.kpi{font:inherit;color:inherit;cursor:pointer}
 @media (min-width:900px){.folha:has(img){max-width:900px}}
 
 /* Check-ins: escolha da aula */
-.aulas-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.aula-opcao{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;text-align:left}
-.aula-opcao b{font-size:17px}
-.aula-opcao small{color:var(--muted);font-size:11.5px}
-.aula-opcao:hover{border-color:#d5cfce}
-.aula-opcao.on{border-color:var(--red);background:var(--red-soft);box-shadow:0 0 0 3px #c8201b14}
+.aulas-dia{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.aula-opcao{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left;color:var(--fg)}
+.aula-opcao b{font-size:18px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.aula-opcao small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ao-topo{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 6px;min-width:0}
+.ao-prog{font-size:11px;font-weight:700;color:var(--muted2);white-space:nowrap}
+.aula-opcao .ao-pres{color:var(--fg);font-weight:600;white-space:normal}
+.aula-opcao:hover{border-color:#c9ccd2}
+.aula-opcao.on{border-color:var(--fg);background:var(--fg);color:#fff}
+.aula-opcao.on small,.aula-opcao.on .ao-prog,.aula-opcao.on .ao-pres{color:#ffffffc7}
 .foto-aula .card-cab h3{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dia-aula{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .dia-aula-ctl{display:flex;align-items:center;gap:6px}
@@ -476,6 +480,9 @@ button.kpi{font:inherit;color:inherit;cursor:pointer}
 .pa-tecnicas li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35}
 .pa-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--red-soft);color:var(--red);font-weight:800;font-size:12px;display:grid;place-items:center}
 .pa-cat{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.pa-extras{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.pa-extras dt{font-weight:800;color:var(--muted2);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:1px}
+.pa-extras dd{margin:0;font-weight:600}
 .pa-roteiro{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pa-rot-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pa-total{font-size:12px;font-weight:800;color:var(--fg);background:var(--soft);border-radius:99px;padding:3px 10px}
@@ -588,9 +595,9 @@ button.kpi{font:inherit;color:inherit;cursor:pointer}
 .ga-dia{border-bottom:2px solid #e3e5e9;font-weight:700}
 .ga-vazio{border:0;background:none}
 .ga-vazio.hoje{background:none}
-.aula-opcao{border:1px solid #e0e3e8;border-radius:12px;box-shadow:var(--sombra)}
-.aula-opcao:hover{border-color:var(--red-borda);background:var(--red-hover)}
-.aula-opcao.on{border-color:var(--red);background:var(--red-hover);box-shadow:0 0 0 3px #e10b1618}
+.aula-opcao{border:1px solid #e0e3e8}
+.aula-opcao:not(.on):hover{border-color:#c9ccd2;background:#fafbfc}
+.aula-opcao.on{border-color:var(--fg);background:var(--fg)}
 .destaque-evento{background:var(--grad-card);border-color:#d50811}
 .ev-data{background:var(--red-soft);color:#c10611}
 .foto-vazia{border:2px dashed #dfe1e6}
@@ -1030,3 +1037,60 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 /* Professores: Editar e Excluir centralizados no cartão */
 .prof-acoes{display:flex;gap:10px;justify-content:center}
 .prof-acoes .btn{min-width:130px;justify-content:center}
+/* Login: "Recebeu um convite? Primeiro acesso" (BJJ Core) e telas de confirmar e-mail / sem acesso */
+.lp-primeiro{display:block;margin:14px auto 0;font-size:13px;color:#5d6069;background:none;border:0;cursor:pointer}
+.lp-primeiro b{color:#c71c23}
+.entrada-caixa{max-width:460px;margin:12vh auto 0;padding:28px 24px;background:#fff;border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.12);text-align:center;display:flex;flex-direction:column;gap:12px}
+.entrada-caixa h1{font-size:22px;margin:0}
+.entrada-caixa img{width:72px;height:72px;margin:0 auto;object-fit:contain}
+.entrada-caixa .btn{justify-content:center}
+/* Plano da academia (BJJ Core): aviso com 90% e no limite de alunos ativos */
+.aviso-plano{border-radius:14px;padding:12px 16px;font-weight:600;font-size:14px;background:#fff7e6;color:#8a5a00;border:1px solid #f3d699}
+.aviso-plano.cheio{background:#fdecec;color:#a2121a;border-color:#f3b4b8}
+/* Painel do dono do BJJ Core (só o superadmin) e a faixa de suporte */
+#login:has(.bjjcore-pagina){display:block;padding:0;background:#f4f5f7}
+.bjjcore-pagina{max-width:1100px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left)) 48px;display:flex;flex-direction:column;gap:16px}
+.bc-topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bc-topo img{width:48px;height:48px}
+.bc-topo h1{margin:0;font-size:22px}
+.bc-topo small{color:var(--muted)}
+.bc-acoes{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.bc-linha-acoes{white-space:nowrap}
+.bc-linha-acoes .btn{margin:2px 0}
+@media (max-width:720px){.bc-acoes{margin-left:0;width:100%}.bc-acoes .btn{flex:1;justify-content:center}.bc-linha-acoes{white-space:normal;grid-column:1/-1}}
+#faixa-demo.suporte{background:#1d2433;color:#fff}
+/* Financeiro: o aluno avisou pelo portal que pagou (a recepção confere e dá baixa). */
+.aviso-pago{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#8a5400;background:#fff3dc;border-radius:99px;padding:2px 8px}
+/* Financeiro › Professores: fechamento do mês (aulas dadas × valor por aula). */
+.fc-prof{border-top:1px solid var(--line,#eceef2)}
+.fc-prof summary{display:flex;align-items:center;gap:12px;padding:12px 2px;cursor:pointer;list-style:none}
+.fc-prof summary::-webkit-details-marker{display:none}
+.fc-prof summary::before{content:"›";font-weight:800;color:var(--muted2);transition:transform .15s}
+.fc-prof[open] summary::before{transform:rotate(90deg)}
+.fc-conta{color:var(--muted2);font-size:13px}
+.fc-total{margin-left:auto}
+.fc-aulas{display:flex;flex-direction:column;gap:6px;padding:0 0 12px 18px}
+.fc-aula{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 8px;border-radius:10px;background:var(--soft)}
+.fc-aula.vazia{opacity:.65}
+.fc-dia{font-weight:700;font-size:12.5px;min-width:118px}
+.fc-turma{display:flex;flex-direction:column;flex:1;min-width:120px;font-size:13px}
+.fc-turma small{font-size:11.5px}
+.fc-quem{width:auto;min-width:150px;padding:6px 8px;font-size:13px}
+.fc-fechado{display:flex;align-items:center;gap:8px}
+/* Presença pela foto: convidados (só o nome). */
+.af-conv{margin-top:6px}
+.af-convidados{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.af-conv-linha{display:flex;gap:6px;width:100%}
+.af-conv-linha .input{flex:1;margin:0}
+/* Escala dos professores. */
+.esc-dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.esc-dia.hoje{border-color:var(--red)}
+.esc-aula{display:grid;grid-template-columns:48px minmax(84px,1fr) minmax(0,170px);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.esc-aula.aberta{background:var(--red-soft);border-radius:10px;padding:8px;border-top-color:transparent}
+.esc-aula.passou{opacity:.6}
+.esc-hora{font-weight:800;font-size:13px}
+.esc-turma{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.esc-turma small{font-size:11.5px}
+.esc-assunto{color:var(--blue);font-size:11.5px}
+.esc-quem{padding:6px 8px;font-size:13px;margin:0}
+.esc-aberta-txt{color:var(--red)}

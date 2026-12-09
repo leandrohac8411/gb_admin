@@ -1,0 +1,163 @@
+/* Portal do professor (/professor): o visual do /aluno (aluno.css) com as peças próprias (prefixo pp-). */
+.nav{grid-template-columns:repeat(4,1fr);max-width:400px}
+
+.pp-topo{display:flex;align-items:center;gap:12px}
+.pp-topo h2{margin:0;font-size:22px;letter-spacing:-.3px}
+.pp-logo{width:48px;height:48px}
+.pp-titulo{margin:4px 0 0;font-size:22px;letter-spacing:-.3px}
+.pp-sec{margin:6px 0 -4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.pp-vazio{margin:0;font-size:13px}
+.pp-voltar{font-size:14px;font-weight:700;color:var(--muted2);text-decoration:none;align-self:flex-start}
+
+.pp-prox{display:flex;flex-direction:column;gap:10px;padding:14px}
+.pp-rot{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--red)}
+.pp-cab-aula{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pp-cab-aula b{font-size:17px}
+.pp-prog{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--red-soft);color:var(--red);white-space:nowrap}
+.pp-prog.kids{background:#e3f4e8;color:#1f7a3f}
+.pp-temas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pp-temas>li{display:flex;flex-direction:column;gap:1px;font-weight:700;font-size:14.5px;line-height:1.3}
+.pp-temas>li>small{font-size:11px;font-weight:700;color:var(--muted)}
+.pp-tema{margin:0;font-size:13px}
+.pp-assunto{margin:0;font-size:13.5px;background:var(--soft);border-radius:12px;padding:9px 11px;overflow-wrap:anywhere}
+.pp-acoes{display:flex;gap:8px}
+.pp-acoes .btn{flex:1 1 0}
+.btn.peq{display:inline-block;width:auto;padding:8px 12px;font-size:12.5px;border-radius:12px}
+.pp-acoes .btn.peq{width:100%}
+a.btn{text-decoration:none}
+
+.pp-lista{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.pp-linha,.pp-aluno{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}
+.pp-linha:first-child,.pp-aluno:first-child{border-top:0}
+.pp-linha>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.pp-linha small{color:var(--muted);font-size:12px}
+.pp-aluno>div{min-width:0;display:flex;flex-direction:column;gap:3px}
+.pp-aluno b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff;background:linear-gradient(140deg,#9ca0a7,#555b66)}
+.pp-etqs{display:flex;flex-wrap:wrap;gap:4px}
+.pp-etqs:empty{display:none}
+.pp-etq{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--soft);color:var(--muted2)}
+.pp-etq.primeira{background:#e8edfb;color:var(--blue)}
+.pp-etq.graduar{background:#fff3dc;color:#a8660a}
+.pp-etq.sumido{background:var(--red-soft);color:var(--red)}
+.pp-etq.aniversario{background:#f1e8fb;color:var(--purple)}
+
+.pp-aula{display:flex;flex-direction:column;gap:10px}
+.pp-aula-topo{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.pp-aula-topo>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.pp-aula-topo small{color:var(--muted);font-size:12px}
+.pp-aula-topo i{font-style:normal;font-size:22px;color:var(--muted)}
+
+.pp-foto{display:flex;flex-direction:column;gap:10px;padding:14px}
+.pp-img{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#111}
+.pp-camera{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.pp-camera svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.pp-opcoes{display:flex;flex-direction:column;gap:6px}
+.pp-opcao{text-align:left;font-weight:700;font-size:15px;padding:13px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--fg)}
+.pp-opcao.aberta{color:var(--red);border-style:dashed}
+
+.pp-dados{display:flex;flex-direction:column;gap:12px;padding:14px}
+.pp-dados>div{display:flex;flex-direction:column;gap:3px}
+.pp-dados b{font-size:14.5px;overflow-wrap:anywhere}
+/* A aula como na folha da GB: seções, técnicas numeradas e os treinos. */
+.pp-temas>li{gap:6px}
+.pp-tema-tit{font-size:15px;line-height:1.3}
+.pp-secao{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid var(--line)}
+.pp-secao-tit{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--fg)}
+.pp-secao-tit i{font-style:normal;font-weight:700;text-transform:none;letter-spacing:0;color:var(--muted)}
+.pp-tecs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:13.5px;color:var(--fg)}
+.pp-tecs li::marker{color:var(--muted);font-weight:700}
+.pp-tecs.numerada{list-style:none;padding-left:0}
+.pp-tecs li{display:flex;flex-direction:row;gap:8px;font-weight:500;font-size:13.5px;line-height:1.35}
+.pp-num{flex:none;min-width:22px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.pp-extras{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding-top:6px;border-top:1px solid var(--line);font-size:13px}
+.pp-extras dt{font-weight:800;color:var(--muted2);font-size:11.5px;padding-top:1px}
+.pp-extras dd{margin:0;font-weight:500}
+/* Plano do professor no lugar da grade (Editar aula) e a grade da GB guardada embaixo. */
+.pp-plano{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.pp-plano>small{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--red)}
+.pp-gb>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted2);padding:2px 0}
+.pp-gb[open]>summary{margin-bottom:8px}
+.pp-acoes .btn.peq{padding:8px 6px}
+/* Agenda por semana (recolhível) e aulas anteriores. */
+.pp-semana{display:flex;flex-direction:column}
+.pp-semana>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--white);border:1px solid var(--line);font-weight:800;font-size:14.5px}
+.pp-semana>summary::-webkit-details-marker{display:none}
+.pp-semana>summary small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.pp-semana>summary em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px}
+.pp-semana>summary em::after{content:"›";font-size:20px;line-height:1;transition:transform .15s}
+.pp-semana[open]>summary em::after{transform:rotate(90deg)}
+.pp-semana-aulas{display:flex;flex-direction:column;gap:10px;padding-top:10px}
+.pp-passadas{padding:4px 14px}
+.pp-passada{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+.pp-passada:last-child{border-bottom:0}
+.pp-passada>span{min-width:0;font-size:14px}
+.pp-passada small{color:var(--muted);font-size:12px}
+.pp-passada-tema{display:block}
+.pp-passada em{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+/* Ganhos: mês atual em destaque, previsão e meses anteriores. */
+.pp-ganho{display:flex;flex-direction:column;gap:6px}
+.pp-ganho-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}
+.pp-ganho-valor{font-size:32px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pp-ganho-prev{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:6px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13.5px}
+.pp-ganho-prev b{font-variant-numeric:tabular-nums}
+.pp-ganho-prev small{grid-column:1/-1;font-size:12px}
+.pp-sit{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--soft);color:var(--muted2)}
+.pp-sit.pago{background:#e3f4ec;color:var(--good)}
+.pp-sit.fechado{background:#fdf1de;color:#9a5d05}
+.pp-ganho-det>summary,.pp-ganho-meses summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted2)}
+.pp-ganho-det>summary{margin-top:6px}
+.pp-ganho-det[open]>summary{margin-bottom:6px}
+.pp-ganho-aulas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pp-ganho-aulas li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.pp-ganho-aulas li:last-child{border-bottom:0}
+.pp-ganho-aulas small{color:var(--muted);font-size:12px}
+.pp-ganho-aulas em{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.pp-ganho-meses{padding:4px 14px}
+.pp-ganho-meses details{border-bottom:1px solid var(--line)}
+.pp-ganho-meses details:last-child{border-bottom:0}
+.pp-ganho-meses summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;color:var(--fg)}
+.pp-ganho-meses summary::-webkit-details-marker{display:none}
+.pp-ganho-meses summary>span:first-child{display:flex;flex-direction:column;font-size:14px}
+.pp-ganho-meses summary small{font-weight:600;color:var(--muted);font-size:12px}
+.pp-ganho-dir{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-variant-numeric:tabular-nums}
+.pp-ganho-meses details[open]>summary{padding-bottom:4px}
+.pp-ganho-meses details[open]{padding-bottom:8px}
+.pf .foto .pp-foto-img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+/* Eventos no /professor. */
+.pp-cab-tela{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pp-cab-tela .btn.peq{width:auto;padding:9px 14px}
+.pp-evento{display:flex;gap:12px;align-items:flex-start}
+.pp-ev-data{flex:none;width:46px;height:50px;border-radius:12px;background:var(--red-soft);color:var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pp-ev-data b{font-size:19px}
+.pp-ev-data small{font-size:11px;font-weight:700;margin-top:3px}
+.pp-ev-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pp-ev-info b{font-size:14.5px}
+.pp-ev-info small{font-size:12.5px;color:var(--muted2)}
+.pp-evento.enviado{border-style:dashed}
+.pp-evento.enviado .btn{width:auto;flex:none}
+.pp-ev-espera{color:#9a5d05!important;font-weight:700}
+.pp-dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pp-prog+.pp-prog{margin-left:4px}
+/* Semanas da agenda em vermelho translúcido; "Aulas anteriores" fica neutro. */
+.pp-semana:not(.pp-anteriores)>summary{background:rgba(200,32,27,.75);border-color:rgba(200,32,27,.8);color:#fff}
+.pp-semana:not(.pp-anteriores)>summary small,.pp-semana:not(.pp-anteriores)>summary em{color:rgba(255,255,255,.9)}
+/* Calendário das aulas anteriores. */
+.pp-cal{display:flex;flex-direction:column;gap:10px}
+.pp-cal-cab{display:flex;align-items:center;justify-content:space-between}
+.pp-cal-cab b{font-size:15px}
+.pp-cal-nav{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--white);font-size:20px;font-weight:800;color:var(--fg);cursor:pointer}
+.pp-cal-nav:disabled{opacity:.3;cursor:default}
+.pp-cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.pp-cal-sem{font-size:11px;font-weight:800;color:var(--muted);padding-bottom:2px}
+.pp-cal-dia{position:relative;height:38px;display:grid;place-items:center;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--muted);border:0;background:none;font-family:inherit}
+.pp-cal-dia.hoje{outline:1px dashed var(--line)}
+.pp-cal-dia.tem{color:var(--fg);font-weight:800;background:var(--soft);cursor:pointer}
+.pp-cal-dia.tem i{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--red)}
+.pp-cal-dia.on{background:rgba(200,32,27,.75);color:#fff}
+.pp-cal-dia.on i{background:#fff}
+.pp-ev-part{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.pp-ev-part .btn{width:auto;padding:8px 14px}
+.pp-ev-part small{flex:1;min-width:120px;font-size:12px;color:var(--muted2)}
+.pp-ev-part .btn.pp-vou{background:var(--good);border-color:var(--good);color:#fff}

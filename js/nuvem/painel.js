@@ -1,16 +1,18 @@
-// Etapa 2: leitura e gravação da coleção "painel" (todos os dados das telas) e da coleção "rostos".
+// Leitura e gravação dos dados das telas ("baldes" em academias/{id}/painel) e dos rostos
+// (academias/{id}/rostos). O id da academia vem de quem entrou (logica/academia.js: caminho()).
 import {
-  collection, doc, getDoc, getDocs, onSnapshot, writeBatch, deleteField, FieldPath, serverTimestamp
+  collection, doc, getDoc, onSnapshot, writeBatch, deleteField, FieldPath, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db } from "./firebase.js";
-import { paraDocs, semear } from "../logica/baldes.js";
+import { paraDocs } from "../logica/baldes.js";
+import { caminho } from "../logica/academia.js";
 
 // Ouve as duas coleções; entrega tudo junto, só depois que as duas responderam pela 1ª vez.
 export function ouvirPainel(cb, erro) {
   let docs = null, rostos = null;
   const avisar = () => { if (docs && rostos) cb({ docs, rostos }); };
-  const p1 = onSnapshot(collection(db, "painel"), s => { docs = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); avisar(); }, erro);
-  const p2 = onSnapshot(collection(db, "rostos"), s => { rostos = s.docs.map(d => ({ id: d.id, ...d.data() })); avisar(); }, erro);
+  const p1 = onSnapshot(collection(db, ...caminho("painel")), s => { docs = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); avisar(); }, erro);
+  const p2 = onSnapshot(collection(db, ...caminho("rostos")), s => { rostos = s.docs.map(d => ({ id: d.id, ...d.data() })); avisar(); }, erro);
   return () => { p1(); p2(); };
 }
 
@@ -19,7 +21,7 @@ export function ouvirPainel(cb, erro) {
 export function gravarEscritas(escritas, existentes) {
   const lote = writeBatch(db);
   for (const e of escritas) {
-    const ref = doc(db, "painel", e.doc);
+    const ref = doc(db, ...caminho("painel"), e.doc);
     if (e.valor) { lote.set(ref, { valor: e.valor }); continue; }
     if (existentes.has(e.doc)) {
       const pares = Object.entries(e.itens).flatMap(([id, v]) => [new FieldPath("itens", id), v === null ? deleteField() : v]);
@@ -31,16 +33,14 @@ export function gravarEscritas(escritas, existentes) {
   return lote.commit();
 }
 
-// 1º acesso: copia os dados de exemplo + o que já estava nas coleções da etapa 1 (alunos, turmas, check-ins).
-// Tudo num lote só, com o painel/meta junto: ou entra tudo, ou nada.
-export async function semearSeVazio(gerarFicticios) {
-  if ((await getDoc(doc(db, "painel", "meta"))).exists()) return false;
-  const ler = async nome => (await getDocs(collection(db, nome))).docs.map(d => ({ id: d.id, ...d.data() }));
-  const [alunos, turmas, checkins] = await Promise.all(["alunos", "turmas", "checkins"].map(ler));
-  const docs = paraDocs(semear(gerarFicticios(), { alunos, turmas, checkins }));
+// Academia nova (ainda sem painel/meta): grava os dados iniciais, sem nenhum dado de exemplo.
+// Tudo num lote só, com o meta junto: ou entra tudo, ou nada.
+export async function prepararAcademiaSeVazia(gerarIniciais) {
+  if ((await getDoc(doc(db, ...caminho("painel"), "meta"))).exists()) return false;
+  const docs = paraDocs(gerarIniciais());
   const lote = writeBatch(db);
   for (const [id, conteudo] of Object.entries(docs)) {
-    lote.set(doc(db, "painel", id), id === "meta" ? { ...conteudo, semeadoEm: serverTimestamp() } : conteudo);
+    lote.set(doc(db, ...caminho("painel"), id), id === "meta" ? { ...conteudo, semeadoEm: serverTimestamp() } : conteudo);
   }
   await lote.commit();
   return true;

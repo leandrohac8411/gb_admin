@@ -8,6 +8,7 @@ import { categoriaIdade, categoriaPeso } from "../logica/categorias.js";
 import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, ehKids, progressoGraduacao } from "../logica/graduacao.js";
 import { statusMensalidade, inadimplentes } from "../logica/financeiro.js";
 import { noCartaoRecorrente } from "../logica/cobranca.js";
+import { limiteDoStore } from "../logica/academia.js";
 import { medalhasDoAluno, MEDALHAS, EMOJI_MEDALHA } from "../logica/eventos.js";
 import { icone } from "../menu.js";
 import { etiquetaPrograma, porId, PILL_STATUS, DIAS_CURTOS, estrelas, marcaAluno } from "./comum.js";
@@ -63,7 +64,7 @@ export default {
         <div class="acoes-cab" style="display:flex;gap:8px"><button class="btn sec" id="editar">Editar</button>
           <button class="btn ${a.status === "ativo" ? "sec" : ""}" id="status">${a.status === "ativo" ? "Trancar matrícula" : "Reativar matrícula"}</button></div>
       </div>
-      ${store.modo === "painel" ? cartaoRosto(a, d) + cartaoPortal(a) : ""}
+      ${store.modo === "painel" ? cartaoRosto(a, d) + cartaoPortal(a, !!a.emailPortal && !!store.portal?.emailsEmUso?.().includes(a.emailPortal)) : ""}
       <div class="card dados">
         ${kids ? `<div><small>Idade · turma</small><b>${anos != null ? `${anos} anos` : "Sem data de nascimento"}${turmaKids ? ` · ${esc(turmaKids.publico)}` : ""}</b></div>
         <div><small>Peso</small><b>${a.peso ? `${String(a.peso).replace(".", ",")} kg` : "—"}</b></div>`
@@ -117,6 +118,9 @@ export default {
     const salvarStatus = msg => { store.salvar(); toast(msg); };
     el.querySelector("#status").onclick = async () => {
       if (a.status !== "ativo") {
+        // Plano da academia (BJJ Core): reativar também ocupa vaga.
+        const lim = limiteDoStore(store);
+        if (lim?.nivel === "cheio") { toast(lim.texto); return; }
         if (!await perguntar("Reativar matrícula?", `${a.nome} volta a contar como ativo.`, "Reativar", "Cancelar")) return;
         a.status = "ativo"; delete a.trancamento;
         salvarStatus("Matrícula reativada"); ctx.redesenhar(); return;

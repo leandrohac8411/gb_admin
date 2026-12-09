@@ -4,28 +4,50 @@
 import { espelhoAluno, espelhoAcesso, espelhoGrade, espelhoAulas, mudancasEspelho, podeTerAcesso, emailValido } from "./portal.js";
 import { juntarCheckinsAluno } from "./portal-checkin.js";
 import { juntarInscricoesAluno } from "./portal-eventos.js";
+import { juntarAvisosPagamento } from "./portal-financeiro.js";
 import { somarDias } from "./datas.js";
+import { espelhoAcessoProfessor, espelhoEquipe, espelhoProfessor, podeTerAcessoProfessor, juntarTrocas, juntarPresencasProfessor, juntarEventosProfessor, juntarParticipacaoProfessor } from "./portal-equipe.js";
 
-export function criarSincroniaPortal({ store, nuvem, hoje }) {
-  const memoria = { acessos: new Map(), portal: new Map(), portalGrade: new Map(), portalAulas: new Map() };
+export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
+  const memoria = { acessos: new Map(), portal: new Map(), portalGrade: new Map(), portalAulas: new Map(), acessosEquipe: new Map(), portalEquipe: new Map(), portalProfessor: new Map() };
+  // E-mails de aluno que o banco recusou (já são de outra academia do BJJ Core): não tenta de novo.
+  const recusados = new Set();
   let fila = Promise.resolve();
 
   const calcular = () => {
     const d = store.dados, comAcesso = (d.alunos || []).filter(a => podeTerAcesso(a) && emailValido(a.emailPortal));
+    const profs = (d.professores || []).filter(podeTerAcessoProfessor);
     return {
-      acessos: new Map(comAcesso.map(a => [emailValido(a.emailPortal), espelhoAcesso(a)])),
+      acessos: new Map(comAcesso.map(a => [emailValido(a.emailPortal), espelhoAcesso(a, academiaId)])),
       portal: new Map(comAcesso.map(a => [a.id, espelhoAluno(d, a, hoje)])),
       portalGrade: new Map([["atual", espelhoGrade(d, hoje)]]),
-      portalAulas: espelhoAulas(d, hoje)
+      portalAulas: espelhoAulas(d, hoje),
+      // Portal do professor: a equipe (escala, grade, programas) para todos e o espelho de cada professor com e-mail.
+      acessosEquipe: new Map(profs.map(p => [emailValido(p.email), espelhoAcessoProfessor(p, academiaId)])),
+      portalEquipe: new Map([["atual", espelhoEquipe(d, hoje)]]),
+      portalProfessor: new Map(profs.map(p => [p.id, espelhoProfessor(d, p, hoje)]))
     };
   };
   // Uma gravação por vez; a memória só muda depois que o banco confirmou.
   // Uma falha não trava as próximas: a memória não mudou, então a próxima vez tenta de novo.
   const sincronizar = () => (fila = fila.catch(() => {}).then(async () => {
     const novos = calcular();
-    for (const colecao of ["portalGrade", "acessos", "portal", "portalAulas"]) {
+    for (const colecao of ["portalGrade", "acessos", "portal", "portalAulas", "portalEquipe", "acessosEquipe", "portalProfessor"]) {
       const m = mudancasEspelho(memoria[colecao], novos[colecao]);
       if (!m.gravar.length && !m.apagar.length) continue;
+      if (colecao === "acessos" || colecao === "acessosEquipe") {
+        // Um acesso por vez: a recusa de um (e-mail de outra academia) não impede os outros.
+        if (m.apagar.length) await nuvem.gravarEspelho({ gravar: [], apagar: m.apagar }, colecao);
+        const gravar = [];
+        for (const [id, obj] of m.gravar) {
+          if (recusados.has(id)) continue;
+          try { await nuvem.gravarEspelho({ gravar: [[id, obj]], apagar: [] }, colecao); gravar.push([id, obj]); }
+          catch (e) { if (e?.code !== "permission-denied") throw e; recusados.add(id); }
+        }
+        for (const [id, obj] of gravar) memoria[colecao].set(id, JSON.stringify(obj));
+        for (const id of m.apagar) memoria[colecao].delete(id);
+        continue;
+      }
       await nuvem.gravarEspelho(m, colecao);
       for (const [id, obj] of m.gravar) memoria[colecao].set(id, JSON.stringify(obj));
       for (const id of m.apagar) memoria[colecao].delete(id);
@@ -43,8 +65,43 @@ export function criarSincroniaPortal({ store, nuvem, hoje }) {
     return r.mudou;
   }));
 
+  // "Já paguei" do portal: marca a mensalidade (a recepção confere e dá baixa) e apaga o pedido depois de gravar.
+  let filaAvisos = Promise.resolve();
+  const juntarAvisos = pedidos => (filaAvisos = filaAvisos.catch(() => {}).then(async () => {
+    if (!pedidos?.length) return false;
+    const r = juntarAvisosPagamento(store.dados.mensalidades || [], pedidos);
+    const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+    if (ok) await nuvem.apagarAvisosPagamento(r.apagar);
+    return r.mudou;
+  }));
+
+  // Portal do professor: trocas de aula (valem na hora; o painel copia para a escala e o fechamento)
+  // e presenças pela foto (entram nos check-ins, com os convidados). Uma junção por vez.
+  let filaEquipe = Promise.resolve();
+  const juntarEquipe = (tipo, pedidos) => (filaEquipe = filaEquipe.catch(() => {}).then(async () => {
+    if (!pedidos?.length) return false;
+    const r = tipo === "trocas" ? juntarTrocas(store.dados, pedidos, hoje)
+      : tipo === "eventos" ? juntarEventosProfessor(store.dados, pedidos, p => store.novoId(p))
+      : tipo === "participacao" ? juntarParticipacaoProfessor(store.dados, pedidos, hoje)
+      : juntarPresencasProfessor(store.dados, pedidos, p => store.novoId(p), hoje);
+    const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+    if (ok && r.apagar.length) await (tipo === "trocas" ? nuvem.apagarTrocas(r.apagar) : tipo === "eventos" ? nuvem.apagarEventosProfessor(r.apagar) : tipo === "participacao" ? nuvem.apagarParticipacoesProfessor(r.apagar) : nuvem.apagarPresencasProfessor(r.apagar));
+    return r.mudou;
+  }));
+  const ouvir = (fn, tipo, aoMudar) => (fn ? fn(lista => juntarEquipe(tipo, lista).then(mudou => { if (mudou) aoMudar?.(); }).catch(e => console.error(e))) : () => {});
+
   return {
     aposSalvar: sincronizar,
+    ouvirTrocas: aoMudar => ouvir(nuvem.ouvirTrocas, "trocas", aoMudar),
+    ouvirPresencasProfessor: aoMudar => ouvir(nuvem.ouvirPresencasProfessor, "presencas", aoMudar),
+    ouvirEventosProfessor: aoMudar => ouvir(nuvem.ouvirEventosProfessor, "eventos", aoMudar),
+    ouvirParticipacoesProfessor: aoMudar => ouvir(nuvem.ouvirParticipacoesProfessor, "participacao", aoMudar),
+    // Painel aberto: o "já paguei" aparece na hora no Financeiro. Devolve a função que para de ouvir.
+    ouvirAvisosPagamento(aoMudar) {
+      if (!nuvem.ouvirAvisosPagamento) return () => {};
+      return nuvem.ouvirAvisosPagamento(lista => juntarAvisos(lista).then(mudou => { if (mudou) aoMudar?.(); }).catch(e => console.error(e)));
+    },
+    emailsEmUso: () => [...recusados],
     // Painel aberto: recebe as inscrições na hora. Devolve a função que para de ouvir.
     ouvirInscricoes(aoMudar) {
       if (!nuvem.ouvirInscricoes) return () => {};
@@ -62,10 +119,21 @@ export function criarSincroniaPortal({ store, nuvem, hoje }) {
       if (gravou && apagar.length) await nuvem.apagarCheckinsAluno(apagar);
       // Inscrições em eventos pedidas pelo portal: entram na lista (ordem de chegada, respeitando as vagas).
       if (nuvem.inscricoesPendentes) await juntarInscricoes(await nuvem.inscricoesPendentes());
+      // Regras ainda sem pagamentosAluno (deploy pendente): o resto do espelho continua.
+      if (nuvem.avisosPagamentoPendentes) await nuvem.avisosPagamentoPendentes().then(juntarAvisos).catch(e => console.error(e));
+      // Portal do professor (regras novas podem ainda não estar publicadas: o resto continua).
+      if (nuvem.trocasPendentes) await nuvem.trocasPendentes().then(l => juntarEquipe("trocas", l)).catch(e => console.error(e));
+      if (nuvem.presencasProfessorPendentes) await nuvem.presencasProfessorPendentes().then(l => juntarEquipe("presencas", l)).catch(e => console.error(e));
+      if (nuvem.eventosProfessorPendentes) await nuvem.eventosProfessorPendentes().then(l => juntarEquipe("eventos", l)).catch(e => console.error(e));
+      if (nuvem.participacoesProfessorPendentes) await nuvem.participacoesProfessorPendentes().then(l => juntarEquipe("participacao", l)).catch(e => console.error(e));
+      if (nuvem.lerAcessosEquipe) {
+        try { for (const { id, professorId, nome, ativo, academiaId: ac } of await nuvem.lerAcessosEquipe()) memoria.acessosEquipe.set(id, JSON.stringify({ professorId, nome, ativo, academiaId: ac })); }
+        catch (e) { console.error(e); }
+      }
       // O que já está no banco entra na memória: assim um acesso que ninguém mais tem é apagado.
       for (const a of await nuvem.lerAcessos()) {
         const { id, alunoId, nome, ativo } = a;
-        memoria.acessos.set(id, JSON.stringify({ alunoId, nome, ativo }));
+        memoria.acessos.set(id, JSON.stringify({ alunoId, nome, ativo, academiaId: a.academiaId }));
       }
       // Aulas já no banco: as que não mudaram não são regravadas, e as antigas (mais de 30 dias) são apagadas.
       for (const { id, turmaId, data, presentes } of await nuvem.lerAulas()) memoria.portalAulas.set(id, JSON.stringify({ turmaId, data, presentes }));

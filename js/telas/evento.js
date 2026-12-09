@@ -91,6 +91,7 @@ function secaoInscricoes(ev, d, hoje, alunos) {
   const aptosFora = ev.tipo === "Graduação" ? d.alunos.filter(a => podeIr(ev, a) && !ev.inscritos.includes(a.id) && aptidao(a, d.checkins, hoje).tipo) : [];
   const espaco = ev.vagas - ev.inscritos.length;
   return `<aside class="card ev-inscricoes"><div class="card-cab"><h3>Inscritos</h3><span class="contador">${ev.inscritos.length}/${Number(ev.vagas)}</span></div>
+    ${(ev.professores || []).length ? `<p class="muted" style="margin:0 0 8px;font-size:12.5px"><b>Professores que vão:</b> ${esc(ev.professores.map(id => d.professores.find(p => p.id === id)?.nome).filter(Boolean).map(n => "Prof. " + n).join(", "))} <small>(confirmaram pelo portal; não ocupam vaga)</small></p>` : ""}
     ${!passado && aptosFora.length && !cheio ? `<button class="btn sec bloco" id="ev-aptos">Inscrever ${Math.min(aptosFora.length, espaco)} apto${Math.min(aptosFora.length, espaco) === 1 ? "" : "s"} a graduar${aptosFora.length > espaco ? ` (de ${aptosFora.length}; faltam vagas)` : ""}</button>` : ""}
     <div class="lista ev-rolagem">${inscritos.length ? inscritos.map(a => `<div>${pessoa(a)}${passado ? "" : `<button class="btn sec peq" data-tirar="${esc(a.id)}" aria-label="Remover ${esc(a.nome)} da lista">Remover</button>`}</div>`).join("") : vazio("Ninguém inscrito ainda.")}</div>
     ${passado ? "" : `<label class="busca" style="max-width:none">${icone("alunos")}<input id="ev-busca" type="search" placeholder="Inscrever aluno" value="${esc(estado.busca)}" aria-label="Buscar aluno para inscrever" autocomplete="off"></label>

@@ -10,13 +10,15 @@ import { aptidao, aplicarRegras, regrasDe, REGRAS, planoDaFaixa } from "../logic
 import { statusMensalidade } from "../logica/financeiro.js";
 import { aulasNosUltimos } from "../logica/relatorios.js";
 import { MODULOS } from "../dados-extras.js";
-import { logoAcademia, reduzirLogo } from "../ui/logo.js";
+import { logoAcademia, reduzirLogo, LOGO_PADRAO } from "../ui/logo.js";
+import { mensagemConvite } from "../logica/academia.js";
+import { papelDoPerfil } from "../logica/equipe.js";
 import { enderecoPortal } from "../logica/portal.js";
 import { validarDados, limparImportado } from "../store.js";
 import { aplicarGrade, temExemplos } from "../logica/baldes.js";
 import { irmaos, mediaComportamento } from "../logica/familia.js";
 import { icone } from "../menu.js";
-import { cabecalho, etiquetaPrograma, nomeProfessor, PILL_STATUS, DIAS_LONGOS, estrelas } from "./comum.js";
+import { cabecalho, etiquetaPrograma, nomeProfessor, PILL_STATUS, DIAS_LONGOS, estrelas, chipsVencimento, ligarChipsVencimento } from "./comum.js";
 
 const erroEm = (el, sel, msg) => { const e = el.querySelector(sel); e.textContent = msg; e.hidden = false; };
 const opcoes = (lista, atual) => lista.map(v => Array.isArray(v) ? v : [v, v]).map(([v, t]) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(t)}</option>`).join("");
@@ -93,6 +95,35 @@ export const mensagens = telaModelos({ colecao: "modelosMsg", titulo: "Modelos d
   descricao: "Textos prontos usados na tela Comunicação.", extra: ["Finalidade", "finalidade"] });
 
 // ---------- Permissões ----------
+// BJJ Core: no painel logado, cadastrar alguém da equipe gera o convite (convites/{email}) com a mensagem
+// pronta para mandar; desativar tira o acesso (apaga o membro). O dono da academia convida só "equipe"
+// (o papel de dono quem dá é o BJJ Core). Na demonstração, nada disso acontece.
+async function sincronizarAcesso(store, usuario, emailAntigo = "") {
+  if (store.modo !== "painel" || !store.academia) return;
+  const nuvem = await import("../nuvem/academias.js");
+  const academiaId = store.academia.id, proprio = usuario.email === store.membro?.email;
+  try {
+    if (emailAntigo && emailAntigo !== usuario.email) await nuvem.apagarMembroPorEmail(academiaId, emailAntigo);
+    if (proprio) return;
+    if (!usuario.ativo) { await nuvem.apagarMembroPorEmail(academiaId, usuario.email); toast("Acesso ao painel retirado"); return; }
+    const papel = store.suporte ? papelDoPerfil(usuario.perfilId) : "equipe";
+    await nuvem.criarConvite(usuario.email, { academiaId, papel, nome: usuario.nome });
+    const msg = mensagemConvite({ email: usuario.email, academia: store.academia.nome, papel });
+    abrirFolha((el, fechar) => {
+      el.innerHTML = `<h3>Convite pronto</h3><p class="muted" style="margin:0">Mande esta mensagem para ${esc(usuario.nome)} (WhatsApp ou e-mail):</p>
+        <textarea class="input" rows="6" readonly style="width:100%;resize:none">${esc(msg)}</textarea>
+        <div class="acoes"><button class="btn ghost" id="cv-x">Fechar</button><button class="btn" id="cv-copiar">Copiar mensagem</button></div>`;
+      el.querySelector("#cv-x").onclick = fechar;
+      el.querySelector("#cv-copiar").onclick = async () => {
+        try { await navigator.clipboard.writeText(msg); toast("Mensagem copiada"); } catch { toast("Não deu para copiar: selecione o texto e copie."); }
+      };
+    });
+  } catch (e) {
+    console.error(e);
+    toast(e?.code === "permission-denied" ? "Só o responsável da academia pode convidar ou tirar alguém da equipe." : "Não deu para atualizar o acesso agora. Tente de novo.");
+  }
+}
+
 function formUsuario(store, u, pronto) {
   const d = store.dados, x = u || { nome: "", email: "", perfilId: "recepcao", ativo: true };
   abrirFolha((el, fechar) => {
@@ -112,8 +143,11 @@ function formUsuario(store, u, pronto) {
       if (d.usuarios.some(y => y !== u && y.email === email)) return erroEm(el, "#us-erro", "Já existe um usuário com esse e-mail.");
       const campos = { nome, email, sexo: el.querySelector("#us-sexo").value === "F" ? "F" : "M", perfilId: el.querySelector("#us-perfil").value };
       if (u && u.perfilId === "admin" && campos.perfilId !== "admin" && u.ativo && d.usuarios.filter(y => y.ativo && y.perfilId === "admin").length === 1) return erroEm(el, "#us-erro", "Precisa haver pelo menos um administrador ativo.");
+      const emailAntigo = u?.email || "";
       if (u) Object.assign(u, campos); else d.usuarios.push({ id: store.novoId("u"), ativo: true, ...campos });
+      const salvo = u || d.usuarios[d.usuarios.length - 1];
       store.salvar(); fechar(); toast("Usuário salvo"); pronto();
+      if (!u || emailAntigo !== salvo.email) sincronizarAcesso(store, salvo, emailAntigo);
     };
   });
 }
@@ -122,7 +156,7 @@ export const permissoes = {
   titulo: "Permissões",
   montar(el, params, ctx) {
     const { store } = ctx, d = store.dados, perfis = porIdLocal(d.perfis);
-    el.innerHTML = cabecalho("Permissões", "O que cada perfil pode ver. Ilustrativo: o painel de teste não tem login.", `<button class="btn" id="novo">${icone("permissoes")}Novo usuário</button>`) +
+    el.innerHTML = cabecalho("Permissões", store.modo === "painel" ? "Quem tem acesso ao painel e o que cada perfil vê. Cadastrar alguém gera o convite." : "O que cada perfil pode ver. Ilustrativo: a demonstração não tem login.", `<button class="btn" id="novo">${icone("permissoes")}Novo usuário</button>`) +
       `<div class="card"><div class="card-cab"><h3>Usuários</h3><small>${d.usuarios.length}</small></div>
         <table class="tabela resp"><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th></th></tr></thead><tbody>${d.usuarios.map(u => `<tr${u.ativo ? "" : ' style="opacity:.55"'}>
           <td class="cheia"><div class="pessoa"><span class="av">${esc(iniciais(u.nome))}</span><b>${esc(u.nome)}</b></div></td><td>${esc(u.email)}</td><td><span class="pill info">${esc(perfis[u.perfilId]?.nome || "—")}</span></td>
@@ -137,6 +171,7 @@ export const permissoes = {
       const u = d.usuarios.find(x => x.id === b.dataset.ativo);
       if (u.ativo && u.perfilId === "admin" && d.usuarios.filter(x => x.ativo && x.perfilId === "admin").length === 1) { toast("Precisa haver pelo menos um administrador ativo"); return; }
       u.ativo = !u.ativo; store.salvar(); ctx.redesenhar();
+      sincronizarAcesso(store, u);
     });
     el.querySelectorAll("[data-mod]").forEach(c => c.onchange = () => {
       const p = d.perfis.find(x => x.id === c.dataset.perfil);
@@ -171,7 +206,12 @@ export const config = {
               <div class="field cheio"><label for="cf-end">Endereço</label><input class="input" id="cf-end" value="${esc(c.academia.endereco)}"></div>
               <div class="field"><label for="cf-tel">Telefone</label><input class="input" id="cf-tel" value="${esc(c.academia.telefone)}"></div>
               <div class="field"><label for="cf-email">E-mail</label><input class="input" type="email" id="cf-email" value="${esc(c.academia.email)}"></div>
-              ${num("cf-venc", "Dia de vencimento padrão", c.vencimentoPadrao, 1, 28)}${num("cf-meta", "Meta de treinos em 30 dias", c.metaAulas30, 1, 60)}
+              <div class="field"><label>Dia de vencimento padrão</label>${chipsVencimento("cf-venc", "", c.vencimentoPadrao || 10)}</div>${num("cf-meta", "Meta de treinos em 30 dias", c.metaAulas30, 1, 60)}
+              <label class="check cheio"><input type="checkbox" id="cf-gerar"${c.gerarMensalidades === false ? "" : " checked"}> Gerar sozinho a mensalidade do mês de cada aluno ativo (no valor e no dia de vencimento da ficha)</label>
+              <p class="muted cheio" style="margin:6px 0 0"><b>Pix da academia</b> · o aluno paga pelo portal com o código "copia e cola" já com o valor. Deixe a chave vazia para não oferecer.</p>
+              <div class="field cheio"><label for="cf-pix-chave">Chave Pix</label><input class="input" id="cf-pix-chave" maxlength="77" value="${esc(c.pix?.chave || "")}" placeholder="CNPJ, e-mail, telefone (+55…) ou chave aleatória"></div>
+              <div class="field"><label for="cf-pix-nome">Nome de quem recebe</label><input class="input" id="cf-pix-nome" maxlength="60" value="${esc(c.pix?.nome || c.academia.nome || "")}"></div>
+              <div class="field"><label for="cf-pix-cidade">Cidade</label><input class="input" id="cf-pix-cidade" maxlength="40" value="${esc(c.pix?.cidade || "")}" placeholder="Ex.: Brasília"></div>
             </div>
           </div></div>
         <div class="cfg-linha">
@@ -281,9 +321,10 @@ export const config = {
     };
     el.querySelector("#cf-logo-tirar")?.addEventListener("click", () => {
       logoNova = null;
-      el.querySelector("#cf-logo-previa").innerHTML = `<img src="img/logo-sobradinho.png" alt="">`;
+      el.querySelector("#cf-logo-previa").innerHTML = `<img src="${LOGO_PADRAO}" alt="">`;
       el.querySelector("#cf-logo-nome").textContent = "Volta para a logo padrão ao salvar";
     });
+    ligarChipsVencimento(el, "cf-venc");
     el.querySelector("#cfg").onsubmit = e => {
       e.preventDefault();
       const v = id => el.querySelector(id).value.trim(), n = id => Number(v(id));
@@ -294,8 +335,11 @@ export const config = {
       if (ruim) return erroEm(el, "#cf-erro", `Confira o campo "${el.querySelector(`label[for="${ruim.slice(1)}"]`).textContent}".`);
       const ik = ["cinza", "amarela", "laranja", "verde"].map(f => n(`#cf-k-${f}`));
       if (!ik.every((v, i) => i === 0 || ik[i - 1] <= v)) return erroEm(el, "#cf-erro", "As idades mínimas kids precisam subir: cinza ≤ amarela ≤ laranja ≤ verde.");
+      const pix = { chave: v("#cf-pix-chave"), nome: v("#cf-pix-nome"), cidade: v("#cf-pix-cidade") };
+      if (pix.chave && (!pix.nome || !pix.cidade)) return erroEm(el, "#cf-erro", "Para o Pix, informe também o nome de quem recebe e a cidade.");
+      c.pix = pix.chave ? pix : null;
       c.academia = { nome: v("#cf-nome"), endereco: v("#cf-end"), telefone: v("#cf-tel"), email: v("#cf-email"), logo: logoNova !== undefined ? logoNova : (c.academia.logo || null) };
-      c.vencimentoPadrao = n("#cf-venc"); c.metaAulas30 = n("#cf-meta");
+      c.vencimentoPadrao = n("#cf-venc"); c.metaAulas30 = n("#cf-meta"); c.gerarMensalidades = el.querySelector("#cf-gerar").checked;
       c.regras = { mesesFaixa: Object.fromEntries(["branca", "azul", "roxa", "marrom"].map(f => [f, n(`#cf-fx-${f}`)])), treinosPorSemana: n("#cf-treinos"), folgaPct: n("#cf-folga") };
       c.regrasKids = { aulasPorGrau: n("#cf-k-aulas"), mesesPorGrau: n("#cf-k-meses"), mesesMinFaixa: n("#cf-k-faixa"),
         idadeMin: Object.fromEntries(["cinza", "amarela", "laranja", "verde"].map(f => [f, n(`#cf-k-${f}`)])) };

@@ -1,0 +1,57 @@
+/* Presença pela foto no /professor: os estilos da análise, copiados do painel (css/admin.css), sobre o aluno.css. */
+.pessoa{display:flex;align-items:center;gap:10px;min-width:0}
+.pessoa b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pessoa small{color:var(--muted);font-size:11.5px}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff;background:linear-gradient(140deg,#3a3a40,#16161a)}
+.pill{display:inline-block;font-size:11px;font-weight:800;padding:4px 9px;border-radius:99px;background:var(--soft);color:var(--muted2);white-space:nowrap}
+.pill.ok{background:#e3f4e8;color:var(--good)}
+.pill.alerta{background:#fff3dc;color:#a8660a}
+.pill.ruim{background:var(--red-soft);color:var(--red)}
+.pill.kids,.tag.kids{background:#e3f4e8;color:#1f7a3f}
+.tag{font-size:10px;font-weight:800;padding:3px 7px;border-radius:6px;background:var(--soft);color:var(--muted2);white-space:nowrap}
+.tag.gb1{background:var(--red-soft);color:var(--red)}
+.tag.gb2{background:#e8edfb;color:var(--blue)}
+.tags{display:inline-flex;gap:4px}
+.check{display:flex;gap:8px;align-items:center;font-size:13px}
+.check input{width:18px;height:18px;accent-color:var(--red)}
+.btn.peq{display:inline-block;width:auto;padding:7px 11px;font-size:12px;border-radius:10px}
+.btn.sec{background:#fff;color:var(--fg);border:1px solid var(--line)}
+.folha .campos{display:flex;flex-direction:column;gap:8px}
+.folha .acoes .btn{width:100%}
+/* Presença pela foto */
+.analise-foto{border-radius:14px;overflow:hidden;background:#111;display:flex;justify-content:center;flex-shrink:0}
+.af-quadro{position:relative;display:inline-block;max-width:100%;line-height:0}
+.af-quadro img{display:block;max-width:100%;max-height:46vh;width:auto;height:auto}
+.af-marcas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.af-marcas rect{fill:none;stroke:#3ddc84;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.analise-carregando{position:absolute;inset:auto 0 0 0;z-index:2;background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:700;padding:10px;text-align:center}
+/* Reconhecendo: a foto escurece e uma faixa verde varre de cima a baixo, como um scanner. */
+.af-quadro.lendo::before{content:"";position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.25);pointer-events:none}
+.af-quadro.lendo::after{content:"";position:absolute;left:0;right:0;top:0;height:18%;z-index:1;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(61,220,132,0),rgba(61,220,132,.35) 80%,#3ddc84);box-shadow:0 3px 14px rgba(61,220,132,.8);
+  animation:af-varrer 1.8s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes af-varrer{from{transform:translateY(-100%)}to{transform:translateY(560%)}}
+.analise-carregando::after{content:"";display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#3ddc84;vertical-align:middle;animation:af-piscar 1s ease-in-out infinite}
+@keyframes af-piscar{50%{opacity:.2;transform:scale(.6)}}
+/* Rostos achados aparecem um a um (só na primeira vez). */
+.af-marcas.surgindo rect{transform-box:fill-box;transform-origin:center;animation:af-surgir .45s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes af-surgir{from{opacity:0;transform:scale(1.8)}}
+.af-resumo{margin:0;font-size:13px;color:var(--muted)}
+.af-resumo b{color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.af-quadro.lendo::after,.analise-carregando::after,.af-marcas.surgindo rect{animation:none}}
+.sug{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.sug input{width:18px;height:18px;accent-color:var(--red);flex:none}
+.sug.ja{opacity:.75}
+.sug .pessoa{flex:1}
+.rec-lista>.rec-linha{display:grid;grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"foto sel pill" "foto sel marca";gap:4px 12px;align-items:center}
+.rec-rosto{grid-area:foto;width:72px;height:72px;border-radius:12px;background:var(--soft)}
+.rec-linha .cresce{grid-area:sel;min-width:0}
+.rec-linha .pill{grid-area:pill;justify-self:end}
+.rec-linha .check{grid-area:marca;justify-self:end;font-size:12.5px}
+.folha>.secao{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.af-guardar{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.af-guardar .aviso{margin:0}
+.af-conv{margin-top:6px}
+.af-convidados{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.af-conv-linha{display:flex;gap:6px;width:100%}
+.af-conv-linha .input{flex:1;margin:0}

@@ -5,20 +5,21 @@ import { menuInferior } from "./ui/icones.js";
 import { esc } from "./ui/util.js";
 import { hojeISO } from "./logica/datas.js";
 import { lembrarAcademia } from "../ui/logo.js";
+import { definirAcademiaAtual } from "../logica/academia.js";
 
 const $tela = document.getElementById("tela");
 const $menu = document.getElementById("menu");
 
 // Cada tela é um módulo em js/aluno/telas/<nome>.js que exporta default:
 //   { menu: "inicio" | null, vivo: boolean, montar(el, params, ctx) -> (limpar?) }
-const TELAS = ["inicio", "checkin", "grade", "diario", "aula", "turma", "evolucao", "perfil", "eventos"];
+const TELAS = ["inicio", "checkin", "grade", "diario", "aula", "turma", "evolucao", "perfil", "eventos", "pagamentos"];
 const cache = {};
 async function carregarTela(nome) {
   if (!cache[nome]) cache[nome] = (await import(`./telas/${nome}.js`)).default;
   return cache[nome];
 }
 
-// situacao: "carregando" | "login" | "verificar" | "naoLiberado" | "pronto"
+// situacao: "carregando" | "login" | "verificar" | "naoLiberado" | "atualizando" | "suspensa" | "pronto"
 export const ctx = { nuvem, situacao: "carregando", usuario: null, acesso: null, estado: null };
 let limparAtual = null, telaAtual = null, rotaAtual = "";
 
@@ -93,6 +94,13 @@ export async function iniciar(user) {
   if (!user.emailVerified) { ctx.situacao = "verificar"; return desenhar(); }
   try { ctx.acesso = await nuvem.lerAcesso(ctx.usuario.email); } catch { ctx.acesso = null; }
   if (!ctx.acesso?.ativo) { ctx.situacao = "naoLiberado"; return desenhar(); }
+  // BJJ Core: o acesso diz de qual academia é o aluno. Sem academia = acesso antigo, antes da migração.
+  if (!ctx.acesso.academiaId) { ctx.situacao = "atualizando"; return desenhar(); }
+  definirAcademiaAtual(ctx.acesso.academiaId);
+  const academia = await nuvem.lerAcademia(ctx.acesso.academiaId).catch(() => null);
+  if (academia?.status !== "ativa") { ctx.situacao = "suspensa"; return desenhar(); }
+  // Primeiro acesso depois da mudança: o aluno leva o próprio diário antigo para dentro da academia.
+  await (await import("./migrar-diario.js")).migrarDiarioAntigo(ctx.acesso.alunoId);
   ctx.situacao = "pronto";
   const { iniciarEstado } = await import("./estado.js");
   ctx.estado = iniciarEstado({ ...ctx.usuario, nome: ctx.acesso.nome }, ctx.acesso, dadosMudaram);

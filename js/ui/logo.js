@@ -3,7 +3,9 @@
 // de alguém entrar (quando o banco ainda não pode ser lido).
 import { logoValida } from "../logica/portal.js";
 
-export const LOGO_PADRAO = "img/logo-sobradinho.png";
+// Marca do BJJ Core: aparece no login (antes de saber a academia) e numa academia ainda sem logo.
+export const MARCA_BJJCORE = { logo: "img/bjjcore.svg", nome: "BJJ Core" };
+export const LOGO_PADRAO = MARCA_BJJCORE.logo;
 const CHAVE = "gb-admin:logo";
 
 export const logoAcademia = config => logoValida(config?.academia?.logo);
@@ -18,8 +20,8 @@ export function lembrarAcademia(config) {
   } catch { /* modo privado */ }
 }
 export function academiaLembrada(padrao = LOGO_PADRAO) {
-  try { return { logo: logoValida(localStorage.getItem(CHAVE)) || padrao, nome: localStorage.getItem(CHAVE + ":nome") || "GB Sobradinho" }; }
-  catch { return { logo: padrao, nome: "GB Sobradinho" }; }
+  try { return { logo: logoValida(localStorage.getItem(CHAVE)) || padrao, nome: localStorage.getItem(CHAVE + ":nome") || MARCA_BJJCORE.nome }; }
+  catch { return { logo: padrao, nome: MARCA_BJJCORE.nome }; }
 }
 
 // Reduz a imagem escolhida para no máximo 320 px, em PNG (mantém o fundo transparente);

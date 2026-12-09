@@ -37,8 +37,8 @@ test("espelhoAluno: presenças do aluno, mais recente primeiro, e aula de turma 
 });
 
 test("espelhoAcesso: trancado perde o acesso (ativo false) e volta ao reativar", () => {
-  assert.deepEqual(espelhoAcesso(ana, "ana@x.com"), { alunoId: "a1", nome: "Ana Souza", ativo: true });
-  assert.equal(espelhoAcesso({ ...ana, status: "trancado" }, "ana@x.com").ativo, false);
+  assert.deepEqual(espelhoAcesso(ana, "gb"), { alunoId: "a1", nome: "Ana Souza", ativo: true, academiaId: "gb" });
+  assert.equal(espelhoAcesso({ ...ana, status: "trancado" }, "gb").ativo, false);
 });
 
 test("podeTerAcesso: só adulto (kids fica para depois)", () => {
@@ -140,8 +140,8 @@ import { logoValida } from "../js/logica/portal.js";
 test("espelhoGrade leva o nome e a logo da academia (cada academia com a sua)", () => {
   const logo = "data:image/png;base64,iVBORw0KGgo=";
   const g = espelhoGrade({ ...d, config: { ...d.config, academia: { nome: "Alliance Centro", logo, telefone: "61 9999" } } });
-  assert.deepEqual(g.academia, { nome: "Alliance Centro", logo });
-  assert.deepEqual(espelhoGrade(d).academia, { nome: "", logo: null });
+  assert.deepEqual(g.academia, { nome: "Alliance Centro", logo, endereco: "", pix: null }, "telefone não vai");
+  assert.deepEqual(espelhoGrade(d).academia, { nome: "", logo: null, endereco: "", pix: null });
   assert.equal(logoValida("javascript:alert(1)"), null);
   assert.equal(logoValida("data:image/jpeg;base64,AAAA"), "data:image/jpeg;base64,AAAA");
   assert.equal(logoValida("data:image/png;base64," + "A".repeat(300000)), null, "grande demais");
@@ -164,4 +164,18 @@ test("endereço do portal: admin.<domínio> vira aluno.<domínio>; nos outros, /
   assert.equal(enderecoPortal("https://admin-gbsob.vercel.app"), "https://aluno.bjjcore.com.br");
   assert.equal(enderecoPortal("http://localhost:8767"), "http://localhost:8767/aluno");
   assert.equal(enderecoPortal("http://127.0.0.1:8767"), "http://127.0.0.1:8767/aluno");
+});
+
+test("espelhoGrade leva o endereço (recibo) e o Pix da academia só se estiver completo", () => {
+  const pix = { chave: " pix@academia.com ", nome: "Academia X", cidade: "Brasília" };
+  const g = espelhoGrade({ ...d, config: { ...d.config, academia: { nome: "X", endereco: "Rua 1" }, pix } });
+  assert.equal(g.academia.endereco, "Rua 1");
+  assert.deepEqual(g.academia.pix, { chave: "pix@academia.com", nome: "Academia X", cidade: "Brasília" });
+  assert.equal(espelhoGrade({ ...d, config: { ...d.config, pix: { chave: "x", nome: "", cidade: "B" } } }).academia.pix, null);
+});
+
+test("espelhoAluno leva os pagamentos do próprio aluno", () => {
+  const dd = { ...d, planos: [{ id: "Mensal", nome: "Mensal", meses: 1, valor: 280 }],
+    mensalidades: [{ id: "m1", alunoId: ana.id, competencia: "2026-11", vencimento: "2026-11-10", valor: 280, pagoEm: null }, { id: "m2", alunoId: "outro", competencia: "2026-11", vencimento: "2026-11-10", valor: 280, pagoEm: null }] };
+  assert.deepEqual(espelhoAluno(dd, ana, "2026-11-25").financeiro.aPagar.map(m => m.id), ["m1"]);
 });

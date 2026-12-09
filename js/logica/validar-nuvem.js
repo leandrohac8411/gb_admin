@@ -3,7 +3,6 @@
 // Firestore repetem estas checagens do lado do servidor.
 import { faixaValida } from "../ui/faixa.js";
 import { descritorValido } from "./reconhecimento.js";
-import { USERS } from "../nuvem/config.js";
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/, HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MINI = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -51,16 +50,13 @@ export function turmaNuvem(t) {
 }
 
 // O que abrir ao carregar o painel:
-//  - "painel": logado com um dos e-mails autorizados (dados reais + fictícios);
-//  - "demo": sem login, só quando o Firebase não está configurado — dados fictícios;
-//  - "login": qualquer outro caso (site publicado sem login, ou e-mail sem acesso).
-export const emailAutorizado = email => Object.hasOwn(USERS, String(email || "").toLowerCase());
-// Admin = e-mail da lista E a mesma conta (UID). O banco confere só o UID (firestore.rules).
-export const adminAutorizado = usuario => !!usuario && emailAutorizado(usuario.email) && USERS[String(usuario.email).toLowerCase()].uid === usuario.uid;
-export function modoInicial({ configurado, host, usuario }) {
-  if (configurado && adminAutorizado(usuario)) return "painel";
+//  - "demo": sem Firebase configurado (só no computador) — dados fictícios no navegador;
+//  - "login": ninguém logado;
+//  - "entrar": alguém logado — quem decide se entra, e em qual academia, é o membros/{uid}
+//    (logica/academia.js: decidirEntrada). O banco confere de novo pelas regras.
+export function modoInicial({ configurado, usuario }) {
   if (!configurado) return "demo";
-  return "login";
+  return usuario ? "entrar" : "login";
 }
 
 // Foto da aula: no modo logado (com alunos reais) ela só é analisada no aparelho e nunca é guardada,

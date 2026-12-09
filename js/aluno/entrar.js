@@ -4,43 +4,50 @@ import { academiaLembrada } from "../ui/logo.js";
 import { mensagemDeErroLogin } from "../logica/portal-aluno.js";
 import { registrarFalha, registrarSucesso, esperaRestante, normalizar } from "../logica/tentativas.js";
 
-const CHAVE = "gb-aluno:login";
-const lerT = () => { try { return normalizar(JSON.parse(localStorage.getItem(CHAVE))); } catch { return normalizar(null); } };
-const gravarT = t => { try { localStorage.setItem(CHAVE, JSON.stringify(t)); } catch { /* modo privado */ } };
+// Os textos mudam no /professor (ctx.textos); o padrão é o do aluno.
+const TEXTOS_ALUNO = {
+  chave: "gb-aluno:login", app: "Portal do<br>Aluno", destaque: "Seu treino, <em>sempre com você.</em>",
+  resumo: "Check-in na aula, diário de treino, sua evolução na faixa e os eventos da academia, num só lugar.",
+  frase: "Acesse suas aulas no <em>tatame</em>", naoLiberado: "Fale com o professor ou a recepção."
+};
+const lerT = T => { try { return normalizar(JSON.parse(localStorage.getItem(T.chave))); } catch { return normalizar(null); } };
+const gravarT = (T, t) => { try { localStorage.setItem(T.chave, JSON.stringify(t)); } catch { /* modo privado */ } };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let modo = "entrar", ultimoEnvio = 0;
 
 // Logo e nome da academia lembrados no aparelho (o banco só pode ser lido depois de entrar).
-const marca = () => {
-  const a = academiaLembrada("../img/logo-sobradinho.png");
+const marca = T => {
+  const a = academiaLembrada("../img/bjjcore.svg");
   return `<div class="lp-fundo" aria-hidden="true"></div>
   <aside class="lp-desk" style="display:none">
     <div class="lp-desk-marca"><img src="${esc(a.logo)}" alt=""><strong>${esc(a.nome)}</strong></div>
     <span class="lp-desk-regua" aria-hidden="true"></span>
-    <h2>Seu treino, <em>sempre com você.</em></h2>
-    <p>Check-in na aula, diário de treino, sua evolução na faixa e os eventos da academia, num só lugar.</p>
+    <h2>${T.destaque}</h2>
+    <p>${T.resumo}</p>
   </aside>
   <header class="lp-marca"><div class="lp-linha-marca">
     <div class="lp-gb"><img class="lp-logo" src="${esc(a.logo)}" alt=""><div class="lp-gb-texto"><strong>${esc(a.nome)}</strong></div></div>
-    <span class="lp-separador" aria-hidden="true"></span><h1 class="lp-app">Portal do<br>Aluno</h1></div>
+    <span class="lp-separador" aria-hidden="true"></span><h1 class="lp-app">${T.app}</h1></div>
     <div class="lp-regua" aria-hidden="true"></div></header>`;
 };
 
 export default {
   montar(el, ctx) {
-    const n = ctx.nuvem;
-    if (ctx.situacao === "verificar" || ctx.situacao === "naoLiberado") {
+    const n = ctx.nuvem, T = { ...TEXTOS_ALUNO, ...(ctx.textos || {}) };
+    if (["verificar", "naoLiberado", "atualizando", "suspensa"].includes(ctx.situacao)) {
       const verificar = ctx.situacao === "verificar";
-      el.innerHTML = `${marca()}<div class="lp-conteudo"><div class="lp-form">
+      el.innerHTML = `${marca(T)}<div class="lp-conteudo"><div class="lp-form">
         <p class="lp-frase">${verificar ? `Confirme o e-mail que enviamos para <b>${esc(ctx.usuario.email)}</b>. Depois toque em <em>Já confirmei</em>.`
-          : `O e-mail <b>${esc(ctx.usuario.email)}</b> ainda não foi liberado pela academia. Fale com o professor ou a recepção.`}</p>
+          : ctx.situacao === "atualizando" ? "O portal está sendo atualizado. Tente de novo em alguns minutos."
+          : ctx.situacao === "suspensa" ? "O acesso da sua academia ao portal está suspenso no momento. Fale com a recepção."
+          : `O e-mail <b>${esc(ctx.usuario.email)}</b> ainda não foi liberado pela academia. ${T.naoLiberado}`}</p>
         ${verificar ? '<button class="lp-entrar" id="ja"><span>JÁ CONFIRMEI</span></button><button class="lp-bio" id="reenviar" type="button"><span>Reenviar o e-mail</span></button>' : ""}
         <button class="lp-bio" id="sair" type="button"><span>Sair</span></button>
         <p class="lp-aviso" id="erro" role="status" aria-live="polite"></p></div></div>`;
       el.querySelector("#sair").onclick = () => n.sair();
       el.querySelector("#ja")?.addEventListener("click", async () => {
         try {
-          if (await n.conferirVerificacao()) { const { iniciar } = await import("./app.js"); iniciar(n.usuarioAtual()); }
+          if (await n.conferirVerificacao()) { const iniciar = ctx.iniciar || (await import("./app.js")).iniciar; iniciar(n.usuarioAtual()); }
           else el.querySelector("#erro").textContent = "Ainda não consta a confirmação. Abra o link do e-mail (veja também o spam).";
         } catch { el.querySelector("#erro").textContent = "Sem internet. Tente de novo."; }
       });
@@ -53,8 +60,8 @@ export default {
     }
 
     const primeiro = modo === "primeiro", esqueci = modo === "esqueci";
-    el.innerHTML = `${marca()}<div class="lp-conteudo">
-      <p class="lp-frase">${primeiro ? "Crie sua senha com o e-mail que a academia liberou." : esqueci ? "Enviamos um link para criar uma senha nova." : "Acesse suas aulas no <em>tatame</em>"}</p>
+    el.innerHTML = `${marca(T)}<div class="lp-conteudo">
+      <p class="lp-frase">${primeiro ? "Crie sua senha com o e-mail que a academia liberou." : esqueci ? "Enviamos um link para criar uma senha nova." : T.frase}</p>
       <form id="f" class="lp-form" novalidate>
         <div class="lp-grupo"><label for="email">E-mail</label><div class="lp-campo"><input id="email" type="email" placeholder="seu@email.com" autocomplete="username" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false"></div></div>
         ${esqueci ? "" : `<div class="lp-grupo"><label for="senha">Senha</label><div class="lp-campo"><input id="senha" type="password" placeholder="${primeiro ? "Mínimo 8 caracteres" : "Digite sua senha"}" autocomplete="${primeiro ? "new-password" : "current-password"}" maxlength="128"></div></div>`}
@@ -82,14 +89,14 @@ export default {
       if (!senha) return erro("Digite a senha.");
       if (primeiro && senha.length < 8) return erro("A senha precisa ter pelo menos 8 caracteres.");
       if (primeiro && senha !== $("senha2").value) return erro("As duas senhas não estão iguais.");
-      if (!primeiro && esperaRestante(lerT(), Date.now())) return erro("Muitas tentativas erradas. Espere 1 minuto e tente de novo.");
+      if (!primeiro && esperaRestante(lerT(T), Date.now())) return erro("Muitas tentativas erradas. Espere 1 minuto e tente de novo.");
       $("ok").disabled = true; erro("");
       try {
         if (primeiro) { await n.criarConta(email, senha); toast("Conta criada. Confirme o e-mail que acabamos de enviar."); modo = "entrar"; }
-        else { await n.entrar(email, senha); gravarT(registrarSucesso()); }
+        else { await n.entrar(email, senha); gravarT(T, registrarSucesso()); }
       } catch (err) {
         $("ok").disabled = false;
-        if (!primeiro && ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(err?.code)) gravarT(registrarFalha(lerT(), Date.now()));
+        if (!primeiro && ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(err?.code)) gravarT(T, registrarFalha(lerT(T), Date.now()));
         erro(mensagemDeErroLogin(err?.code));
       }
     };

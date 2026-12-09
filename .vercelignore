@@ -6,6 +6,7 @@ package.json
 node_modules
 .superpowers
 firestore.rules
+firestore.rules.fase2
 firebase.json
 img/_teste
 .firebaserc
@@ -14,3 +15,7 @@ admin
 aluno/css
 aluno/js
 aluno/img
+professor/css
+professor/js
+professor/img
+professor/vendor

@@ -48,3 +48,35 @@ export function montarLancamento({ id, alunoId, competencia, vencimento, valor, 
   return { id, alunoId, competencia, vencimento, valor, planoId: plano?.id || null, meses: Math.max(1, Number(plano?.meses) || 1),
     pagoEm: pagoEm || null, forma: pagoEm ? forma || null : null };
 }
+
+// Geração automática: a mensalidade do mês para cada aluno ativo que ainda não tem lançamento nem está
+// coberto por um plano de mais meses. Valor e dia de vencimento são os da ficha do aluno; o id é fixo
+// (aluno + mês) para dois aparelhos abertos ao mesmo tempo não criarem duas. Desliga em Configurações.
+// Plano trimestral/semestral/anual só renova quando o período anterior acaba.
+const ultimoDia = comp => { const [a, m] = comp.split("-").map(Number); return new Date(Date.UTC(a, m, 0)).getUTCDate(); };
+export function mensalidadesQueFaltam(dados, comp) {
+  if (dados?.config?.gerarMensalidades === false) return [];
+  const planoDe = id => (dados.planos || []).find(p => p.id === id), alunos = new Map((dados.alunos || []).map(a => [a?.id, a]));
+  // Lançamento antigo, de antes do campo "meses": vale pelo plano atual do aluno (o trimestral não é cobrado de novo).
+  const ms = (dados?.mensalidades || []).map(m => m.meses == null && (planoDe(alunos.get(m.alunoId)?.plano)?.meses || 1) > 1
+    ? { ...m, meses: planoDe(alunos.get(m.alunoId).plano).meses } : m), novas = [];
+  for (const a of dados?.alunos || []) {
+    const valor = Number(a?.valor) || 0, plano = planoDe(a?.plano);
+    if (a?.status !== "ativo" || valor <= 0 || String(a.desde || "").slice(0, 7) > comp) continue;
+    if (problemaNoLancamento(ms, a.id, comp, plano?.meses) || novas.some(m => m.alunoId === a.id)) continue;
+    // Plano de vários meses: só a renovação (já pagou antes); sem histórico, quem lança é a recepção.
+    if ((Number(plano?.meses) || 1) > 1 && !ms.some(m => m.alunoId === a.id && m.competencia < comp)) continue;
+    const dia = Math.min(Number(a.vencimentoDia || dados.config?.vencimentoPadrao) || 10, ultimoDia(comp));
+    const m = { ...montarLancamento({ id: `m-${a.id}-${comp}`, alunoId: a.id, competencia: comp, vencimento: `${comp}-${String(dia).padStart(2, "0")}`, valor, plano }), auto: true };
+    if (a.exemplo) m.exemplo = true;
+    novas.push(m);
+  }
+  return novas;
+}
+
+// Dias de vencimento: início, meio e fim do mês. Aluno antigo com outro dia (1 a 28) continua com o dele.
+export const DIAS_VENCIMENTO = [5, 10, 25];
+export function opcoesDeVencimento(atual) {
+  const d = Number(atual);
+  return Number.isInteger(d) && d >= 1 && d <= 28 && !DIAS_VENCIMENTO.includes(d) ? [...DIAS_VENCIMENTO, d].sort((a, b) => a - b) : [...DIAS_VENCIMENTO];
+}

@@ -4,13 +4,11 @@ import { normalizar } from "../ui/util-admin.js";
 import { hojeISO, diaSemana, dataValida, somarDias } from "../logica/datas.js";
 import { icone } from "../menu.js";
 import { comprimirImagem } from "../foto.js";
-import { detectarRostos, descreverRostos } from "../rostos.js";
-import { reconhecer, cadastradosDe, escolhaInicial, alunosSemRosto, aprenderDescritor, presencasDosRostos, resumoDosRostos } from "../logica/reconhecimento.js";
-import { recorte } from "../logica/cadastro-rosto.js";
 import { guardarFotoDaAula } from "../logica/validar-nuvem.js";
-import { semAutorizacao, idFotoAula } from "../logica/foto-aula.js";
-import { sugerirPresenca } from "../logica/presenca-foto.js";
+import { abrirAnalise } from "../ui/analise-foto.js";
+import { fonteDoPainel } from "../logica/fonte-foto.js";
 import { temaDaAula } from "../logica/tema.js";
+import { secoesDaAula } from "../logica/folha.js";
 import { cabecalho, etiquetaPrograma, nomeProfessor, pessoa, faixaCelula, porId, DIAS_LONGOS, aba, daAba, abasCategoria, ligarAbas, definirAba } from "./comum.js";
 
 const estado = { data: null, turmaId: null };
@@ -46,157 +44,6 @@ function abrirRegistro(store, turma, data, aoFechar) {
     desenhar();
     el.querySelector("#r-busca").focus();
   }, aoFechar);
-}
-
-// Rosto que você confirmou na foto (aluno presente ou professor) e que não tinha sido reconhecido de cara:
-// vira mais uma referência da pessoa, para a próxima foto da aula reconhecer sozinha.
-// Só para quem já autorizou o uso do rosto; o consentimento e a miniatura continuam os mesmos.
-function aprenderDaFoto(store, escolhas, rostos) {
-  if (store.modo !== "painel" || !escolhas?.length || !rostos) return;
-  const profs = new Set(store.dados.professores.map(p => p.id));
-  const aprender = escolhas.map((e, i) => ({ e, novo: rostos.rostos[i]?.descritor }))
-    .filter(({ e, novo }) => e.alunoId && novo && (e.estado !== "reconhecido" || e.alunoId !== e.sugerido) && (e.marcado || profs.has(e.alunoId)))
-    .map(({ e, novo }) => ({ id: e.alunoId, r: store.dados.rostos?.get(e.alunoId), novo }))
-    .filter(x => x.r?.consentimento && x.r.descritores?.length);
-  if (!aprender.length) return;
-  import("../nuvem/dados.js").then(({ salvarRosto }) => Promise.all(aprender.map(({ id, r, novo }) =>
-    salvarRosto(id, { descritores: aprenderDescritor(r.descritores, novo), mini: r.mini, consentimento: r.consentimento }))))
-    .then(() => toast(`Aprendi ${aprender.length === 1 ? "1 rosto" : `${aprender.length} rostos`} com esta foto`))
-    .catch(e => console.error(e));
-}
-
-// Presença pela foto. Com alunos reais com rosto cadastrado, reconhece quem é quem (cada rosto
-// aparece recortado ao lado do aluno sugerido); o resto segue pela sugestão por frequência.
-// O professor sempre confirma antes de gravar.
-// guardar (painel logado): cópia reduzida da foto, que vai para o banco ao confirmar se "Guardar a foto"
-// estiver marcado e todas as crianças marcadas tiverem autorização de imagem; aoGuardar avisa a tela.
-function abrirAnalise(store, turma, data, foto, pronto, { guardar = null, aoGuardar = null } = {}) {
-  const d = store.dados;
-  const cadastrados = cadastradosDe(d);
-  const reconhecendo = cadastrados.length > 0;
-  let rostos = null, erro = null, pessoas = 0, professorNaFoto = true, marcas = null, escolhas = null, marcasMostradas = false, guardarFoto = true;
-  const alunosPorId = porId(d.alunos);
-  const reaisAtivos = d.alunos.filter(a => a.status === "ativo").sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
-  // Professor reconhecido aparece com o nome e não conta como aluno. Se ele treinou, "Treinou" lança a
-  // presença na ficha de aluno ligada a ele (em Professores), onde contam frequência e graduação.
-  const idsProf = new Set(d.professores.map(p => p.id)), ehProf = id => !!id && idsProf.has(id);
-  const alunoDoProf = id => { const a = d.professores.find(p => p.id === id)?.alunoId; return a && d.alunos.some(x => x.id === a && x.status === "ativo") ? a : ""; };
-  const profReconhecido = () => (escolhas || []).some(e => ehProf(e.alunoId));
-  abrirFolha((el, fechar) => {
-    const jaPresente = id => d.checkins.some(c => c.alunoId === id && c.turmaId === turma.id && c.data === data);
-    const regra = { ehProf, alunoDoProf, jaPresente };
-    const desenhar = () => {
-      const porRosto = new Set((escolhas || []).filter(e => e.marcado && e.alunoId).map(e => ehProf(e.alunoId) ? alunoDoProf(e.alunoId) : e.alunoId).filter(Boolean));
-      const sugestao = sugerirPresenca(d, turma, data, pessoas).filter(x => !porRosto.has(x.aluno.id));
-      if (!marcas) marcas = new Map(sugestao.map(x => [x.aluno.id, x.marcado]));
-      const novos = sugestao.filter(x => !x.presente && marcas.get(x.aluno.id));
-      const novosRosto = presencasDosRostos(escolhas || [], regra);
-      const res = escolhas?.length ? resumoDosRostos(escolhas, regra) : null;
-      // O botão conta todo mundo que a foto marca como presente, inclusive quem já estava na lista
-      // (esses só não são gravados de novo).
-      const total = novos.length + novosRosto.length + (res?.jaEstavam || 0);
-      const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-      const resumo = res ? [plural(res.novos + res.jaEstavam, "presente", "presentes") + (res.jaEstavam ? ` (${res.jaEstavam} já ${res.jaEstavam === 1 ? "estava" : "estavam"} na lista)` : ""),
-        res.professores && plural(res.professores, "professor sem presença", "professores sem presença"), res.semAluno && plural(res.semAluno, "rosto sem aluno escolhido", "rostos sem aluno escolhido"),
-        res.desmarcados && plural(res.desmarcados, "desmarcado", "desmarcados")].filter(Boolean) : [];
-      // Guardar a foto: só se todas as crianças marcadas como presentes tiverem autorização de imagem.
-      const naFoto = [...porRosto, ...novos.map(x => x.aluno.id)];
-      const bloqueio = guardar ? semAutorizacao(naFoto, alunosPorId) : [];
-      const vaiGuardar = !!guardar && guardarFoto && !bloqueio.length;
-      el.innerHTML = `<h3>Presença pela foto</h3>
-        <p class="muted" style="margin:0">${horaTexto(turma.horario)} · ${dataLonga(data)} · ${reconhecendo ? "os rostos cadastrados são reconhecidos" : "a foto mostra quantos; a lista sugere quem"}. Confira antes de confirmar.</p>
-        <div class="analise-foto"><span class="af-quadro${!rostos && !erro ? " lendo" : ""}"><img src="${esc(foto)}" alt="Foto da aula">
-          ${rostos ? `<svg class="af-marcas${marcasMostradas ? "" : " surgindo"}" viewBox="0 0 ${rostos.largura} ${rostos.altura}" preserveAspectRatio="none" aria-hidden="true">${rostos.rostos.map((r, i) =>
-            `<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" rx="${(r.w * 0.12).toFixed(1)}" style="animation-delay:${i * 90}ms"/>`).join("")}</svg>` : ""}
-          ${!rostos && !erro ? `<div class="analise-carregando">${reconhecendo ? "Reconhecendo os rostos…" : "Procurando rostos na foto…"}</div>` : ""}</span></div>
-        ${erro ? `<p class="aviso" style="margin:0">Não consegui analisar a foto (${esc(erro)}). Informe abaixo quantos alunos aparecem.</p>`
-          : rostos ? `<p style="margin:0"><b>Encontrei ${rostos.rostos.length} rosto${rostos.rostos.length === 1 ? "" : "s"}</b> na foto.</p>` : ""}
-        ${escolhas?.length ? `<div class="secao">Reconhecidos na foto</div>
-          <div class="lista rec-lista">${escolhas.map((e, i) => `<div class="rec-linha">
-            <canvas class="rec-rosto" width="72" height="72" data-i="${i}" aria-hidden="true"></canvas>
-            <div class="cresce"><select class="input" data-sel="${i}" aria-label="Quem é o rosto ${i + 1}">
-              <option value="">Ninguém / não é aluno</option>
-              ${d.professores.length ? `<optgroup label="Professores">${d.professores.map(p => `<option value="${esc(p.id)}"${p.id === e.alunoId ? " selected" : ""}>Prof. ${esc(p.nome)}</option>`).join("")}</optgroup>` : ""}
-              <optgroup label="Alunos">${reaisAtivos.map(a => `<option value="${esc(a.id)}"${a.id === e.alunoId ? " selected" : ""}>${esc(a.nome)}</option>`).join("")}</optgroup></select>
-              ${e.alunoId && !ehProf(e.alunoId) && jaPresente(e.alunoId) ? '<small class="muted">já estava na lista de presença</small>' : ""}</div>
-            <span class="pill ${ehProf(e.alunoId) ? "info" : e.estado === "reconhecido" ? "ok" : e.estado === "duvida" ? "alerta" : ""}">${ehProf(e.alunoId) ? "Professor" : e.estado === "reconhecido" ? "Reconhecido" : e.estado === "duvida" ? "Confira" : "Desconhecido"}</span>
-            ${ehProf(e.alunoId) ? (alunoDoProf(e.alunoId) ? `<label class="check"><input type="checkbox" data-mar="${i}"${e.marcado ? " checked" : ""}> Treinou</label>` : '<small class="check muted">só professor · não treina</small>') : `<label class="check"><input type="checkbox" data-mar="${i}"${e.marcado ? " checked" : ""}${e.alunoId ? "" : " disabled"}> Presente</label>`}</div>`).join("")}</div>
-          <div class="secao">Outros alunos (sugestão pela frequência)</div>` : ""}
-        <div class="campos">
-          <div class="field"><label for="af-n">Alunos na foto${escolhas?.length ? " (sem contar os reconhecidos)" : ""}</label><input class="input" type="number" min="0" max="80" id="af-n" value="${pessoas}"></div>
-          ${profReconhecido() ? '<p class="muted" style="align-self:end;margin:0">O professor foi reconhecido na foto e não conta como aluno.</p>'
-            : `<label class="check" style="align-self:end"><input type="checkbox" id="af-prof"${professorNaFoto ? " checked" : ""}${rostos ? "" : " disabled"}> O professor está na foto</label>`}
-        </div>
-        <div class="lista" style="max-height:34vh;overflow:auto">${sugestao.map(x => `<label class="sug${x.presente ? " ja" : ""}">
-          <input type="checkbox" data-a="${esc(x.aluno.id)}"${marcas.get(x.aluno.id) ? " checked" : ""}${x.presente ? " disabled" : ""}>
-          ${pessoa(x.aluno, x.presente ? "já estava na lista de presença" : x.vezes ? `veio ${x.vezes}× nesta turma nos últimos 3 meses` : x.mesmoDia ? `treina em outra turma deste dia (${x.mesmoDia}×)` : "não costuma vir neste horário")}
-          ${x.presente ? '<span class="pill ok">Presente</span>' : ""}</label>`).join("")}</div>
-        ${res ? `<p class="af-resumo"><b>${plural(res.rostos, "rosto", "rostos")}:</b> ${resumo.join(" · ")}${novos.length ? ` · mais ${plural(novos.length, "aluno", "alunos")} pela frequência` : ""}</p>` : ""}
-        ${guardar ? `<div class="af-guardar"><label class="check"><input type="checkbox" id="af-guardar"${vaiGuardar ? " checked" : ""}${bloqueio.length ? " disabled" : ""}> Guardar a foto desta aula</label>
-          ${bloqueio.length ? `<small class="aviso">Não dá para guardar: ${esc(bloqueio.join(", "))} ${bloqueio.length === 1 ? "não tem" : "não têm"} autorização de uso de imagem.</small>` : '<small class="muted">Fica no registro da aula (e depois no portal do aluno).</small>'}</div>` : ""}
-        <div class="acoes"><button class="btn ghost" id="af-x">Cancelar</button><button class="btn" id="af-ok"${total || vaiGuardar ? "" : " disabled"}>${total ? `Registrar ${total} presença${total === 1 ? "" : "s"}` : vaiGuardar ? "Guardar só a foto" : "Nada novo para marcar"}</button></div>`;
-      // Recortes dos rostos, desenhados da própria foto (só na tela, nada é guardado).
-      if (escolhas?.length) {
-        const img = el.querySelector(".af-quadro img");
-        const pintar = () => el.querySelectorAll(".rec-rosto").forEach(c => {
-          const r = rostos.rostos[Number(c.dataset.i)], q = recorte(r, rostos.largura, rostos.altura), lado = Math.max(q.w, q.h);
-          c.getContext("2d").drawImage(img, q.x + (q.w - lado) / 2, q.y + (q.h - lado) / 2, lado, lado, 0, 0, 72, 72);
-        });
-        if (img.complete) pintar(); else img.addEventListener("load", pintar, { once: true });
-      }
-      if (rostos) marcasMostradas = true;
-      const recalcular = () => {
-        pessoas = escolhas ? alunosSemRosto(escolhas, idsProf, professorNaFoto) : Math.max(0, (rostos?.rostos.length || 0) - (professorNaFoto ? 1 : 0));
-        marcas = null;
-      };
-      el.querySelectorAll("[data-sel]").forEach(sel => sel.onchange = () => {
-        const i = Number(sel.dataset.sel), id = sel.value;
-        // Um aluno só pode estar em um rosto: escolher aqui tira dos outros.
-        escolhas.forEach((e, j) => { if (j !== i && id && e.alunoId === id) { e.alunoId = ""; e.marcado = false; } });
-        Object.assign(escolhas[i], { alunoId: id, marcado: !!id && !ehProf(id) });
-        recalcular(); desenhar();
-      });
-      el.querySelectorAll("[data-mar]").forEach(c => c.onchange = () => { escolhas[Number(c.dataset.mar)].marcado = c.checked; recalcular(); desenhar(); });
-      const n = el.querySelector("#af-n");
-      n.onchange = () => { pessoas = Math.max(0, Math.min(80, Math.floor(Number(n.value) || 0))); marcas = null; desenhar(); };
-      const prof = el.querySelector("#af-prof");
-      if (prof) prof.onchange = e => { professorNaFoto = e.target.checked; recalcular(); desenhar(); };
-      el.querySelectorAll("[data-a]").forEach(c => c.onchange = () => { marcas.set(c.dataset.a, c.checked); desenhar(); });
-      const cxGuardar = el.querySelector("#af-guardar");
-      if (cxGuardar) cxGuardar.onchange = () => { guardarFoto = cxGuardar.checked; desenhar(); };
-      el.querySelector("#af-x").onclick = () => { fechar(); pronto(); };
-      el.querySelector("#af-ok").onclick = async () => {
-        if (vaiGuardar) {
-          const registro = { turmaId: turma.id, data, foto: guardar, legenda: "", professorId: turma.professorId || "" };
-          nuvemDados().then(m => m.salvarFotoAula(registro))
-            .then(() => { toast("Foto da aula guardada"); aoGuardar?.({ id: idFotoAula(turma.id, data), ...registro }); })
-            .catch(e => { console.error(e); toast("Não consegui guardar a foto da aula. As presenças foram registradas."); });
-        }
-        el.querySelector("#af-ok").disabled = true;
-        const lancar = [...novosRosto.map(alunoId => ({ alunoId, origem: "rosto" })), ...novos.map(x => ({ alunoId: x.aluno.id, origem: "foto" }))];
-        for (const l of lancar) if (!jaPresente(l.alunoId)) d.checkins.push({ id: store.novoId("c"), alunoId: l.alunoId, turmaId: turma.id, data, hora: turma.horario, origem: l.origem });
-        const ok = store.salvar() !== false;
-        fechar();
-        if (ok && total) toast(`${total} presença${total === 1 ? "" : "s"} registrada${total === 1 ? "" : "s"} pela foto`);
-        if (ok) aprenderDaFoto(store, escolhas, rostos);
-        pronto();
-      };
-    };
-    desenhar();
-    (reconhecendo ? descreverRostos(foto) : detectarRostos(foto)).then(r => {
-      rostos = r;
-      if (reconhecendo && r.rostos.length) {
-        escolhas = reconhecer(r.rostos.map(x => x.descritor), cadastrados).map(x => ({ ...escolhaInicial(x), estado: x.estado, sugerido: x.alunoId || "" }));
-        pessoas = alunosSemRosto(escolhas, idsProf, professorNaFoto);
-      } else pessoas = Math.max(0, r.rostos.length - 1);
-      marcas = null;
-      if (el.isConnected) desenhar();
-    }).catch(e => {
-      console.error(e);
-      erro = /fetch|network|Failed/i.test(String(e?.message)) ? "sem internet para baixar o detector" : "detector indisponível";
-      if (el.isConnected) desenhar();
-    });
-  }, pronto);
 }
 
 export default {
@@ -237,7 +84,7 @@ export default {
         <button class="btn sec peq" id="dia-prox" aria-label="Próximo dia"${data >= hoje ? " disabled" : ""}>›</button>
         ${data !== hoje ? '<button class="link" id="dia-hoje">Hoje</button>' : ""}</div></div>`) +
       abasCategoria(d) +
-      `<div class="card">${turmas.length || orfaos.length ? `<div class="k" style="margin-bottom:8px">Escolha a aula</div><div class="aulas-dia" id="turmas">${turmas.map(t => `<button class="aula-opcao${t.id === estado.turmaId ? " on" : ""}" data-id="${esc(t.id)}" aria-pressed="${t.id === estado.turmaId}"><b>${horaTexto(t.horario)}</b>${etiquetaPrograma(t.programa)}<small>Prof. ${esc(nomeProfessor(d, t.professorId))}${t.publico ? ` · ${esc(t.publico)}` : ""}</small><small>${doDia.filter(c => c.turmaId === t.id).length} presentes${fotosDia.some(f => f.turmaId === t.id && f.data === data) ? " · 📸" : ""}</small></button>`).join("")}${orfaos.length ? `<button class="aula-opcao${estado.turmaId === "outras" ? " on" : ""}" data-id="outras"><b>Turmas antigas</b><small>${orfaos.length} presenças</small></button>` : ""}</div>`
+      `<div class="card">${turmas.length || orfaos.length ? `<div class="k" style="margin-bottom:8px">Escolha a aula</div><div class="aulas-dia" id="turmas">${turmas.map(t => `<button class="aula-opcao${t.id === estado.turmaId ? " on" : ""}" data-id="${esc(t.id)}" aria-pressed="${t.id === estado.turmaId}"><span class="ao-topo"><b>${horaTexto(t.horario)}</b><span class="ao-prog">${esc(t.programa === "GB1+GB2" ? "GB1 + GB2" : t.programa || "")}</span></span><small>${esc(nomeProfessor(d, t.professorId))}${t.publico ? ` · ${esc(t.publico)}` : ""}</small><small class="ao-pres">${(n => `${n} ${n === 1 ? "presente" : "presentes"}`)(doDia.filter(c => c.turmaId === t.id).length)}${fotosDia.some(f => f.turmaId === t.id && f.data === data) ? " · foto" : ""}</small></button>`).join("")}${orfaos.length ? `<button class="aula-opcao${estado.turmaId === "outras" ? " on" : ""}" data-id="outras"><span class="ao-topo"><b>Turmas antigas</b></span><small>${orfaos.length} presenças</small></button>` : ""}</div>`
         : `<div class="vazio">Sem aulas em ${DIAS_LONGOS[diaSemana(data)].toLowerCase()}.</div>`}</div>
       ${estado.turmaId === "outras" ? `<div class="card"><div class="card-cab"><div><h3>Turmas antigas</h3><small>presenças de turmas que mudaram de dia ou foram excluídas</small></div></div>${presentes.map(c => { const a = alunos[c.alunoId]; return `<div class="lista"><div>${a ? pessoa(a) : "Aluno removido"}<span class="hora" style="margin-left:auto">${horaTexto(c.hora)}</span></div></div>`; }).join("")}</div>` : ""}
       ${turma ? (() => { const vis = d.prospects.filter(p => p.etapa === "experimental" && p.experimental?.turmaId === turma.id && p.experimental?.data === data);
@@ -256,7 +103,9 @@ export default {
       ${turma ? (() => { const temas = temaDaAula(d, turma, data), modelo = (d.modelosAula || []).find(m => m.id === turma.modeloAulaId);
         return temas.length || modelo ? `<div class="card plano-aula">
           ${temas.map(x => `<div class="pa-tema"><div class="pa-etiquetas">${etiquetaPrograma(x.programa)}<span class="pa-meta">Semana ${esc(x.semana)} · Aula ${esc(x.aula)}</span></div><b class="pa-titulo">${esc(x.tema)}</b>
-            ${x.tecnicas.length ? `<span class="k">Técnicas</span><ol class="pa-tecnicas">${x.tecnicas.map((t, i) => `<li><span class="pa-n">${i + 1}</span><span>${esc(t.nome)}${t.categoria ? `<small class="pa-cat">${esc(t.categoria)}</small>` : ""}</span></li>`).join("")}</ol>` : ""}</div>`).join("")}
+            ${(() => { const { secoes, extras } = secoesDaAula(x);
+              return secoes.map(s => `<span class="k">${esc(s.titulo)}${s.sub ? ` · ${esc(s.sub)}` : ""}</span>${s.tecnicas.length ? `<ol class="pa-tecnicas">${s.tecnicas.map((t, i) => `<li><span class="pa-n">${t.numero ? String(t.numero).padStart(2, "0") : i + 1}</span><span>${esc(t.nome)}${t.categoria ? `<small class="pa-cat">${esc(t.categoria)}</small>` : ""}</span></li>`).join("")}</ol>` : ""}`).join("")
+                + (extras.length ? `<dl class="pa-extras">${extras.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""); })()}</div>`).join("")}
           ${modelo ? (() => {
             // Roteiro como linha do tempo: cada bloco com a hora em que começa e o tamanho dele na aula.
             const totalMin = modelo.blocos.reduce((s, b) => s + (Number(b.min) || 0), 0) || 1;
@@ -302,8 +151,8 @@ export default {
         analise = (await comprimirImagem(arq, 2560, 3_000_000)).dados;
         foto = guardaFoto ? (await comprimirImagem(arq, 1280, 220 * 1024)).dados : null;
       } catch { toast("Não deu para ler essa imagem"); return; }
-      if (naNuvem) { abrirAnalise(store, turma, data, analise, ctx.redesenhar, { guardar: foto, aoGuardar: aoGuardarNuvem }); return; }
-      if (!foto) { abrirAnalise(store, turma, data, analise, ctx.redesenhar); return; }
+      if (naNuvem) { abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar, { guardar: foto, aoGuardar: aoGuardarNuvem }); return; }
+      if (!foto) { abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar); return; }
       const antiga = d.fotosAula.find(x => x.turmaId === turma.id && x.data === data);
       const nova = { id: store.novoId("fa"), turmaId: turma.id, data, foto, legenda: antiga?.legenda || "", professorId: turma.professorId };
       d.fotosAula = d.fotosAula.filter(x => x !== antiga).concat(nova);
@@ -311,11 +160,11 @@ export default {
         d.fotosAula = d.fotosAula.filter(x => x !== nova).concat(antiga ? [antiga] : []);
         toast("Sem espaço no navegador para mais fotos. Remova fotos antigas.");
         ctx.redesenhar();
-      } else { ctx.redesenhar(); abrirAnalise(store, turma, data, analise, ctx.redesenhar); }
+      } else { ctx.redesenhar(); abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar); }
     });
     el.querySelector("#foto-analisar")?.addEventListener("click", () => {
       const f = fotoAtual();
-      if (f) abrirAnalise(store, turma, data, f.foto, ctx.redesenhar);
+      if (f) abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, f.foto, ctx.redesenhar);
     });
     el.querySelector("#foto-leg")?.addEventListener("change", e => {
       const f = fotoAtual();

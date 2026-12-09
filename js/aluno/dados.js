@@ -52,5 +52,6 @@ export const chaveCurriculo = (programa, semana) => `${programa}-${semana}`;
 export const salvarTurma = daAcademia, excluirTurma = daAcademia, salvarCurriculo = daAcademia, importarCurriculo = daAcademia, adicionarAncora = daAcademia;
 
 /* ---------- Eventos: o aluno pede para entrar ou sair; a academia (painel) confirma ---------- */
+export const avisarPagamento = mensalidadeId => n.avisarPagamento({ alunoId: aluno.alunoId, mensalidadeId: String(mensalidadeId) });
 export const pedirInscricao = (eventoId, quer, acompanhantes = 0) =>
   n.pedirInscricao({ alunoId: aluno.alunoId, eventoId, quer: !!quer, acompanhantes: Math.max(0, Math.min(10, Math.floor(Number(acompanhantes) || 0))) });

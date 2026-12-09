@@ -1,6 +1,7 @@
 // Tela de login do GB Admin: mesmo bloqueio do Diário (5 erros em 10 minutos = espera de 1 minuto).
-import { entrar, redefinirSenha } from "../nuvem/firebase.js";
-import { toast, esc } from "../ui/util.js";
+import { entrar, redefinirSenha, criarConta } from "../nuvem/firebase.js";
+import { mensagemDeErroLogin } from "../logica/portal-aluno.js";
+import { toast, esc, abrirFolha } from "../ui/util.js";
 import { icone } from "../menu.js";
 import { academiaLembrada } from "../ui/logo.js";
 import { vigiarInatividade } from "../logica/inatividade.js";
@@ -63,6 +64,7 @@ export function montarLogin(el, { aviso = "" } = {}) {
           <div class="lp-esqueci"><button type="button" id="lg-esqueci">Esqueci minha senha</button></div>
           <button class="lp-entrar" type="submit" id="lg-entrar">${ic.entrar}<span>ENTRAR</span></button>
         </form>
+        <button type="button" class="lp-primeiro" id="lg-primeiro">Recebeu um convite? <b>Primeiro acesso</b></button>
         <p class="lp-aviso" id="lg-erro" role="status" aria-live="polite">${esc(aviso)}</p>
       </div>
       </div>
@@ -133,4 +135,30 @@ export function montarLogin(el, { aviso = "" } = {}) {
     try { await redefinirSenha(email); } catch { /* mesma mensagem */ }
     toast("Se este e-mail tiver conta, enviamos um link para redefinir a senha.");
   };
+
+  // Primeiro acesso (BJJ Core): quem recebeu um convite cria a senha com o e-mail convidado.
+  // Depois de criar, a conta entra sozinha e a tela pede para confirmar o e-mail (telas/index.js).
+  $("primeiro").onclick = () => abrirFolha((f, fechar) => {
+    f.innerHTML = `<h3>Primeiro acesso</h3>
+      <p class="muted" style="margin:0">Use o mesmo e-mail do convite que você recebeu da academia.</p>
+      <form class="campos" novalidate>
+        <div class="field cheio"><label for="pa-email">E-mail</label><input class="input" id="pa-email" type="email" autocomplete="username" value="${esc($("email").value.trim())}"></div>
+        <div class="field cheio"><label for="pa-senha">Crie uma senha</label><input class="input" id="pa-senha" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="128"></div>
+        <div class="field cheio"><label for="pa-senha2">Repita a senha</label><input class="input" id="pa-senha2" type="password" autocomplete="new-password" maxlength="128"></div>
+        <p class="aviso cheio" id="pa-erro" hidden></p>
+        <div class="acoes cheio"><button type="button" class="btn ghost" id="pa-x">Cancelar</button><button class="btn" id="pa-ok">Criar acesso</button></div>
+      </form>`;
+    const q = s => f.querySelector(s), falha = t => { q("#pa-erro").textContent = t; q("#pa-erro").hidden = false; };
+    q("#pa-x").onclick = fechar;
+    q("form").onsubmit = async e => {
+      e.preventDefault();
+      const email = q("#pa-email").value.trim(), senha = q("#pa-senha").value;
+      if (email.length > 254 || !EMAIL_OK.test(email)) return falha("Confira o e-mail.");
+      if (senha.length < 8) return falha("A senha precisa ter pelo menos 8 caracteres.");
+      if (senha !== q("#pa-senha2").value) return falha("As duas senhas não são iguais.");
+      q("#pa-ok").disabled = true;
+      try { await criarConta(email, senha); fechar(); toast("Acesso criado. Confira seu e-mail para confirmar."); }
+      catch (err) { q("#pa-ok").disabled = false; falha(mensagemDeErroLogin(err?.code)); }
+    };
+  });
 }

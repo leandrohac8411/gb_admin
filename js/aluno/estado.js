@@ -7,13 +7,15 @@ import { eventosDoPortal } from "../logica/portal-eventos.js";
 import { hojeISO } from "./logica/datas.js";
 
 export function iniciarEstado(usuario, acesso, onMudar) {
-  const fontes = { portal: undefined, grade: undefined, diario: [], pendentes: [], prefs: {}, inscricoes: [] };
+  const fontes = { portal: undefined, grade: undefined, diario: [], pendentes: [], prefs: {}, inscricoes: [], avisos: [] };
   const e = { uid: usuario.uid, email: usuario.email, nome: acesso.nome, alunoId: acesso.alunoId, perfil: null, aulas: null, grade: null, curriculo: null, ancoras: null, pronto: false, erro: null };
   definirAluno({ alunoId: acesso.alunoId, presente: (turmaId, data) => (e.aulas || []).some(a => a.turmaId === turmaId && a.data === data) });
   const montar = () => {
     if (fontes.portal === undefined || fontes.grade === undefined) return;
     Object.assign(e, montarEstadoDiario(fontes), { pronto: true, academia: fontes.grade?.academia || null,
-      eventos: eventosDoPortal(fontes.grade, fontes.portal?.eventos, fontes.inscricoes, hojeISO()) });
+      eventos: eventosDoPortal(fontes.grade, fontes.portal?.eventos, fontes.inscricoes, hojeISO()),
+      // Pagamentos: as mensalidades do aluno (espelho) + os "já paguei" que o painel ainda não juntou.
+      financeiro: fontes.portal?.financeiro || null, avisosPagamento: fontes.avisos.map(x => x.mensalidadeId) });
     onMudar();
   };
   const falhou = err => {
@@ -28,7 +30,8 @@ export function iniciarEstado(usuario, acesso, onMudar) {
     n.ouvirDiario(acesso.alunoId, l => { fontes.diario = l; montar(); }, err => console.error(err)),
     n.meusCheckins(acesso.alunoId, l => { fontes.pendentes = l; montar(); }, err => console.error(err)),
     n.ouvirPreferencias(acesso.alunoId, p => { fontes.prefs = p; montar(); }, err => console.error(err)),
-    n.ouvirInscricoes(acesso.alunoId, l => { fontes.inscricoes = l; montar(); }, err => console.error(err))
+    n.ouvirInscricoes(acesso.alunoId, l => { fontes.inscricoes = l; montar(); }, err => console.error(err)),
+    n.ouvirAvisosPagamento(acesso.alunoId, l => { fontes.avisos = l; montar(); }, err => console.error(err))
   ];
   e.parar = () => paradas.forEach(f => f());
   return e;

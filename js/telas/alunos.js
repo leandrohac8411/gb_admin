@@ -9,8 +9,9 @@ import { idadeEm } from "../logica/graduacao.js";
 import { irmaos, valorComDesconto } from "../logica/familia.js";
 import { telefoneValido, valorDoAluno } from "../logica/regras-cadastro.js";
 import { problemaNoEmail, emailValido } from "../logica/portal.js";
+import { limiteDoStore } from "../logica/academia.js";
 import { icone } from "../menu.js";
-import { cabecalho, pessoa, faixaCelula, PILL_STATUS, aba, definirAba, daAba, abasCategoria, ligarAbas, anosTexto } from "./comum.js";
+import { cabecalho, pessoa, faixaCelula, PILL_STATUS, aba, definirAba, daAba, abasCategoria, ligarAbas, anosTexto, chipsVencimento, ligarChipsVencimento } from "./comum.js";
 
 const estado = { busca: "", status: "Todos", faixa: null };
 
@@ -22,6 +23,9 @@ export function aulas30(alunoId, checkins, hoje) {
 // Folha de cadastro/edição. aluno = null cria um novo (na categoria da aba aberta, ou inicial.categoria).
 export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
   const hoje = hojeISO(), novo = !aluno;
+  // Plano da academia (BJJ Core): no limite de alunos ativos, não cadastra aluno novo.
+  const lim = novo ? limiteDoStore(store) : null;
+  if (lim?.nivel === "cheio") { toast(lim.texto); return; }
   const categoria = aluno?.categoria || inicial.categoria || aba(), kids = categoria === "kids";
   const planos = store.dados.planos.filter(p => (p.ativo || p.id === aluno?.plano) && (p.id === "Kids") === kids);
   const a = aluno || { sexo: "M", faixa: "branca", graus: 0, plano: planos[0]?.id, autorizaImagem: true, ...inicial };
@@ -41,6 +45,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         <div class="field"><label for="f-plano">Plano</label>${sel("f-plano", "plano", planos.map(p => [p.id, `${p.nome} · R$ ${p.valor}`]), a.plano)}</div>
         <div class="field"><label for="f-valor">Valor combinado (R$) <small class="muted">opcional</small></label><input class="input" type="text" inputmode="decimal" id="f-valor" name="valorAluno" value="${a.valorCombinado ? esc(String(a.valor).replace(".", ",")) : ""}" placeholder="Vazio = valor do plano"></div>
         <small class="muted cheio" style="margin-top:-6px">Para um valor diferente só deste aluno (ex.: família toda com desconto, de R$ 220 por R$ 170 cada). Reajuste do plano não muda esse valor.</small>
+        <div class="field cheio"><label>Vencimento</label>${chipsVencimento("f-venc", "vencimentoDia", a.vencimentoDia || store.dados.config.vencimentoPadrao || 10)}</div>
         ${kids ? `<div class="secao">Responsável</div>
         <div class="field"><label for="f-rnome">Nome do responsável</label><input class="input" id="f-rnome" name="rnome" value="${esc(r.nome || "")}" autocomplete="off"></div>
         <div class="field"><label for="f-rpar">Parentesco</label>${sel("f-rpar", "rparentesco", ["mãe", "pai", "avó", "avô", "tia", "tio", "outro"].map(x => [x, x[0].toUpperCase() + x.slice(1)]), r.parentesco || "mãe")}</div>
@@ -61,6 +66,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
       </form>`;
     const form = el.querySelector("form"), erro = el.querySelector("#f-erro");
     el.querySelector("#f-cancelar").onclick = fechar;
+    ligarChipsVencimento(el, "f-venc");
     el.querySelector("#f-nome").focus();
     const foto = el.querySelector("#f-foto");
     // Mostra a foto escolhida em miniatura (só na tela; quem grava é o cadastro do rosto).
@@ -94,7 +100,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
       const vAluno = valorDoAluno(f.valorAluno, valorPlano);
       if (!vAluno) { erro.textContent = "Confira o valor combinado: entre R$ 0,01 e R$ 100.000, com até 2 casas para os centavos."; erro.hidden = false; return; }
       const campos = { nome, sexo: f.sexo, nascimento: f.nascimento || "", peso: f.peso ? Number(f.peso) : null, plano: f.plano,
-        valor: vAluno.valor, valorCombinado: vAluno.combinado };
+        valor: vAluno.valor, valorCombinado: vAluno.combinado, vencimentoDia: Number(f.vencimentoDia) || store.dados.config.vencimentoPadrao || 10 };
       if (kids) Object.assign(campos, {
         telefone: f.rtelefone.trim(), saude: f.saude.trim(), autorizaImagem: !!f.autorizaImagem,
         responsavel: { nome: f.rnome.trim(), parentesco: f.rparentesco, telefone: f.rtelefone.trim(), buscam: f.rbuscam.trim() }
@@ -109,7 +115,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
       let alvo = aluno;
       if (novo) {
         const graus = Number(f.graus) || 0;
-        alvo = { id: store.novoId(kids ? "k" : "a"), categoria, ...campos, faixa: f.faixa, graus, desde: hoje, desdeFaixa: hoje, ultimaGraduacao: hoje, status: "ativo", vencimentoDia: d.config.vencimentoPadrao || 10 };
+        alvo = { id: store.novoId(kids ? "k" : "a"), categoria, ...campos, faixa: f.faixa, graus, desde: hoje, desdeFaixa: hoje, ultimaGraduacao: hoje, status: "ativo" };
         // No painel logado todo aluno novo é real (vai para o banco); a etiqueta "Real" o separa dos de exemplo.
         if (store.modo === "painel") alvo.real = true;
         const manos = irmaos(alvo, d.alunos);
@@ -147,8 +153,10 @@ export default {
     const { store } = ctx, hoje = hojeISO(), kids = aba() === "kids";
     const faixas = faixasDe(aba());
     if (estado.faixa && !faixas.includes(estado.faixa)) estado.faixa = null;
+    const lim = limiteDoStore(store);
     el.innerHTML = cabecalho("Alunos", "Matrículas, faixas e frequência.",
-      `<button class="btn sec" id="exportar">${icone("documentos")}Exportar CSV</button><button class="btn" id="novo">${icone("prospects")}${kids ? "Nova criança" : "Novo aluno"}</button>`) +
+      `<button class="btn sec" id="exportar">${icone("documentos")}Exportar CSV</button><button class="btn" id="novo"${lim?.nivel === "cheio" ? ` disabled title="${esc(lim.texto)}"` : ""}>${icone("prospects")}${kids ? "Nova criança" : "Novo aluno"}</button>`) +
+      (lim && lim.nivel !== "ok" ? `<div class="aviso-plano ${lim.nivel}">${esc(lim.texto)}</div>` : "") +
       abasCategoria(store.dados) +
       `<div class="card"><div class="filtros" style="margin-bottom:12px">
         <label class="busca">${icone("alunos")}<input id="busca" type="search" placeholder="${kids ? "Buscar pela criança ou responsável" : "Buscar aluno pelo nome"}" value="${esc(estado.busca)}" aria-label="Buscar aluno"></label>

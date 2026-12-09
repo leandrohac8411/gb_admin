@@ -1,6 +1,7 @@
 // Pedaços de tela usados em várias páginas.
 import { esc, iniciais } from "../ui/util.js";
 import { faixaSVG, nomeFaixa } from "../ui/faixa.js";
+import { opcoesDeVencimento } from "../logica/lancamento.js";
 
 export const DIAS_LONGOS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 export const anosTexto = n => (n == null ? "idade não informada" : `${n} anos`);
@@ -71,4 +72,15 @@ export function ligarAbas(el, ctx, antes) {
 export function estrelas(n) {
   const v = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
   return `<span class="estrelas" role="img" aria-label="${String(Number(n) || 0).replace(".", ",")} de 5">${"★".repeat(v)}<i>${"★".repeat(5 - v)}</i></span>`;
+}
+
+// Dia de vencimento em botões (5, 10, 25 e o dia antigo do aluno, se for outro). O valor vai num campo escondido.
+export const chipsVencimento = (id, nome, atual) => `<div class="chips" data-venc="${id}">${opcoesDeVencimento(atual).map(n => `<button type="button" class="chip${n === Number(atual) ? " on" : ""}" data-dia="${n}">Dia ${n}</button>`).join("")}</div>`
+  + `<input type="hidden" id="${id}"${nome ? ` name="${nome}"` : ""} min="1" max="28" value="${Number(atual) || ""}">`;
+export function ligarChipsVencimento(el, id) {
+  const caixa = el.querySelector(`[data-venc="${id}"]`), campo = el.querySelector(`#${id}`);
+  caixa?.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => {
+    campo.value = b.dataset.dia;
+    caixa.querySelectorAll("[data-dia]").forEach(x => x.classList.toggle("on", x === b));
+  });
 }

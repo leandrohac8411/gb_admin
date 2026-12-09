@@ -8,7 +8,7 @@ RewriteEngine On
 
 # Arquivos internos do projeto: só para quem desenvolve, nunca públicos.
 RewriteRule ^(docs|tests|ferramentas|node_modules)(/|$) - [F,L]
-RewriteRule ^(servidor\.py|firestore\.rules|firebase\.json|package\.json|package-lock\.json|vercel\.json|grade-diario\.json|README\.md)$ - [F,L]
+RewriteRule ^(servidor\.py|firestore\.rules(\.fase2)?|firebase\.json|package\.json|package-lock\.json|vercel\.json|grade-diario\.json|README\.md)$ - [F,L]
 # Arquivos ocultos (.git, .env, .htaccess...), menos o .well-known (certificado HTTPS).
 RewriteRule (^|/)\.(?!well-known) - [F,L]
 
@@ -16,6 +16,11 @@ RewriteRule (^|/)\.(?!well-known) - [F,L]
 RewriteCond %{HTTP_HOST} ^aluno\. [NC]
 RewriteRule ^$ aluno/index.html [L]
 RewriteRule ^aluno$ aluno/index.html [L]
+# Landing do BJJ Core: bjjcore.com.br (e www) abre o site de apresentação; o painel fica em admin.<domínio>.
+RewriteCond %{HTTP_HOST} ^(www\.)?bjjcore\.com\.br$ [NC]
+RewriteRule ^$ site/index.html [L]
+# Portal do professor: /professor (no site e em admin.<domínio>, pelo atalho admin/professor).
+RewriteRule ^professor$ professor/index.html [L]
 
 <IfModule mod_headers.c>
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; frame-src https://gbadmin-48ff9.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"

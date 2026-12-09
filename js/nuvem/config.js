@@ -9,7 +9,5 @@ export const firebaseConfig = {
   appId: "1:961926716415:web:4eb3a61a35051fd4e5e5ca"
 };
 
-// Só estes e-mails entram (em minúsculas). Use os MESMOS em firestore.rules.
-export const USERS = {
-  "leandrohenriqueac@gmail.com": { nome: "Leandro", sexo: "M", uid: "Uhr6XYnS5jcaLEB05MaJFW11Msu1" }
-};
+// Quem entra no painel e em qual academia: membros/{uid} no banco (BJJ Core multiacademia).
+// O dono do BJJ Core é o SUPERADMIN_UID de js/logica/academia.js (o mesmo das regras).

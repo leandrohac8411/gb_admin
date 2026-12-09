@@ -5,9 +5,11 @@ import { pintarFoto } from "./comum.js";
 import { tituloAula } from "./diario.js";
 import { irPara } from "../app.js";
 import { distanciaTexto } from "../logica/local.js";
+import { resumoDaAula, DIFICULDADES, nivelDificuldade } from "../logica/tecnicas.js";
 
 const COR = { nao: "#c8201b", asvezes: "#d98a16", bem: "#1f8a5b" };
 const TXT = { nao: "não saiu", asvezes: "às vezes", bem: "saiu bem" };
+const ICONE = { nao: "✕", asvezes: "~", bem: "✓" };
 
 export default {
   menu: null,
@@ -17,21 +19,23 @@ export default {
     const a = e.aulas.find(x => x.id === id);
     if (!a) { el.innerHTML = '<p class="vazio">Aula não encontrada. <a class="link" href="#diario">Voltar ao diário</a></p>'; return; }
     const r = a.realizada || {};
+    const { treinei, revisar } = resumoDaAula(a);
+    const dif = DIFICULDADES.find(d => d.valor === nivelDificuldade(a.dificuldade));
     el.innerHTML = `
       <div class="hero-ph" id="hero">
         <div class="ph-top"><a class="back" href="#diario" aria-label="Voltar">←</a></div>
         <div class="ph-cap"><small>${dataLonga(a.data)} · ${horaTexto(a.horario)} · ${esc(r.programa || "")}</small>
-          <b>${r.semana ? `Semana ${r.semana} · ` : ""}${esc(tituloAula(a))}</b></div>
+          <b>${r.semana ? `Semana ${r.semana} · ` : ""}${esc(tituloAula(a, e))}</b></div>
       </div>
       <div class="aula-corpo">
         ${a.local ? `<div class="local ${a.local.verificado ? "ok" : "neutro"}"><span>📍 ${a.local.distancia != null ? `Check-in feito na academia <small>(${distanciaTexto(a.local.distancia)})</small>` : "Presença registrada pela academia"}</span></div>` : ""}
-        ${a.tecnicas?.length ? `<div class="chips">${a.tecnicas.map(t => `<span class="chip" style="background:${COR[t.resultado]};color:#fff" title="${TXT[t.resultado]}">${esc(t.nome)}</span>`).join("")}</div>` : ""}
+        ${treinei.length ? `<div class="card"><div class="k">O que treinei</div><ul class="itens">${treinei.map(t => `<li><i style="background:${COR[t.resultado]}" aria-label="${TXT[t.resultado]}">${ICONE[t.resultado]}</i><span>${esc(t.nome)}<small>${TXT[t.resultado]}${t.categoria ? " · " + esc(t.categoria) : ""}</small></span></li>`).join("")}</ul></div>` : ""}
+        ${revisar.length || a.revisar ? `<div class="card"><div class="k" style="color:var(--red)">Para revisar</div>${revisar.length ? `<ul class="itens">${revisar.map(n => `<li><i style="background:var(--red)">↻</i><span>${esc(n)}</span></li>`).join("")}</ul>` : ""}${a.revisar ? `<div class="txt">${esc(a.revisar)}</div>` : ""}</div>` : ""}
         <div class="card" style="display:flex;justify-content:space-between;align-items:center">
-          <div><div class="k">Dificuldade</div><div class="dots" style="margin-top:6px">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= a.dificuldade ? "f" : ""}"></i>`).join("")}</div></div>
+          <div><div class="k">A aula foi</div><b style="font-size:15px;display:block;margin-top:4px">${dif ? `${dif.rosto} ${dif.nome}` : '<span class="muted" style="font-weight:600">—</span>'}</b></div>
           <div style="text-align:right"><div class="k">Aula nº</div><b style="font-size:18px">${numeroDaAula(e.aulas, a.id)}</b></div>
         </div>
-        ${a.aprendi ? `<div class="card"><div class="k">O que aprendi</div><div class="txt">${esc(a.aprendi)}</div></div>` : ""}
-        ${a.revisar ? `<div class="card"><div class="k" style="color:var(--red)">Revisar</div><div class="txt">${esc(a.revisar)}</div></div>` : ""}
+        ${a.aprendi ? `<div class="card"><div class="k">Anotação</div><div class="txt">${esc(a.aprendi)}</div></div>` : ""}
         ${a.rolaSofri?.length ? `<div class="card"><div class="k">No rola, sofri em</div><div class="txt">${a.rolaSofri.map(esc).join(", ")}</div></div>` : ""}
         ${a.local?.verificado === false ? "" : `<a class="btn ghost" href="#checkin/editar/${a.id}" style="text-decoration:none">Editar aula</a>`}
         ${a.aprendi || a.revisar || a.dificuldade || a.tecnicas?.length ? '<button class="out" id="del">Apagar anotações</button>' : ""}

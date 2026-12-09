@@ -23,8 +23,8 @@ function cenario({ acessosNoBanco = [], aulasNoBanco = [], pendentes = [], salva
     checkinsPendentes: async () => pendentes,
     apagarCheckinsAluno: async ids => { apagadosCk.push(...ids); }
   };
-  const s = criarSincroniaPortal({ store, nuvem, hoje: "2026-11-25" });
-  return { s, store, gravados, apagadosCk, salvou: () => salvou };
+  const s = criarSincroniaPortal({ store, nuvem, hoje: "2026-11-25", academiaId: "gb" });
+  return { s, store, nuvem, gravados, apagadosCk, salvou: () => salvou };
 }
 const da = (gravados, colecao) => gravados.filter(g => g.colecao === colecao);
 
@@ -33,7 +33,7 @@ test("aoAbrir grava a grade e o espelho só de quem tem e-mail (e é adulto)", a
   await c.s.aoAbrir();
   assert.deepEqual(da(c.gravados, "portalGrade")[0].gravar.map(([id]) => id), ["atual"]);
   assert.deepEqual(da(c.gravados, "portal")[0].gravar.map(([id]) => id), ["a1"]);
-  assert.deepEqual(da(c.gravados, "acessos")[0].gravar, [["ana@x.com", { alunoId: "a1", nome: "Ana", ativo: true }]]);
+  assert.deepEqual(da(c.gravados, "acessos")[0].gravar, [["ana@x.com", { alunoId: "a1", nome: "Ana", ativo: true, academiaId: "gb" }]]);
 });
 
 test("salvar de novo sem mudança não grava nada", async () => {
@@ -49,7 +49,7 @@ test("trancar regrava o acesso com ativo false", async () => {
   await c.s.aoAbrir();
   c.store.dados.alunos[0].status = "trancado";
   await c.s.aposSalvar();
-  assert.deepEqual(da(c.gravados, "acessos").at(-1).gravar, [["ana@x.com", { alunoId: "a1", nome: "Ana", ativo: false }]]);
+  assert.deepEqual(da(c.gravados, "acessos").at(-1).gravar, [["ana@x.com", { alunoId: "a1", nome: "Ana", ativo: false, academiaId: "gb" }]]);
 });
 
 test("acesso que está no banco mas ninguém mais tem é apagado", async () => {
@@ -95,7 +95,7 @@ test("aoAbrir junta as inscrições em eventos pedidas pelo portal e só apaga d
       gravarEspelho: async () => {}, lerAcessos: async () => [], lerAulas: async () => [], checkinsPendentes: async () => [], apagarCheckinsAluno: async () => {},
       inscricoesPendentes: async () => [{ id: "a1_e1", alunoId: "a1", eventoId: "e1", quer: true, acompanhantes: 0, criadoEm: 1 }],
       apagarInscricoesAluno: async ids => { apagadas.push(...ids); }
-    }, hoje: "2026-11-25" });
+    }, hoje: "2026-11-25", academiaId: "gb" });
     await s.aoAbrir();
     assert.deepEqual(c.store.dados.eventos[0].inscritos, ["a1"]);
     assert.deepEqual(apagadas, ok ? ["a1_e1"] : [], ok ? "gravou: apaga o pedido" : "não gravou: o pedido fica para a próxima");
@@ -121,7 +121,7 @@ test("painel aberto: inscrição que chega na hora entra na lista, uma de cada v
     gravarEspelho: async () => {}, lerAcessos: async () => [], lerAulas: async () => [], checkinsPendentes: async () => [], apagarCheckinsAluno: async () => {},
     inscricoesPendentes: async () => [], apagarInscricoesAluno: async ids => { apagadas.push(...ids); },
     ouvirInscricoes: cb => { ouvinte = cb; return () => { ouvinte = null; }; }
-  }, hoje: "2026-11-25" });
+  }, hoje: "2026-11-25", academiaId: "gb" });
   const parar = s.ouvirInscricoes(() => { redesenhos++; });
   const pedido = id => ({ id: `${id}_e1`, alunoId: id, eventoId: "e1", quer: true, acompanhantes: 0, criadoEm: 1 });
   // Duas notificações seguidas com o mesmo pedido (o banco avisa de novo): entra uma vez só.
@@ -132,4 +132,100 @@ test("painel aberto: inscrição que chega na hora entra na lista, uma de cada v
   assert.ok(redesenhos >= 1);
   parar();
   assert.equal(ouvinte, null);
+});
+
+// Multiacademia (plano 2026-12-05, Task 8): e-mail de aluno de outra academia é recusado pelo banco
+// só naquele acesso; os outros gravam normalmente e o painel sabe qual e-mail está em uso.
+test("acesso recusado pelo banco (e-mail já é de outra academia) não para os outros", async () => {
+  const c = cenario();
+  c.store.dados.alunos[1].emailPortal = "bia@x.com";
+  const gravados = [];
+  const s = criarSincroniaPortal({ store: c.store, academiaId: "gb", hoje: "2026-11-25", nuvem: {
+    gravarEspelho: async (m, colecao) => {
+      if (colecao === "acessos" && m.gravar.some(([id]) => id === "bia@x.com")) throw Object.assign(new Error("negado"), { code: "permission-denied" });
+      gravados.push({ colecao, gravar: m.gravar.map(([id]) => id) });
+    },
+    lerAcessos: async () => [], lerAulas: async () => [], checkinsPendentes: async () => [], apagarCheckinsAluno: async () => {}
+  } });
+  await s.aoAbrir();
+  assert.deepEqual(gravados.filter(g => g.colecao === "acessos").flatMap(g => g.gravar), ["ana@x.com"]);
+  assert.deepEqual(s.emailsEmUso(), ["bia@x.com"]);
+  // O espelho (portal) dos dois continua sendo gravado.
+  assert.ok(gravados.some(g => g.colecao === "portal"));
+});
+
+test("ao abrir, o 'já paguei' do portal marca a mensalidade e o pedido é apagado depois de gravar", async () => {
+  const c = cenario();
+  c.store.dados.mensalidades = [{ id: "m1", alunoId: "a1", competencia: "2026-11", vencimento: "2026-11-10", valor: 280, pagoEm: null }];
+  const apagados = [];
+  const s = criarSincroniaPortal({ store: c.store, hoje: "2026-11-25", academiaId: "gb", nuvem: {
+    gravarEspelho: async () => {}, lerAcessos: async () => [], lerAulas: async () => [], checkinsPendentes: async () => [], apagarCheckinsAluno: async () => {},
+    avisosPagamentoPendentes: async () => [{ id: "a1_m1", alunoId: "a1", mensalidadeId: "m1", criadoEm: Date.UTC(2026, 10, 24, 15) }],
+    apagarAvisosPagamento: async ids => { apagados.push(...ids); } } });
+  await s.aoAbrir();
+  assert.equal(c.store.dados.mensalidades[0].avisoPago, "2026-11-24");
+  assert.deepEqual(apagados, ["a1_m1"]);
+});
+
+test("leitura dos 'já paguei' recusada (regras sem deploy) não impede o espelho", async () => {
+  const c = cenario(), gravados = [];
+  const s = criarSincroniaPortal({ store: c.store, hoje: "2026-11-25", academiaId: "gb", nuvem: {
+    gravarEspelho: async (m, colecao) => { gravados.push(colecao); }, lerAcessos: async () => [], lerAulas: async () => [], checkinsPendentes: async () => [], apagarCheckinsAluno: async () => {},
+    avisosPagamentoPendentes: async () => { throw Object.assign(new Error("negado"), { code: "permission-denied" }); } } });
+  const erro = console.error; console.error = () => {};
+  try { await s.aoAbrir(); } finally { console.error = erro; }
+  assert.ok(gravados.includes("portal"));
+});
+
+// Portal do professor (plano 2026-12-08, tarefa 5).
+test("professor com e-mail ganha acesso e espelho; a equipe vai sempre", async () => {
+  const c = cenario();
+  c.store.dados.professores = [{ id: "p1", nome: "Rafael", email: "Rafa@X.com ", programas: ["GB1"] }, { id: "p2", nome: "Camila", programas: ["GB1"] }];
+  await c.s.aoAbrir();
+  assert.deepEqual(da(c.gravados, "acessosEquipe")[0].gravar, [["rafa@x.com", { professorId: "p1", nome: "Rafael", ativo: true, academiaId: "gb" }]]);
+  assert.deepEqual(da(c.gravados, "portalEquipe")[0].gravar.map(([id]) => id), ["atual"]);
+  assert.deepEqual(da(c.gravados, "portalProfessor")[0].gravar.map(([id]) => id), ["p1"]);
+});
+
+test("sem professor com e-mail: só o espelho da equipe", async () => {
+  const c = cenario();
+  c.store.dados.professores = [{ id: "p2", nome: "Camila", programas: ["GB1"] }];
+  await c.s.aoAbrir();
+  assert.equal(da(c.gravados, "acessosEquipe").length, 0);
+  assert.equal(da(c.gravados, "portalProfessor").length, 0);
+  assert.equal(da(c.gravados, "portalEquipe").length, 1);
+});
+
+test("aoAbrir junta a troca de aula na escala, salva e apaga só as velhas", async () => {
+  const c = cenario();
+  c.store.dados.professores = [{ id: "p1", nome: "Rafael", programas: ["GB1"] }];
+  c.store.dados.turmas[0].professorId = "p1";
+  c.store.dados.aulasDadas = [];
+  const apagadas = [];
+  c.nuvem.trocasPendentes = async () => [{ id: "t1_2026-12-02", turmaId: "t1", data: "2026-12-02", de: "p1", para: null, em: 5 },
+    { id: "t1_2026-08-05", turmaId: "t1", data: "2026-08-05", de: "p1", para: null, em: 1 }];
+  c.nuvem.apagarTrocas = async ids => { apagadas.push(...ids); };
+  await c.s.aoAbrir();
+  assert.equal(c.store.dados.aulasDadas.find(x => x.id === "t1_2026-12-02").aberta, true);
+  assert.ok(c.salvou() >= 1);
+  assert.deepEqual(apagadas, ["t1_2026-08-05"]);
+});
+
+test("aoAbrir junta a presença do professor e apaga o pedido", async () => {
+  const c = cenario();
+  const apagados = [];
+  c.nuvem.presencasProfessorPendentes = async () => [{ id: "t1_2026-11-25", turmaId: "t1", data: "2026-11-25", professorId: "p1", alunoIds: ["a2"], convidados: [{ nome: "João" }] }];
+  c.nuvem.apagarPresencasProfessor = async ids => { apagados.push(...ids); };
+  await c.s.aoAbrir();
+  assert.ok(c.store.dados.checkins.some(x => x.alunoId === "a2" && x.origem === "professor"));
+  assert.equal(c.store.dados.convidados.length, 1);
+  assert.deepEqual(apagados, ["t1_2026-11-25"]);
+});
+
+test("regras sem as coleções novas (deploy pendente): o espelho do aluno continua", async () => {
+  const c = cenario();
+  c.nuvem.trocasPendentes = async () => { throw Object.assign(new Error("negado"), { code: "permission-denied" }); };
+  c.nuvem.presencasProfessorPendentes = async () => { throw Object.assign(new Error("negado"), { code: "permission-denied" }); };
+  await c.s.aoAbrir();
+  assert.equal(da(c.gravados, "portal").length, 1);
 });

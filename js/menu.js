@@ -37,7 +37,7 @@ const item = (rota, nome, pronto = true) => ({ rota, nome, pronto });
 
 export const MENU = [
   { grupo: "Visão geral", itens: [item("dashboard", "Dashboard", true), item("agenda", "Agenda & turmas", true), item("checkins", "Check-ins", true)] },
-  { grupo: "Gestão acadêmica", itens: [item("alunos", "Alunos", true), item("graduacoes", "Graduações", true), item("eventos", "Eventos"), item("professores", "Professores"),
+  { grupo: "Gestão acadêmica", itens: [item("alunos", "Alunos", true), item("graduacoes", "Graduações", true), item("eventos", "Eventos"), item("professores", "Professores"), item("escala", "Escala"),
     item("acompanhamentos", "Acompanhamentos"), item("cronogramas", "Cronogramas"), item("modelos-aula", "Modelos de aula"),
     item("habilidades", "Habilidades")] },
   { grupo: "Operação", itens: [item("financeiro", "Financeiro", true), item("planos", "Planos"),
@@ -61,23 +61,27 @@ const textoSeguro = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 
 export function alternarGrupo(nome) { abertos.has(nome) ? abertos.delete(nome) : abertos.add(nome); }
 
-export function desenharMenu(ativa, usuario = {}, { sair = false, restaurar = "Restaurar dados de exemplo", logo = "img/logo-sobradinho.png", academia = "GB Sobradinho" } = {}) {
+// permitidas: telas que o perfil vê (Set) ou null para todas (dono). papel: o que aparece embaixo do nome.
+export function desenharMenu(ativa, usuario = {}, { sair = false, restaurar = "Restaurar dados de exemplo", logo = "img/bjjcore.svg", academia = "BJJ Core", permitidas = null, papel = "Administrador", adminBjjcore = false } = {}) {
   const grupoAtivo = MENU.find(g => g.itens.some(i => i.rota === ativa))?.grupo;
   // Ao trocar de tela, fica aberto só o grupo dela (sanfona); clicar num grupo abre/fecha à mão.
   if (ativa !== ultimaAtiva) { abertos.clear(); ultimaAtiva = ativa; }
   if (grupoAtivo) abertos.add(grupoAtivo);
   const link = i => `<a href="#${i.rota}" class="lat-item${i.rota === ativa ? " on" : ""}"${i.rota === ativa ? ' aria-current="page"' : ""}>` +
     `${icone(i.rota)}<span>${i.nome}</span>${i.pronto ? "" : "<em>em breve</em>"}</a>`;
-  const [principal, ...grupos] = MENU;
+  const ve = i => !permitidas || permitidas.has(i.rota);
+  const [principal, ...grupos] = MENU.map(g => ({ ...g, itens: g.itens.filter(ve) }));
   const nome = textoSeguro((usuario.nome || "").trim() || "Visitante");
   return `<a class="lat-marca" href="#dashboard" aria-label="${textoSeguro(academia)} — início"><img src="${textoSeguro(logo)}" alt="${textoSeguro(academia)}"></a>` +
     `<nav class="lat-nav">${principal.itens.map(link).join("")}` +
-    grupos.map(g => {
+    grupos.filter(g => g.itens.length).map(g => {
       const aberto = abertos.has(g.grupo);
       return `<div class="lat-grupo${aberto ? " aberto" : ""}"><button class="lat-grupo-cab${g.grupo === grupoAtivo ? " tem-ativa" : ""}" data-grupo="${g.grupo}" aria-expanded="${aberto}"><span>${g.grupo}</span>${SETA}</button>` +
         `<div class="lat-sub">${g.itens.map(link).join("")}</div></div>`;
     }).join("") +
-    `</nav><a class="lat-perfil" href="#config"><span class="av-foto">🥋</span><span class="quem"><b>${nome}</b><small>Administrador</small></span>${SETA}</a>` +
+    `</nav><a class="lat-perfil" href="#config"><span class="av-foto">🥋</span><span class="quem"><b>${nome}</b><small>${textoSeguro(papel)}</small></span>${SETA}</a>` +
+    // Só o dono do BJJ Core (superadmin): volta para o Painel do dono (academias, planos, suporte).
+    (adminBjjcore ? `<button class="lat-sair" id="admin-bjjcore">${icone("config")}Admin BJJ Core</button>` : "") +
     (restaurar ? `<button class="lat-restaurar" id="restaurar">${icone("restaurar")}${textoSeguro(restaurar)}</button>` : "") +
     (sair ? `<button class="lat-sair" id="sair">${icone("sair")}Sair</button>` : "");
 }

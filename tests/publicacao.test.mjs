@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 
 test("vercel.json: CSP sem jsDelivr, com Firebase e cabeçalhos de segurança", () => {
   const v = JSON.parse(readFileSync("vercel.json", "utf8"));
@@ -59,6 +59,9 @@ test(".htaccess bloqueia os arquivos internos (docs, tests, regras, servidor, co
   for (const a of ["servidor\\.py", "firestore\\.rules", "firebase\\.json", "package\\.json", "vercel\\.json", "grade-diario\\.json"]) assert.ok(h.includes(a), a);
   assert.match(h, /RewriteRule \(\^\|\/\)\\\.\(\?!well-known\) - \[F,L\]/, "arquivos ocultos (.git, .env...) bloqueados");
   assert.match(h, /Options -Indexes/);
+  // As regras da fase 2 (multiacademia) também ficam fora do site.
+  assert.ok(h.includes("firestore\\.rules(\\.fase2)?"), "firestore.rules.fase2 bloqueado");
+  assert.match(readFileSync(".vercelignore", "utf8"), /^firestore\.rules\.fase2$/m);
 });
 
 test(".htaccess: mesmos cabeçalhos de segurança do vercel.json (sem diferença entre os dois servidores)", () => {
@@ -129,4 +132,32 @@ test("Hostinger: HTML, CSS e JS sempre conferidos (o CDN e o navegador não segu
     const h = readFileSync(arquivo, "utf8");
     assert.match(h, /<FilesMatch "\\.\(html\|css\|js\|mjs\|json\|webmanifest\)\$">\s*\r?\n\s*Header set Cache-Control "no-cache"/, arquivo);
   }
+});
+
+// Landing do BJJ Core: bjjcore.com.br abre o site de apresentação (pasta site/); o painel fica em admin.<domínio>.
+test(".htaccess: bjjcore.com.br (e www) abre a landing; os outros endereços continuam no painel", () => {
+  const h = readFileSync(".htaccess", "utf8");
+  assert.match(h, /RewriteCond %\{HTTP_HOST\} \^\(www\\.\)\?bjjcore\\.com\\.br\$ \[NC\]\r?\nRewriteRule \^\$ site\/index\.html \[L\]/);
+});
+
+test("landing (site/index.html) passa pela CSP: sem script inline, sem onclick, sem arquivo embutido", () => {
+  const s = readFileSync("site/index.html", "utf8");
+  assert.ok(!/<script>/.test(s), "script inline");
+  assert.ok(!/\son[a-z]+="/.test(s), "onclick");
+  assert.ok(!/data:(image|video)|atob\(/.test(s), "embutido");
+  for (const m of s.matchAll(/(?:src="|url\()(\/site\/[^")]+)/g)) assert.ok(existsSync(m[1].slice(1)), m[1]);
+  assert.match(s, /href="https:\/\/admin\.bjjcore\.com\.br"[^>]*>Entrar/);
+  for (const f of readdirSync("site/js")) assert.ok(!/data:(image|video)|atob\(/.test(readFileSync(`site/js/${f}`, "utf8")), f);
+});
+
+// professor.<domínio>: a Hostinger usa a pasta professor/ como raiz; css, js, img e vendor chegam por atalhos.
+test("professor.<domínio> (pasta professor/): atalhos e segurança completa", () => {
+  for (const x of ["css", "js", "img", "vendor"]) assert.equal(readFileSync(`professor/${x}`, "utf8"), `../${x}`, x);
+  const v = JSON.parse(readFileSync("vercel.json", "utf8")), geral = v.headers.find(x => x.source === "/(.*)" && !x.has).headers;
+  const h = readFileSync("professor/.htaccess", "utf8");
+  for (const { key, value } of geral) assert.ok(h.includes(`Header always set ${key} "${value}"`), key);
+  assert.match(h, /RewriteRule \(\^\|\/\)\\\.\(\?!well-known\) - \[F,L\]/);
+  assert.match(h, /<FilesMatch "\\.\(html\|css\|js\|mjs\|json\|webmanifest\)\$">\s*\r?\n\s*Header set Cache-Control "no-cache"/);
+  const l = readFileSync(".vercelignore", "utf8").split(/\r?\n/);
+  for (const x of ["professor/css", "professor/js", "professor/img", "professor/vendor"]) assert.ok(l.includes(x), x);
 });

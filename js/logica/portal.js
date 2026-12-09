@@ -5,6 +5,7 @@ import { somarDias } from "./datas.js";
 import { medalhasDoAluno } from "./eventos.js";
 import { espelhoEventos, eventosDoAluno } from "./portal-eventos.js";
 import { hojeISO as hojeAgora } from "./datas.js";
+import { espelhoFinanceiro } from "./portal-financeiro.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Logo da academia (Configurações): imagem PNG/JPEG/WebP em data URL, até ~200 KB.
@@ -12,6 +13,10 @@ export const logoValida = l => (typeof l === "string" && l.length < 280000 && /^
 const fotoDoRosto = mini => (typeof mini === "string" && mini.length < 20000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mini) ? mini : null);
 
 // Kids fica para depois: só adulto pode ter acesso ao portal.
+// Pix da academia (Configurações): chave, nome de quem recebe e cidade, para o "copia e cola" do portal.
+export const pixValido = p => (p && typeof p.chave === "string" && p.chave.trim() && p.chave.length <= 77 && String(p.nome || "").trim() && String(p.cidade || "").trim()
+  ? { chave: p.chave.trim(), nome: String(p.nome).trim().slice(0, 60), cidade: String(p.cidade).trim().slice(0, 40) } : null);
+
 export const podeTerAcesso = aluno => (aluno?.categoria || "adulto") === "adulto";
 
 export function emailValido(texto) {
@@ -20,7 +25,7 @@ export function emailValido(texto) {
 }
 
 // Cópia do aluno: faixa, presenças (com horário e programa, para a aula continuar legível se a
-// turma mudar) e o próximo passo da graduação. Nada de telefone, mensalidade ou dado de outros.
+// turma mudar), o próximo passo da graduação e as mensalidades dele (Pagamentos). Nada de dado de outros.
 export function espelhoAluno(d, aluno, hojeISO) {
   const turmas = Object.fromEntries((d.turmas || []).map(t => [t.id, t]));
   const presencas = (d.checkins || []).filter(c => c.alunoId === aluno.id)
@@ -40,7 +45,9 @@ export function espelhoAluno(d, aluno, hojeISO) {
     // Medalhas dos campeonatos registrados na página do evento (ouro, prata e bronze).
     medalhas: medalhasDoAluno(d.eventos, aluno.id).map(m => ({ ...m, categoria: m.categoria || "" })),
     // Eventos do aluno: inscrito, categoria do campeonato e acompanhantes da confraternização.
-    eventos: eventosDoAluno(d, aluno, hojeISO)
+    eventos: eventosDoAluno(d, aluno, hojeISO),
+    // Pagamentos: as mensalidades do próprio aluno (a pagar e pagas nos últimos 12 meses).
+    financeiro: espelhoFinanceiro(d, aluno, hojeISO)
   };
 }
 
@@ -52,7 +59,8 @@ export function problemaNoEmail(texto, alunoId, alunos) {
   return (alunos || []).some(a => a.id !== alunoId && a.emailPortal === email) ? "Esse e-mail já é de outro aluno." : "";
 }
 
-export const espelhoAcesso = (aluno, email) => ({ alunoId: aluno.id, nome: aluno.nome, ativo: aluno.status === "ativo" });
+// O acesso leva a academia do aluno (BJJ Core): é por ele que o portal sabe onde ler.
+export const espelhoAcesso = (aluno, academiaId) => ({ alunoId: aluno.id, nome: aluno.nome, ativo: aluno.status === "ativo", academiaId });
 
 // Grade do portal: só turmas adultas e só o que a tela do aluno usa (sem dado pessoal).
 export function espelhoGrade(d, hoje = hojeAgora()) {
@@ -63,7 +71,7 @@ export function espelhoGrade(d, hoje = hojeAgora()) {
     turmas[t.id] = { diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: profs[t.professorId] || "", modeloAulaId: t.modeloAulaId || "", aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60 };
   }
   return { turmas, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [], modelosAula: d.modelosAula || [],
-    academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo) },
+    academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo), endereco: d.config?.academia?.endereco || "", pix: pixValido(d.config?.pix) },
     // Próximos eventos (sem nomes nem pagamentos) e quais aceitam inscrição pelo aluno (a regra do banco confere).
     ...espelhoEventos(d, hoje) };
 }

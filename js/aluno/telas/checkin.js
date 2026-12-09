@@ -1,7 +1,7 @@
 // Check-in de uma aula: #checkin/<turmaId>/<data>, #checkin/novo/<data> ou #checkin/editar/<aulaId>.
 // O check-in (aula nova) só vale no dia e a até 50 m da academia; editar depois pode, só aula com check-in.
 import { hojeISO, dataValida } from "../logica/datas.js";
-import { mesclarTecnicas } from "../logica/tecnicas.js";
+import { mesclarTecnicas, faltaNota, DIFICULDADES, nivelDificuldade } from "../logica/tecnicas.js";
 import { aulaPrevista, CICLO_SEMANAS } from "../logica/ciclo.js";
 import { CATEGORIAS } from "../logica/meujogo.js";
 import { salvarAula } from "../dados.js";
@@ -23,7 +23,7 @@ function pegarPosicao() {
 const horaDe = m => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
 const horaAgora = (d = new Date()) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
-const RES = [["nao", "Não saiu", "bad"], ["asvezes", "Às vezes", "mid"], ["bem", "Saiu bem", "good"]];
+const RES = [["nao", "Não saiu", "bad", "✕"], ["asvezes", "Às vezes", "mid", "~"], ["bem", "Saiu bem", "good", "✓"]];
 
 export default {
   menu: null,
@@ -131,46 +131,50 @@ export default {
         ${avisoLocal()}
         <div class="plan">
           <div class="k">${dataCurta(data) + " · "}${modo === "novo" ? `<input id="hora" type="time" value="${esc(f.horario)}" aria-label="Horário" style="background:transparent;border:0;color:#fff;font:inherit;width:72px;color-scheme:dark">` : horaTexto(esc(f.horario))}${f.professor ? " · " + esc(f.professor) : ""}</div>
-          ${!programaFixo ? `
+          ${!definido ? `
             <p style="margin:8px 0 4px">${turma?.programa === "GB1+GB2" ? "Turma GB1 + GB2: qual currículo foi dado?" : "Qual programa?"}</p>
             <div class="yn">${["GB1", "GB2"].map(p => {
               const prev = aulaPrevista(data, { programa: p, aula: turma?.aula ?? null }, e.ancoras);
               const c = conteudoPrevisto(e.curriculo, prev);
               const dica = prev.semana ? `Sem. ${prev.semana}${c ? " · " + esc(temaCurto(c.tema)) : ""}` : "";
-              return `<button data-prog="${p}" class="${f.programa === p ? "on" : ""}">${p}${dica ? `<small style="display:block;font-weight:600;font-size:10.5px;opacity:.8;margin-top:2px">${dica}</small>` : ""}</button>`;
-            }).join("")}</div>` : ""}
-          ${definido ? `
+              return `<button data-prog="${p}">${p}${dica ? `<small style="display:block;font-weight:600;font-size:10.5px;opacity:.8;margin-top:2px">${dica}</small>` : ""}</button>`;
+            }).join("")}</div>` : `
             <h4>${titulo}</h4>
             ${sub ? `<p>${sub}</p>` : ""}
-            ${!f.temaLivre ? `<p style="margin-top:8px">${f.programa} · Aula <span class="ab">${["A", "B"].map(x => `<button data-ab="${x}" class="${f.sel?.aula === x ? "on" : ""}">${x}</button>`).join("")}</span>${!f.sel?.aula ? " <small>(escolha A ou B)</small>" : ""}</p>` : ""}
-            <div class="yn"><button id="essa" class="${igual ? "on" : ""}">✓ Foi essa aula</button><button id="outra" class="${!igual ? "on" : ""}">Foi outra</button></div>` : ""}
+            ${!f.temaLivre && !f.sel?.aula ? `<p style="margin-top:8px">Qual aula? <span class="ab">${["A", "B"].map(x => `<button data-ab="${x}">${x}</button>`).join("")}</span></p>` : ""}
+            <div class="plan-linha">
+              <span class="plan-tag">${f.programa}${!f.temaLivre && f.sel?.aula ? ` · Aula ${f.sel.aula}` : ""}${f.sel?.semana && !f.temaLivre ? ` · Semana ${f.sel.semana}` : ""}${igual ? " · prevista" : ""}</span>
+              <button id="outra" class="plan-trocar">Foi outra aula</button>
+            </div>`}
         </div>
 
         ${definido ? `
         <div>
-          <div class="k">Como saiu cada técnica</div>
+          <div class="k">Como saiu cada técnica <span class="dica">toque só no que você treinou</span></div>
           <div class="tech">
-            ${f.tecnicas.map((t, i) => `<div class="tr"><div><b>${esc(t.nome)}</b><small>${esc(t.categoria)}</small></div>
-              <div class="seg" role="group" aria-label="${esc(t.nome)}">${RES.map(([v, txt, cor]) =>
-                `<button data-t="${i}" data-r="${v}" class="${t.resultado === v ? "on " + cor : ""}">${txt}</button>`).join("")}</div></div>`).join("")}
+            ${f.tecnicas.map((t, i) => `<div class="tr2${t.resultado ? " r-" + t.resultado : ""}"><div class="tn"><b>${esc(t.nome)}</b><small>${esc(t.categoria || "sem posição")}</small></div>
+              <div class="ic" role="group" aria-label="${esc(t.nome)}">${RES.map(([v, txt, cor, ic]) =>
+                `<button data-t="${i}" data-r="${v}" class="${t.resultado === v ? "on " + cor : ""}" aria-pressed="${t.resultado === v}" aria-label="${txt}"><i>${ic}</i><small>${txt}</small></button>`).join("")}</div></div>`).join("")}
+            ${!f.tecnicas.length ? '<p class="muted" style="margin:0;font-size:12.5px">Esta aula não tem técnicas cadastradas. Adicione o que treinou.</p>' : ""}
             <button class="chip add" id="addTec" style="align-self:flex-start">+ adicionar técnica</button>
           </div>
         </div>` : ""}
 
         <div>
-          <div class="k">Dificuldade da aula</div>
-          <div class="diff">${[1, 2, 3, 4, 5].map(n => `<button data-d="${n}" class="${f.dificuldade === n ? "on" : ""}">${n}</button>`).join("")}</div>
-          <div class="diffl"><span>tranquila</span><span>muito difícil</span></div>
-        </div>
-        <div class="field"><label for="aprendi">O que aprendi</label><textarea class="input" maxlength="4000" id="aprendi" rows="3">${esc(f.aprendi)}</textarea></div>
-        <div class="field"><label for="revisar">O que revisar</label><textarea class="input" maxlength="4000" id="revisar" rows="2">${esc(f.revisar)}</textarea></div>
-        <div>
-          <div class="k">No rola, onde sofri?</div>
+          <div class="k">No rola, onde sofri? <span class="dica">opcional</span></div>
           <div class="chips" style="margin-top:6px">${CATEGORIAS.map(c => `<button class="chip ${f.rolaSofri.includes(c) ? "on" : ""}" data-rola="${esc(c)}">${esc(c)}</button>`).join("")}</div>
         </div>
-        <div class="field"><label for="dur">Duração (min)</label><input class="input" id="dur" type="number" min="10" max="240" step="5" value="${f.duracaoMin}"></div>
+        <div>
+          <div class="k">A aula foi <span class="dica">opcional</span></div>
+          <div class="rostos">${DIFICULDADES.map(d => `<button data-d="${d.valor}" class="${nivelDificuldade(f.dificuldade) === d.valor ? "on" : ""}" aria-pressed="${nivelDificuldade(f.dificuldade) === d.valor}"><i>${d.rosto}</i>${d.nome}</button>`).join("")}</div>
+        </div>
+        <details class="nota"${f.aprendi || f.revisar ? " open" : ""}>
+          <summary>+ Anotação <span class="dica">opcional</span></summary>
+          <div class="field"><label for="aprendi">Algum detalhe para lembrar?</label><textarea class="input" maxlength="4000" id="aprendi" rows="3" placeholder="Ex.: no leg drag, segurar a calça antes de girar">${esc(f.aprendi)}</textarea></div>
+          ${f.revisar ? `<div class="field"><label for="revisar">O que revisar</label><textarea class="input" maxlength="4000" id="revisar" rows="2">${esc(f.revisar)}</textarea></div>` : ""}
+        </details>
         <p id="erro" class="aviso" hidden></p>
-        <button class="btn" id="salvar">Salvar aula</button>`;
+        <button class="btn" id="salvar">${editando ? "Salvar aula" : "Fazer check-in"}</button>`;
 
       ligar();
     }
@@ -186,8 +190,6 @@ export default {
     function ligar() {
       el.querySelectorAll("[data-prog]").forEach(b => b.onclick = () => { f.programa = b.dataset.prog; recalcularPrevista(); redesenhar(); });
       el.querySelectorAll("[data-ab]").forEach(b => b.onclick = () => { f.sel.aula = b.dataset.ab; carregarTecnicasDoCurriculo(); redesenhar(); });
-      const essa = el.querySelector("#essa");
-      if (essa) essa.onclick = () => { f.sel = { ...f.prevista }; f.temaLivre = ""; carregarTecnicasDoCurriculo(); redesenhar(); };
       const outra = el.querySelector("#outra");
       if (outra) outra.onclick = () => escolherOutra();
       el.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
@@ -196,7 +198,7 @@ export default {
         redesenhar();
       });
       const add = el.querySelector("#addTec"); if (add) add.onclick = () => adicionarTecnica();
-      el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { f.dificuldade = +b.dataset.d; redesenhar(); });
+      el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { f.dificuldade = nivelDificuldade(f.dificuldade) === +b.dataset.d ? null : +b.dataset.d; redesenhar(); });
       el.querySelectorAll("[data-rola]").forEach(b => b.onclick = () => {
         const c = b.dataset.rola;
         f.rolaSofri = f.rolaSofri.includes(c) ? f.rolaSofri.filter(x => x !== c) : [...f.rolaSofri, c];
@@ -209,14 +211,28 @@ export default {
     function escolherOutra() {
       guardarTextos();
       abrirFolha((folha, fechar) => {
+        let prog = f.programa, aula = f.sel?.aula || "A";
+        const prev = p => aulaPrevista(data, { programa: p, aula: turma?.aula ?? null }, e.ancoras);
+        const opcoes = () => Array.from({ length: CICLO_SEMANAS }, (_, i) => i + 1).map(n => {
+          const c = conteudoPrevisto(e.curriculo, { programa: prog, semana: n, aula: "A" });
+          return `<option value="${n}" ${(f.sel?.programa === prog ? f.sel?.semana : prev(prog).semana) === n ? "selected" : ""}>Semana ${n}${c ? " · " + esc(temaCurto(c.tema)) : " (sem conteúdo)"}</option>`;
+        }).join("");
+        const p0 = f.prevista, c0 = p0 && conteudoPrevisto(e.curriculo, p0);
         folha.innerHTML = `<h3>Qual foi a aula?</h3>
-          <div class="field"><label for="sSem">Semana do ciclo ${esc(f.programa)}</label>
-            <select class="input" id="sSem">${Array.from({ length: CICLO_SEMANAS }, (_, i) => i + 1).map(n =>
-              `<option value="${n}" ${f.sel?.semana === n ? "selected" : ""}>Semana ${n}${conteudoPrevisto(e.curriculo, { programa: f.programa, semana: n, aula: "A" }) ? "" : " (sem conteúdo)"}</option>`).join("")}</select></div>
-          <div class="field"><label>Aula</label><div class="chips">${["A", "B"].map(x => `<button class="chip ${f.sel?.aula === x ? "on" : ""}" data-x="${x}">Aula ${x}</button>`).join("")}</div></div>
-          <div class="field"><label for="sLivre">Ou escreva o tema (aula fora do currículo)</label><input class="input" maxlength="120" id="sLivre" value="${esc(f.temaLivre)}" placeholder="Ex.: drills de passagem"></div>
+          ${p0?.semana && p0?.aula ? `<button class="btn ghost" id="prevista">Foi a prevista: ${esc(p0.programa)} · Semana ${p0.semana} · Aula ${p0.aula}${c0 ? `<small style="display:block;font-weight:600;opacity:.75">${esc(temaCurto(c0.tema))}</small>` : ""}</button>` : ""}
+          ${!programaFixo ? `<div class="field"><label>Programa</label><div class="chips">${["GB1", "GB2"].map(p => `<button class="chip ${prog === p ? "on" : ""}" data-p="${p}">${p}</button>`).join("")}</div></div>` : ""}
+          <div class="field"><label for="sSem">Semana do ciclo</label><select class="input" id="sSem">${opcoes()}</select></div>
+          <div class="field"><label>Aula</label><div class="chips">${["A", "B"].map(x => `<button class="chip ${aula === x ? "on" : ""}" data-x="${x}">Aula ${x}</button>`).join("")}</div></div>
+          <div class="field"><label for="sLivre">Ou escreva o tema (aula fora do currículo)</label><input class="input" maxlength="120" id="sLivre" value="${esc(f.temaLivre)}" placeholder="Ex.: saída da guarda fechada"></div>
           <div class="acoes"><button class="btn ghost" id="cancelar">Cancelar</button><button class="btn" id="ok">Usar esta</button></div>`;
-        let aula = f.sel?.aula || "A";
+        folha.querySelector("#prevista")?.addEventListener("click", () => {
+          f.programa = p0.programa; f.sel = { ...p0 }; f.temaLivre = ""; carregarTecnicasDoCurriculo(); fechar(); desenhar();
+        });
+        folha.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+          prog = b.dataset.p;
+          folha.querySelectorAll("[data-p]").forEach(o => o.classList.toggle("on", o === b));
+          folha.querySelector("#sSem").innerHTML = opcoes();
+        });
         folha.querySelectorAll("[data-x]").forEach(b => b.onclick = () => {
           aula = b.dataset.x;
           folha.querySelectorAll("[data-x]").forEach(o => o.classList.toggle("on", o === b));
@@ -224,6 +240,7 @@ export default {
         folha.querySelector("#cancelar").onclick = fechar;
         folha.querySelector("#ok").onclick = () => {
           const livre = folha.querySelector("#sLivre").value.trim();
+          if (prog !== f.programa) { f.programa = prog; f.prevista = aulaPrevista(data, { programa: prog, aula: turma?.aula ?? null }, e.ancoras); }
           f.temaLivre = livre;
           f.sel = { programa: f.programa, semana: Number(folha.querySelector("#sSem").value), aula };
           if (!livre) carregarTecnicasDoCurriculo(); else f.tecnicas = f.tecnicas.filter(t => t.extra);
@@ -259,13 +276,15 @@ export default {
       guardarTextos();
       const erro = el.querySelector("#erro");
       const definido = f.programa === "GB1" || f.programa === "GB2";
-      const falta = !definido ? "Escolha GB1 ou GB2." : !f.temaLivre && !f.sel?.aula ? "Escolha a aula A ou B." : !f.dificuldade ? "Escolha a dificuldade da aula." : "";
+      const falta = !definido ? "Escolha GB1 ou GB2." : !f.temaLivre && !f.sel?.aula ? "Escolha a aula A ou B." : "";
       const semLocal = precisaLocal() && loc.estado !== "ok"
         ? (loc.estado === "buscando" ? "Espere: ainda estou conferindo se você está na academia." : `O check-in de hoje só vale na academia (até ${ACADEMIA.raio} m).`) : "";
       if (falta || semLocal) {
         erro.textContent = falta || semLocal; erro.hidden = false; erro.scrollIntoView({ block: "center" });
         return;
       }
+      if (faltaNota(f.tecnicas) && !await perguntar("Nenhuma técnica marcada",
+        "Sem marcar como saiu cada técnica, esta aula não entra no Meu jogo. Salvar assim mesmo?", "Salvar assim", "Voltar e marcar")) return;
       const btn = el.querySelector("#salvar");
       btn.disabled = true; btn.textContent = "Salvando…";
       try {
@@ -290,7 +309,7 @@ export default {
         irPara(editando ? "aula" : "inicio", ...(editando ? [editando.id] : []));
       } catch (err) {
         console.error(err);
-        btn.disabled = false; btn.textContent = "Salvar aula";
+        btn.disabled = false; btn.textContent = editando ? "Salvar aula" : "Fazer check-in";
         erro.textContent = "Não consegui salvar. Confira a internet e tente de novo."; erro.hidden = false;
       }
     }

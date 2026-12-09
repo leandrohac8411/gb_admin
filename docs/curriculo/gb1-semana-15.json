@@ -1,0 +1,30 @@
+[
+  {
+    "programa": "GB1",
+    "semana": 15,
+    "aulaA": {
+      "tema": "Guarda por cima: abrir a guarda em pé e leg drag",
+      "defesa": "Strike",
+      "tecnicas": [
+        { "numero": 5, "secao": "defesa", "nome": "Defesa de chute frontal + cotovelada", "categoria": "Quedas" },
+        { "numero": 6, "secao": "esportivo", "nome": "Abrir a guarda em pé com as duas mãos na calça", "categoria": "Passagem" },
+        { "numero": 7, "secao": "esportivo", "nome": "Passagem de leg drag", "categoria": "Passagem" }
+      ],
+      "educativo": "Abertura de guarda + passagem de guarda + imobilização lateral (repete)",
+      "especifico": "Guarda",
+      "topico": "A etiqueta do tatame"
+    },
+    "aulaB": {
+      "tema": "Guarda por cima: abrir a guarda de joelhos e passar com os braços por baixo",
+      "defesa": "Strike",
+      "tecnicas": [
+        { "numero": 8, "secao": "defesa", "nome": "Defesa de chute lateral alto + queda de gancho por dentro + chave de pé reta", "categoria": "Finalização" },
+        { "numero": 9, "secao": "esportivo", "nome": "Abrir a guarda ajoelhado com as duas mãos na calça", "categoria": "Passagem" },
+        { "numero": 10, "secao": "esportivo", "nome": "Passagem de guarda ajoelhado embarcando com os dois braços por baixo das pernas", "categoria": "Passagem" }
+      ],
+      "educativo": "Abertura de guarda + passagem de guarda + imobilização lateral (repete)",
+      "especifico": "Guarda",
+      "topico": "A etiqueta do tatame"
+    }
+  }
+]

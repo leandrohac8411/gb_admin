@@ -65,8 +65,23 @@ export async function detectarRostos(dataURL) {
 }
 
 // Retorna { largura, altura, rostos: [{ x, y, w, h, confianca, descritor: number[128] }] }.
+// Primeiro só acha os rostos (foto inteira + pedaços) e junta os repetidos; depois calcula os 128 números
+// UMA vez por rosto. Antes o cálculo pesado rodava em cada pedaço, e o mesmo rosto era descrito de 2 a 5 vezes.
+// É o mesmo passo a passo do face-api (pontos do rosto → alinhamento dlib → descritor): os rostos já
+// cadastrados continuam valendo.
 export async function descreverRostos(dataURL) {
+  const inicio = performance.now();
   const [faceapi, img] = await Promise.all([carregarReconhecimento(), imagem(dataURL)]);
-  return procurarPorPartes(img, async alvo => (await faceapi.detectAllFaces(alvo, opcoesDe(faceapi)).withFaceLandmarks().withFaceDescriptors())
-    .map(f => ({ box: f.detection.box, score: f.detection.score, descriptor: f.descriptor })));
+  const achado = await procurarPorPartes(img, alvo => faceapi.detectAllFaces(alvo, opcoesDe(faceapi)));
+  if (achado.rostos.length) {
+    const caixas = achado.rostos.map(r => new faceapi.Rect(r.x, r.y, r.w, r.h));
+    const recortes = await faceapi.extractFaces(img, caixas);
+    const pontos = [].concat(await faceapi.detectFaceLandmarks(recortes));
+    const alinhados = await faceapi.extractFaces(img, pontos.map((p, i) => p.shiftBy(caixas[i].x, caixas[i].y).align(null, { useDlibAlignment: true })));
+    const descritores = [];
+    for (const c of alinhados) descritores.push(await faceapi.computeFaceDescriptor(c));
+    achado.rostos = achado.rostos.map((r, i) => ({ ...r, descritor: compactar(descritores[i]) }));
+  }
+  console.info(`[rostos] ${achado.rostos.length} rosto(s) em ${((performance.now() - inicio) / 1000).toFixed(1)} s · motor ${faceapi.tf?.getBackend?.() || "?"}`);
+  return achado;
 }

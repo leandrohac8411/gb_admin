@@ -7,6 +7,8 @@ import { usuarioDaSaudacao } from "./logica/usuarios.js";
 import { urlDaLogo, lembrarAcademia } from "./ui/logo.js";
 import embreve from "./telas/embreve.js";
 import { lerRota } from "./rota.js";
+import { rotaDaTela } from "./logica/equipe.js";
+import { pendenciasEquipe } from "./logica/escala.js";
 
 const TELAS = {};
 const ctx = { store: null, ir: rota => { location.hash = "#" + rota; }, redesenhar: () => desenhar() };
@@ -16,7 +18,8 @@ const fundoMenu = document.getElementById("fundo-menu");
 const tela = document.getElementById("tela");
 const heroTitulo = document.getElementById("hero-titulo"), heroSub = document.getElementById("hero-sub"), ola = document.getElementById("ola");
 const sino = document.getElementById("sino"), avisos = document.getElementById("avisos");
-const LEMA = "GB Sobradinho – Gestão completa da sua academia";
+// Frase do topo: o nome da academia de quem entrou (BJJ Core multiacademia).
+const lema = () => `${ctx.store?.dados?.config?.academia?.nome || "BJJ Core"} – Gestão completa da sua academia`;
 
 function abrirMenu(abrir) {
   document.body.classList.toggle("menu-aberto", abrir);
@@ -39,6 +42,14 @@ function pendencias() {
   if (r.aptos) l.push(["graduacoes", "graduacoes", `${r.aptos} aptos a graduar`]);
   if (r.viramAdultos) l.push(["graduacoes", "alunos", `${r.viramAdultos} criança(s) fez 16 anos`]);
   if (r.inadimplentes) l.push(["financeiro", "financeiro", `${r.inadimplentes} mensalidade(s) atrasada(s)`]);
+  const avisaram = (ctx.store.dados.mensalidades || []).filter(m => m.avisoPago && !m.pagoEm).length;
+  if (avisaram) l.push(["financeiro", "financeiro", `${avisaram} aluno(s) avisou(aram) que pagou: confira no extrato`]);
+  // Portal do professor: aula sem professor até amanhã, trocas recentes e convidados que viraram prospect.
+  const eq = pendenciasEquipe(ctx.store.dados, hojeISO());
+  if (eq.semProfessor) l.push(["escala", "agenda", `${eq.semProfessor} aula(s) sem professor até amanhã`]);
+  if (eq.trocasRecentes) l.push(["escala", "agenda", `${eq.trocasRecentes} troca(s) de professor nos últimos 2 dias`]);
+  const convidados = (ctx.store.dados.prospects || []).filter(p => p.origem === "Convidado" && p.etapa === "experimental").length;
+  if (convidados) l.push(["prospects", "prospects", `${convidados} convidado(s) com 3 aulas: hora de fechar a matrícula`]);
   const hoje = hojeISO().slice(5);
   const niver = r.aniversariantes.filter(a => a.nascimento.slice(5) === hoje).length;
   if (niver) l.push(["dashboard", "presente", `${niver} aniversariante(s) hoje 🎉`]);
@@ -61,13 +72,21 @@ function subirTitulo(titulo) {
   const bloco = cab?.firstElementChild?.querySelector("h1") ? cab.firstElementChild : null;
   heroTitulo.textContent = bloco?.querySelector("h1").textContent || titulo;
   const sub = bloco?.querySelector("p");
-  heroSub.innerHTML = sub ? sub.innerHTML : LEMA;
+  heroSub.innerHTML = sub ? sub.innerHTML : esc(lema());
   if (bloco) { bloco.remove(); if (!cab.children.length) cab.remove(); }
 }
 
 export function registrar(rota, modulo) { TELAS[rota] = modulo; }
 export function definirStore(store) { ctx.store = store; }
 export const lerStore = () => ctx.store;
+
+// Telas que quem entrou pode ver (equipe: pelo perfil; dono: todas). Devolve { permitidas: Set|null, papel }.
+let permissoes = null;
+export function definirPermissoes(fn) { permissoes = fn; }
+const semAcesso = {
+  titulo: "Sem acesso",
+  montar(el) { el.innerHTML = `<div class="card vazio"><b>Seu perfil não tem acesso a esta tela.</b><p class="muted">Fale com o responsável da academia. <a class="link" href="#dashboard">Ir para o Dashboard</a></p></div>`; }
+};
 
 const naoEncontrada = {
   titulo: "Não encontrado",
@@ -79,14 +98,16 @@ const naoEncontrada = {
 export function desenhar() {
   const { rota, params } = lerRota(location.hash);
   const doMenu = itemDoMenu(rota);
-  const tela_ = (Object.hasOwn(TELAS, rota) && TELAS[rota]) || (doMenu ? embreve : naoEncontrada);
+  const perm = permissoes?.() || { permitidas: null, papel: "Administrador" };
+  const bloqueada = perm.permitidas && itemDoMenu(rotaDaTela(rota)) && !perm.permitidas.has(rotaDaTela(rota));
+  const tela_ = bloqueada ? semAcesso : (Object.hasOwn(TELAS, rota) && TELAS[rota]) || (doMenu ? embreve : naoEncontrada);
   const ativa = rota === "aluno" ? "alunos" : rota === "evento" ? "eventos" : rota;
   const d = ctx.store?.dados, cfg = d?.config;
   // Quem entrou (Permissões › Usuários, pelo e-mail do login) dá o nome e o Bem-vindo/Bem-vinda.
   const u = usuarioDaSaudacao(d?.usuarios, emailLogado, cfg?.usuario);
   const logo = urlDaLogo(cfg);
   if (cfg) lembrarAcademia(cfg);
-  lateral.innerHTML = desenharMenu(ativa, u, { sair: !!aoSair, restaurar: !mostrarRestaurar || mostrarRestaurar() ? rotuloRestaurar : "", logo, academia: cfg?.academia?.nome || "GB Sobradinho" });
+  lateral.innerHTML = desenharMenu(ativa, u, { adminBjjcore: !!aoAdminBjjcore, sair: !!aoSair, restaurar: !mostrarRestaurar || mostrarRestaurar() ? rotuloRestaurar : "", logo, academia: cfg?.academia?.nome || "BJJ Core", permitidas: perm.permitidas, papel: perm.papel });
   const mini = document.querySelector(".logo-mini img");
   if (mini && mini.getAttribute("src") !== logo) mini.src = logo;
   lateral.querySelectorAll("[data-grupo]").forEach(b => b.onclick = () => {
@@ -99,6 +120,7 @@ export function desenhar() {
   document.getElementById("sino-ponto").hidden = !pendencias().length;
   lateral.querySelector("#restaurar")?.addEventListener("click", () => aoRestaurar?.());
   lateral.querySelector("#sair")?.addEventListener("click", () => aoSair?.());
+  lateral.querySelector("#admin-bjjcore")?.addEventListener("click", () => aoAdminBjjcore?.());
   lateral.querySelectorAll("a").forEach(a => a.addEventListener("click", () => abrirMenu(false)));
   fecharFolhas();
   tela.innerHTML = "";
@@ -109,8 +131,8 @@ export function desenhar() {
     console.error(e);
     tela.innerHTML = `<div class="vazio grande"><h2>Algo deu errado</h2><p>${esc(e.message)}</p></div>`;
   }
-  subirTitulo(tela_.titulo || doMenu?.nome || "GB Admin");
-  document.title = `${tela_.titulo || doMenu?.nome || "GB Admin"} · GB Admin`;
+  subirTitulo(tela_.titulo || doMenu?.nome || "BJJ Core");
+  document.title = `${tela_.titulo || doMenu?.nome || "BJJ Core"} · BJJ Core`;
   tela.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -120,6 +142,9 @@ export function desenhar() {
 let aoRestaurar = null, aoSair = null, rotuloRestaurar = "Restaurar dados de exemplo", mostrarRestaurar = null;
 export function quandoRestaurar(fn, rotulo = "Restaurar dados de exemplo", mostrar = null) { aoRestaurar = fn; rotuloRestaurar = rotulo; mostrarRestaurar = mostrar; }
 export function definirSair(fn) { aoSair = fn; }
+// Superadmin na própria academia: botão "Admin BJJ Core" no menu (sem faixa no topo).
+let aoAdminBjjcore = null;
+export function definirAdminBjjcore(fn) { aoAdminBjjcore = fn; }
 let emailLogado = "";
 export function definirEmailLogado(email) { emailLogado = String(email || "").toLowerCase(); }
 

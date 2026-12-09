@@ -6,7 +6,7 @@
 import http.server, json, os, sys, posixpath, urllib.parse
 
 # O que pode ser servido: só o app.
-PERMITIDO = ("index.html", "css/", "js/", "img/", "vendor/", "aluno/")
+PERMITIDO = ("index.html", "css/", "js/", "img/", "vendor/", "aluno/", "professor/", "site/", "conta/")
 
 def cabecalhos_da_vercel():
     # Os mesmos cabeçalhos de segurança do site publicado (vercel.json), para o teste local
@@ -28,7 +28,7 @@ def permitido(caminho_url):
     partes = caminho.split("/")
     if any(p.startswith(".") for p in partes):  # .git, .env, .gitignore...
         return False
-    return caminho in ("index.html", "aluno") or any(caminho.startswith(p) for p in PERMITIDO if p.endswith("/"))
+    return caminho in ("index.html", "aluno", "professor", "site", "conta") or any(caminho.startswith(p) for p in PERMITIDO if p.endswith("/"))
 
 
 class Seguro(http.server.SimpleHTTPRequestHandler):
@@ -46,6 +46,8 @@ class Seguro(http.server.SimpleHTTPRequestHandler):
             return self.send_error(404)
         if urllib.parse.urlsplit(self.path).path == "/aluno":  # igual ao rewrite da Vercel
             self.path = "/aluno/index.html"
+        if urllib.parse.urlsplit(self.path).path == "/professor":
+            self.path = "/professor/index.html"
         return super().do_GET()
 
     def do_HEAD(self):

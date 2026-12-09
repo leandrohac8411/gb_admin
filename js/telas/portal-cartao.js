@@ -1,13 +1,18 @@
 // Ficha do aluno (painel logado): cartão "Portal do aluno" para liberar ou tirar o acesso ao /aluno.
 // Só muda aluno.emailPortal e salva; o espelho (js/logica/portal-sincronia.js) grava ou apaga o acesso.
 import { esc, perguntar, toast } from "../ui/util.js";
-import { podeTerAcesso, emailValido } from "../logica/portal.js";
+import { podeTerAcesso, emailValido, PORTAL_PUBLICADO } from "../logica/portal.js";
 
-export function cartaoPortal(a) {
+const ENDERECO = PORTAL_PUBLICADO.replace(/^https?:\/\//, "");
+// E-mail que o banco recusou: já é aluno de outra academia do BJJ Core (não diz qual).
+const EM_USO = "Esse e-mail já está em uso no BJJ Core. Peça outro e-mail ao aluno.";
+
+export function cartaoPortal(a, emailEmUso = false) {
   if (!podeTerAcesso(a)) return "";
   const email = a.emailPortal || "";
   return `<div class="card portal-cartao"><div class="card-cab"><div><h3>Portal do aluno</h3>
-      <small>${email ? `Acesso liberado para <b>${esc(email)}</b>${a.status === "ativo" ? "" : " · suspenso enquanto a matrícula estiver trancada"}` : "O aluno vê as aulas, as fotos e escreve o diário dele em admin-gbsob.vercel.app/aluno."}</small></div></div>
+      <small>${email ? `Acesso liberado para <b>${esc(email)}</b>${a.status === "ativo" ? "" : " · suspenso enquanto a matrícula estiver trancada"}` : `O aluno vê as aulas, as fotos e escreve o diário dele em ${ENDERECO}.`}</small></div></div>
+    ${email && emailEmUso ? `<p class="aviso">${EM_USO}</p>` : ""}
     ${email ? '<button class="btn sec peq" id="portal-tirar">Tirar acesso</button>'
       : `<form class="portal-liberar" novalidate><input class="input" type="email" id="portal-email" placeholder="E-mail do aluno" autocomplete="off" value="">
         <button class="btn peq">Liberar acesso</button></form><p class="aviso" id="portal-erro" hidden></p>`}</div>`;
@@ -24,8 +29,10 @@ export function ligarCartaoPortal(el, store, a, ctx) {
     if (outro) return mostrar(`Esse e-mail já está liberado para ${outro.nome}.`);
     a.emailPortal = email;
     if (store.salvar() === false) { delete a.emailPortal; return; }
-    toast("Acesso liberado. Peça para o aluno abrir admin-gbsob.vercel.app/aluno e tocar em Primeiro acesso.");
+    toast(`Acesso liberado. Peça para o aluno abrir ${ENDERECO} e tocar em Primeiro acesso.`);
     ctx.redesenhar();
+    // Quando o espelho terminar: se o banco recusou o e-mail, a ficha mostra o aviso.
+    store.espelhando?.then(() => { if (store.portal?.emailsEmUso?.().includes(email)) { toast(EM_USO); ctx.redesenhar(); } });
   };
   el.querySelector("#portal-tirar")?.addEventListener("click", async () => {
     if (!await perguntar("Tirar acesso ao portal?", `${a.nome} deixa de entrar no /aluno. O diário dele fica guardado e volta se o acesso for liberado de novo.`, "Tirar acesso", "Cancelar")) return;

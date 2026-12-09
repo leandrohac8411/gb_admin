@@ -8,6 +8,7 @@ import { cabecalho, pessoa, porId, PILL_STATUS, aba, daAba, abasCategoria, ligar
 import { fluxoDoMes, CATEGORIAS_DESPESA } from "../logica/caixa.js";
 import { valorReais } from "../logica/regras-cadastro.js";
 import { formaPadrao, noCartaoRecorrente } from "../logica/cobranca.js";
+import { resumoFechamento, despesasDoFechamento, mesFechado, trocarProfessor, marcarContar } from "../logica/fechamento.js";
 import { mesesCobertos, coberturaDe, cobertosNoMes, ultimoPagamento, valorSugerido, problemaNoLancamento, montarLancamento } from "../logica/lancamento.js";
 
 const estado = { comp: null, filtro: "Todos", visao: "Mensalidades" };
@@ -157,6 +158,65 @@ function fluxoDeCaixa(el, ctx, comp, hoje, kpi) {
         : `<div class="vazio">Nenhuma despesa lançada neste mês.</div>`}</div>`;
 }
 
+const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const diaCurto = iso => { const [a, m, dd] = iso.split("-").map(Number); return `${DIAS[new Date(Date.UTC(a, m - 1, dd)).getUTCDay()]} ${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}`; };
+
+// Fechamento dos professores: aulas dadas no mês × valor por aula. Exceções (quem deu, contar aula vazia) em aulasDadas.
+function professoresDoMes(ctx, comp, hoje, kpi) {
+  const d = ctx.store.dados, r = resumoFechamento(d, comp, hoje), fechado = mesFechado(d.despesas, comp);
+  const profs = [...(d.professores || [])].sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
+  const nomeProf = id => profs.find(p => p.id === id)?.nome || "Sem professor";
+  const dadas = r.aulas.filter(a => a.contou), vazias = r.aulas.filter(a => !a.contou);
+  const linha = a => {
+    const sel = `<select class="input fc-quem" data-quem="${esc(a.id)}" aria-label="Quem deu a aula de ${diaCurto(a.data)}"${fechado ? " disabled" : ""}>
+      ${profs.map(p => `<option value="${esc(p.id)}"${p.id === a.professorId ? " selected" : ""}>${esc(p.nome)}${p.id === a.professorDaTurma ? " (da turma)" : ""}</option>`).join("")}</select>`;
+    return `<div class="fc-aula${a.contou ? "" : " vazia"}"><span class="fc-dia">${diaCurto(a.data)} · ${esc(a.horario || "")}</span>
+      <span class="fc-turma">${esc(a.programa || "Aula")}<small class="muted">${a.alunos ? `${a.alunos} aluno${a.alunos === 1 ? "" : "s"}` : "sem alunos"}${a.professorId !== a.professorDaTurma ? " · substituição" : ""}</small></span>
+      ${a.contou ? sel : ""}
+      ${!a.alunos && !fechado ? `<button class="btn sec peq" data-contar="${esc(a.id)}" data-v="${a.contou ? "0" : "1"}">${a.contou ? "Não contar" : "Contar"}</button>` : ""}</div>`;
+  };
+  const bloco = p => `<details class="fc-prof"><summary><b>${esc(p.nome)}</b>
+      <span class="fc-conta">${p.aulas} aula${p.aulas === 1 ? "" : "s"}${p.semValor ? ' <span class="pill alerta">sem valor por aula</span>' : ` × ${reais(p.valorAula)}`}</span>
+      <b class="fc-total">${reais(p.total)}</b></summary>
+      <div class="fc-aulas">${dadas.filter(a => a.professorId === p.professorId).map(linha).join("")}</div></details>`;
+  const semValor = r.professores.filter(p => p.semValor);
+  return `<div class="kpis">
+      ${kpi("Total a pagar", reais(r.total), `${r.professores.length} professor${r.professores.length === 1 ? "" : "es"}`, "destaque")}
+      ${kpi("Aulas dadas", String(dadas.length), "com presença ou contadas")}
+      ${kpi("Sem alunos", String(vazias.length), "não entram na conta")}
+    </div>
+    <div class="card">
+      <div class="card-cab"><h3>Professores · ${competenciaTexto(comp).toLowerCase()}</h3>
+        ${fechado ? `<span class="fc-fechado"><span class="pill ok">Mês fechado</span> <button class="btn sec peq" id="reabrir">Reabrir</button></span>`
+          : `<button class="btn peq" id="fechar"${r.total > 0 ? "" : " disabled"}>Fechar o mês</button>`}</div>
+      <p class="muted" style="margin:0 0 10px">${fechado ? "As despesas deste fechamento estão no Fluxo de caixa. Para mudar alguma aula, reabra o mês."
+        : "Conta cada aula com presença registrada para o professor da turma. Abra o professor para trocar quem deu a aula."}</p>
+      ${semValor.length ? `<p class="aviso">Sem valor por aula: ${semValor.map(p => esc(p.nome)).join(", ")}. Cadastre em Gestão › Professores.</p>` : ""}
+      ${r.semProfessor ? `<p class="aviso">${r.semProfessor} aula${r.semProfessor === 1 ? "" : "s"} sem professor na turma: não entra${r.semProfessor === 1 ? "" : "m"} na conta.</p>` : ""}
+      ${r.professores.length ? r.professores.map(bloco).join("") : `<div class="vazio">Nenhuma aula dada neste mês ainda.</div>`}
+    </div>
+    ${vazias.length ? `<div class="card"><details class="fc-prof"><summary><b>Aulas sem alunos</b><span class="fc-conta">${vazias.length} aula${vazias.length === 1 ? "" : "s"} · não entram na conta</span></summary>
+      <div class="fc-aulas">${vazias.map(linha).join("")}</div></details></div>` : ""}`;
+}
+
+function ligarProfessores(el, ctx, comp, hoje) {
+  const { store } = ctx, d = store.dados;
+  el.querySelectorAll("[data-quem]").forEach(s => s.onchange = () => { trocarProfessor(d, s.dataset.quem, s.value); store.salvar(); toast("Aula atualizada"); ctx.redesenhar(); });
+  el.querySelectorAll("[data-contar]").forEach(b => b.onclick = () => { marcarContar(d, b.dataset.contar, b.dataset.v === "1"); store.salvar(); ctx.redesenhar(); });
+  el.querySelector("#fechar")?.addEventListener("click", async () => {
+    const r = resumoFechamento(d, comp, hoje), lista = r.professores.filter(p => p.total > 0);
+    if (!await perguntar("Fechar o mês?", `Lança ${lista.length} despesa${lista.length === 1 ? "" : "s"} "Professores" (a pagar) somando ${reais(r.total)}.`, "Fechar o mês", "Cancelar")) return;
+    d.despesas.push(...despesasDoFechamento(r, comp, p => store.novoId(p)));
+    store.salvar(); toast("Mês fechado"); ctx.redesenhar();
+  });
+  el.querySelector("#reabrir")?.addEventListener("click", async () => {
+    const doFech = d.despesas.filter(x => x.fechamento === comp), pagas = doFech.filter(x => x.pago).length;
+    if (!await perguntar("Reabrir o mês?", `Remove ${doFech.length} despesa${doFech.length === 1 ? "" : "s"} do fechamento${pagas ? ` (${pagas} já marcada${pagas === 1 ? "" : "s"} como paga${pagas === 1 ? "" : "s"})` : ""}.`, "Reabrir", "Cancelar")) return;
+    d.despesas = d.despesas.filter(x => x.fechamento !== comp);
+    store.salvar(); toast("Mês reaberto"); ctx.redesenhar();
+  });
+}
+
 export default {
   titulo: "Financeiro",
   montar(el, params, ctx) {
@@ -168,7 +228,7 @@ export default {
         <div class="sm-mes"><button class="btn sec peq" id="ant" aria-label="Mês anterior">‹</button>
           <div class="sm-nome"><b>${competenciaTexto(comp)}</b>${comp !== hoje.slice(0, 7) ? `<button class="link" id="atual">Voltar ao mês atual</button>` : ""}</div>
           <button class="btn sec peq" id="prox" aria-label="Próximo mês">›</button></div>
-        <div class="chips sm-visao">${["Mensalidades", "Fluxo de caixa"].map(v => `<button class="chip${estado.visao === v ? " on" : ""}" data-visao="${v}">${v}</button>`).join("")}</div>
+        <div class="chips sm-visao">${["Mensalidades", "Fluxo de caixa", "Professores"].map(v => `<button class="chip${estado.visao === v ? " on" : ""}" data-visao="${v}">${v}</button>`).join("")}</div>
       </div>`;
     const ligarComum = () => {
       el.querySelector("#ant").onclick = () => { estado.comp = somarMeses(comp, -1); ctx.redesenhar(); };
@@ -176,6 +236,12 @@ export default {
       el.querySelector("#atual")?.addEventListener("click", () => { estado.comp = hoje.slice(0, 7); ctx.redesenhar(); });
       el.querySelectorAll("[data-visao]").forEach(b => b.onclick = () => { estado.visao = b.dataset.visao; ctx.redesenhar(); });
     };
+
+    if (estado.visao === "Professores") {
+      el.innerHTML = cabecalho("Financeiro", "Fechamento do mês: aulas dadas × valor por aula de cada professor.") + seletorMes + professoresDoMes(ctx, comp, hoje, kpi);
+      ligarComum(); ligarProfessores(el, ctx, comp, hoje);
+      return;
+    }
 
     if (estado.visao === "Fluxo de caixa") {
       el.innerHTML = cabecalho("Financeiro", "Entradas e saídas da academia toda (valores fictícios).") + seletorMes + fluxoDeCaixa(el, ctx, comp, hoje, kpi);
@@ -223,7 +289,7 @@ export default {
           const plano = d.planos.find(p => p.id === (m.planoId || a?.plano)), cobre = (Number(m.meses) || 1) > 1 ? ` · cobre ${m.meses} meses` : "";
           const sub = a?.categoria === "kids" ? `resp.: ${esc(a.responsavel?.nome || "—")}${cobre}` : `${esc(plano?.nome || a?.plano || "")}${cobre}`;
           return `<tr><td class="cheia">${a ? `<a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, sub)}</a>` : "—"}</td><td class="${estado.filtro.startsWith("Em atraso") ? "" : "esconde-m"}" data-l="Mês:">${competenciaTexto(m.competencia)}</td>
-            <td data-l="Vence:">${dataLonga(m.vencimento)}</td><td class="num"><b>${reais(m.valor)}</b></td><td>${PILL_STATUS[s]}${m.pagoEm ? `<br><small class="muted">${dataLonga(m.pagoEm)} · ${esc(m.forma || "")}</small>` : ""}</td>
+            <td data-l="Vence:">${dataLonga(m.vencimento)}</td><td class="num"><b>${reais(m.valor)}</b></td><td>${PILL_STATUS[s]}${m.pagoEm ? `<br><small class="muted">${dataLonga(m.pagoEm)} · ${esc(m.forma || "")}</small>` : m.avisoPago ? `<br><small class="aviso-pago" title="O aluno tocou em 'Já paguei' no portal. Confira no extrato e marque como pago.">Aluno avisou que pagou · ${dataLonga(m.avisoPago)}</small>` : ""}</td>
             <td class="num">${s === "pago" ? "" : `<button class="btn sec peq" data-pagar="${esc(m.id)}">Marcar pago</button>`}</td></tr>`;
         }).join("")}</tbody></table>` : `<div class="vazio">Nenhuma mensalidade com esse filtro.</div>`}
         ${cobertos.length && (estado.filtro === "Todos" || estado.filtro === "Pago") ? `<div class="cobertos"><h4>Já pagos por plano de mais meses <small class="muted">${cobertos.length}</small></h4>

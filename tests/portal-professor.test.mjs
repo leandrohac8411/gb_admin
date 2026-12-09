@@ -1,0 +1,82 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { montarEstadoProfessor } from "../js/logica/portal-professor.js";
+
+const HOJE = "2026-12-08"; // terça
+const equipe = () => ({
+  professores: { p1: { nome: "Rafael", programas: ["GB1", "GB2"] }, p2: { nome: "Camila", programas: ["GB1", "GB2", "Kids"] }, p3: { nome: "Bruno", programas: ["Kids"] } },
+  turmas: { t1: { diaSemana: 2, horario: "19:00", programa: "GB1", categoria: "adulto", professorId: "p1" },
+    t0: { diaSemana: 2, horario: "07:00", programa: "GB1", categoria: "adulto", professorId: "p1" },
+    t3: { diaSemana: 6, horario: "10:00", programa: "Kids", categoria: "kids", professorId: "p3" } },
+  escala: {}, cronograma: [], ancoras: [], academia: { nome: "GB" }, convidados: []
+});
+const fontes = (extra = {}) => ({ equipe: equipe(), espelho: { alunos: {}, presencas: { "t1_2026-12-01": ["a1"] } }, trocas: [], assuntos: [], pedidos: [], ...extra });
+
+test("minhas aulas: próximos 28 dias, sem as que já passaram", () => {
+  const e = montarEstadoProfessor(fontes(), "p1", HOJE, "12:00");
+  assert.equal(e.minhasAulas[0].id, "t0_2026-12-08");
+  assert.ok(e.minhasAulas.every(a => a.data >= HOJE));
+  assert.ok(e.minhasAulas.every(a => a.data <= "2027-01-05"));
+  assert.equal(e.minhasAulas.filter(a => a.turmaId === "t1").length, 5); // 08, 15, 22, 29/12 e 05/01
+});
+
+test("troca para outro professor tira da minha agenda e põe na dele", () => {
+  const f = fontes({ trocas: [{ id: "t1_2026-12-15", turmaId: "t1", data: "2026-12-15", de: "p1", para: "p2", em: 1 }] });
+  assert.ok(!montarEstadoProfessor(f, "p1", HOJE).minhasAulas.some(a => a.id === "t1_2026-12-15"));
+  assert.ok(montarEstadoProfessor(f, "p2", HOJE).minhasAulas.some(a => a.id === "t1_2026-12-15"));
+});
+
+test("aula em aberto aparece para quem pode dar, não para o professor só Kids", () => {
+  const f = fontes({ trocas: [{ id: "t1_2026-12-15", turmaId: "t1", data: "2026-12-15", de: "p1", para: null, em: 1 }] });
+  assert.deepEqual(montarEstadoProfessor(f, "p2", HOJE).abertas.map(a => a.id), ["t1_2026-12-15"]);
+  assert.deepEqual(montarEstadoProfessor(f, "p3", HOJE).abertas, []);
+  // quem passou também vê (pode pegar de volta)
+  assert.deepEqual(montarEstadoProfessor(f, "p1", HOJE).abertas.map(a => a.id), ["t1_2026-12-15"]);
+});
+
+test("escala do painel vale quando não há troca; a troca vale por cima", () => {
+  const f = fontes();
+  f.equipe.escala = { "t1_2026-12-22": "p2" };
+  assert.ok(montarEstadoProfessor(f, "p2", HOJE).minhasAulas.some(a => a.id === "t1_2026-12-22"));
+  f.trocas = [{ id: "t1_2026-12-22", turmaId: "t1", data: "2026-12-22", de: "p2", para: "p1", em: 2 }];
+  assert.ok(montarEstadoProfessor(f, "p1", HOJE).minhasAulas.some(a => a.id === "t1_2026-12-22"));
+});
+
+test("aula de hoje: a próxima pelo horário; depois da última, a mais recente", () => {
+  assert.equal(montarEstadoProfessor(fontes(), "p1", HOJE, "06:00").aulaDeHoje.id, "t0_2026-12-08");
+  assert.equal(montarEstadoProfessor(fontes(), "p1", HOJE, "12:00").aulaDeHoje.id, "t1_2026-12-08");
+  assert.equal(montarEstadoProfessor(fontes(), "p1", HOJE, "22:00").aulaDeHoje.id, "t1_2026-12-08");
+  assert.equal(montarEstadoProfessor(fontes(), "p3", HOJE, "12:00").aulaDeHoje, null);
+});
+
+test("presentes: espelho + pedido meu ainda não juntado, sem repetir", () => {
+  const f = fontes({ pedidos: [{ id: "t1_2026-12-01", turmaId: "t1", data: "2026-12-01", alunoIds: ["a1", "a2"] }] });
+  assert.deepEqual(montarEstadoProfessor(f, "p1", HOJE).presentes("t1", "2026-12-01").sort(), ["a1", "a2"]);
+});
+
+test("assunto da aula pelo id", () => {
+  const f = fontes({ assuntos: [{ id: "t1_2026-12-15", texto: "Raspagem de gancho" }] });
+  assert.equal(montarEstadoProfessor(f, "p1", HOJE).assunto("t1_2026-12-15"), "Raspagem de gancho");
+});
+
+test("plano do dia: o professor troca o conteúdo da grade só naquela aula", () => {
+  const f = fontes({ assuntos: [
+    { id: "t1_2026-12-15", texto: "", tema: "Raspagem de gancho", tecnicas: ["Gancho por dentro", "Drill em dupla"] },
+    { id: "t1_2026-12-22", texto: "Só assunto" }] });
+  const e = montarEstadoProfessor(f, "p1", HOJE);
+  assert.deepEqual(e.planoDoDia("t1_2026-12-15"), { tema: "Raspagem de gancho", tecnicas: ["Gancho por dentro", "Drill em dupla"] });
+  assert.equal(e.planoDoDia("t1_2026-12-22"), null);
+  assert.equal(e.planoDoDia("t1_2026-12-29"), null);
+  assert.equal(e.assunto("t1_2026-12-15"), "");
+});
+
+test("aulas anteriores: as minhas dos últimos 90 dias, da mais recente para a mais antiga", () => {
+  const f = fontes({ equipe: { ...equipe(), escala: { "t1_2026-11-24": "p2" } } });
+  const e = montarEstadoProfessor(f, "p1", HOJE);
+  const ids = e.aulasPassadas.map(a => a.id);
+  assert.equal(ids[0], "t1_2026-12-01");
+  assert.ok(e.aulasPassadas.every(a => a.data < HOJE && a.data >= "2026-09-09"));
+  assert.ok(e.aulasPassadas.some(a => a.data < "2026-10-01"));
+  assert.ok(!ids.includes("t1_2026-11-24")); // passou para a Camila
+  assert.ok(!ids.includes("t3_2026-12-05")); // não é dele
+});

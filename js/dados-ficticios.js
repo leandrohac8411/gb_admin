@@ -23,11 +23,11 @@ const SOBRENOMES = ["Almeida", "Barbosa", "Cardoso", "Duarte", "Esteves", "Faria
   "Nogueira", "Oliveira", "Pereira", "Queiroz", "Ribeiro", "Santos", "Teixeira", "Vasconcelos", "Xavier", "Ávila"];
 
 const PROFESSORES = [
-  { id: "p1", nome: "Rafael Monteiro", faixa: "preta", graus: 2 },
-  { id: "p2", nome: "Camila Duarte", faixa: "preta", graus: 1 },
-  { id: "p3", nome: "Bruno Teixeira", faixa: "marrom", graus: 3 },
-  { id: "p4", nome: "Diego Farias", faixa: "preta", graus: 0 },
-  { id: "p5", nome: "Lucas Prado", faixa: "marrom", graus: 1 }
+  { id: "p1", nome: "Rafael Monteiro", faixa: "preta", graus: 2, valorAula: 50, programas: ["GB1", "GB2"] },
+  { id: "p2", nome: "Camila Duarte", faixa: "preta", graus: 1, valorAula: 50, programas: ["GB1", "GB2", "Kids"] },
+  { id: "p3", nome: "Bruno Teixeira", faixa: "marrom", graus: 3, valorAula: 40, programas: ["GB2", "Kids"] },
+  { id: "p4", nome: "Diego Farias", faixa: "preta", graus: 0, valorAula: 50, programas: ["GB1", "GB2"] },
+  { id: "p5", nome: "Lucas Prado", faixa: "marrom", graus: 1, valorAula: 40, programas: ["GB1", "Kids"] }
 ];
 
 // Grade real da GB Sobradinho (adulto). Programas e professores são fictícios.

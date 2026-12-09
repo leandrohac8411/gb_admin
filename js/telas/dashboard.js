@@ -8,6 +8,7 @@ import { temaDaAula } from "../logica/tema.js";
 import { icone } from "../menu.js";
 import { rotina, linhaDoTempo, TIPOS_TEMPO } from "../logica/rotina.js";
 import { cabecalho, nomeProfessor } from "./comum.js";
+import { limiteDoStore } from "../logica/academia.js";
 
 const estado = { semanas: 8, tipo: "", limite: 25 };
 const IC_TEMPO = { checkin: "checkins", pagamento: "financeiro", graduacao: "graduacoes", matricula: "alunos", outros: "relogio" };
@@ -67,7 +68,9 @@ export default {
       r.inadimplentes && ["financeiro", "financeiro", `${r.inadimplentes} com mensalidade atrasada`, "cobre pelo WhatsApp ou na recepção"]
     ].filter(Boolean);
 
-    el.innerHTML = cabecalho("Dashboard", "GB Sobradinho – Gestão completa da sua academia") +
+    const lim = limiteDoStore(store);
+    el.innerHTML = cabecalho("Dashboard", `${esc(d.config?.academia?.nome || "BJJ Core")} – Gestão completa da sua academia`) +
+      (lim && lim.nivel !== "ok" ? `<div class="aviso-plano ${lim.nivel}">${esc(lim.texto)}</div>` : "") +
       `<section class="stats">
         <a class="stat vermelho" href="#alunos"><div class="stat-topo">${icone("alunos")}${novosMes ? `<span class="pilula boa">↑ +${novosMes} no mês</span>` : ""}</div>
           <div class="stat-rot">Alunos ativos</div><strong>${r.ativos}</strong><div class="stat-pe">${r.ativos - r.kids} adultos · ${r.kids} kids</div>

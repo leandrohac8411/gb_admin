@@ -5,13 +5,18 @@ import { hojeISO, somarDias, segundaDaSemana, diasEntre } from "../logica/datas.
 import { semanaDoCiclo, CICLO_SEMANAS } from "../logica/ciclo.js";
 import { aptidao } from "../logica/graduacao.js";
 import { CATEGORIAS_TECNICAS } from "../dados-extras.js";
-import { lerCurriculo, diaDeReferencia, aplicarCurriculo } from "../logica/tema.js";
+import { lerCurriculo, diaDeReferencia, aplicarCurriculo, tecnicasEmLinhas, linhasEmTecnicas, camposDaFolha } from "../logica/tema.js";
 import { icone } from "../menu.js";
 import { cabecalho, pessoa, faixaCelula, etiquetaPrograma, porId, DIAS_CURTOS, daAba, abasCategoria, ligarAbas } from "./comum.js";
 import { aulas30 } from "./alunos.js";
 import { problemaNaFoto } from "../logica/cadastro-rosto.js";
 import { salvarComAviso } from "../logica/mesclar.js";
 import { professorTreina } from "../logica/professor-aluno.js";
+import { valorReais } from "../logica/regras-cadastro.js";
+import { emailValido } from "../logica/portal.js";
+import { excluirProfessor } from "../logica/escala.js";
+
+const PROGRAMAS = ["GB1", "GB2", "Kids"];
 
 const erroEm = (el, sel, msg) => { const e = el.querySelector(sel); e.textContent = msg; e.hidden = false; };
 const opcoes = (lista, atual) => lista.map(v => Array.isArray(v) ? v : [v, v]).map(([v, t]) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(t)}</option>`).join("");
@@ -41,6 +46,18 @@ function formProfessor(store, prof, pronto) {
       <div class="field cheio"><label for="pr-nome">Nome</label><input class="input" id="pr-nome" value="${esc(p.nome)}" autocomplete="off"></div>
       <div class="field"><label for="pr-faixa">Faixa</label><select class="input" id="pr-faixa">${opcoes(FAIXAS.map(f => [f, nomeFaixa(f)]), p.faixa)}</select></div>
       <div class="field"><label for="pr-graus">Graus</label><select class="input" id="pr-graus">${opcoes(["0", "1", "2", "3", "4", "5", "6"], String(p.graus))}</select></div>
+      <div class="field"><label for="pr-desde">Faixa desde <small class="muted">opcional</small></label><input class="input" type="month" id="pr-desde" value="${esc(p.faixaDesde || "")}"></div>
+      <div class="field"><label for="pr-nasc">Nascimento <small class="muted">opcional</small></label><input class="input" type="date" id="pr-nasc" value="${esc(p.nascimento || "")}"></div>
+      <div class="field"><label for="pr-sexo">Sexo <small class="muted">opcional</small></label><select class="input" id="pr-sexo">${opcoes([["", "—"], ["M", "Masculino"], ["F", "Feminino"]], p.sexo || "")}</select></div>
+      <div class="field"><label for="pr-peso">Peso (kg) <small class="muted">opcional</small></label><input class="input" type="text" inputmode="decimal" id="pr-peso" value="${p.peso ? esc(String(p.peso).replace(".", ",")) : ""}" placeholder="Ex.: 82,5"></div>
+      <div class="field cheio"><label for="pr-tel">Telefone <small class="muted">opcional</small></label><input class="input" type="tel" id="pr-tel" maxlength="20" value="${esc(p.telefone || "")}" placeholder="(61) 99999-0000">
+        <small class="muted">Faixa, nascimento, sexo, peso e telefone aparecem no Perfil do portal do professor (só para ele).</small></div>
+      <div class="field cheio"><label for="pr-valor">Valor por aula (R$) <small class="muted">opcional</small></label><input class="input" type="text" inputmode="decimal" id="pr-valor" value="${p.valorAula ? esc(String(p.valorAula).replace(".", ",")) : ""}" placeholder="Ex.: 50">
+        <small class="muted">Usado no fechamento do mês (Financeiro › Professores): aulas dadas × valor.</small></div>
+      <div class="field cheio"><label>Programas que pode dar</label><div class="chips" id="pr-progs">${PROGRAMAS.map(x => `<button type="button" class="chip${(p.programas || []).includes(x) ? " on" : ""}" data-prog="${x}">${x}</button>`).join("")}</div>
+        <small class="muted">Na Escala e nas trocas de aula, ele só aparece para as turmas desses programas (GB1+GB2 exige os dois).</small></div>
+      <div class="field cheio"><label for="pr-email">E-mail de acesso ao portal do professor <small class="muted">opcional</small></label><input class="input" type="email" id="pr-email" value="${esc(p.email || "")}" autocomplete="off" inputmode="email" maxlength="254" placeholder="professor@email.com">
+        <small class="muted">Preenchido, libera o /professor: agenda, trocas de aula e presença pela foto. Ele não vê o financeiro nem a ficha dos alunos.</small></div>
       <div class="field cheio"><label class="check"><input type="checkbox" id="pr-treina"${fichaAluno ? " checked" : ""}> <b>Também treina</b> (fica como professor e aluno)</label>
         <small class="muted">${fichaAluno ? `Ficha de aluno: <a href="#aluno/${encodeURIComponent(fichaAluno.id)}">${esc(fichaAluno.nome)}</a>. A presença, a frequência e a graduação dele contam lá.`
           : "Desmarcado, ele aparece só como professor. Marcando, ganha uma ficha de aluno (sem mensalidade): na foto da aula aparece \"Treinou\" e a presença conta para a frequência e a graduação."}</small></div>
@@ -48,6 +65,7 @@ function formProfessor(store, prof, pronto) {
       <p class="aviso cheio" id="pr-erro" hidden></p>
       <div class="acoes cheio"><button type="button" class="btn ghost" id="pr-x">Cancelar</button><button class="btn">${prof ? "Salvar" : "Cadastrar"}</button></div></form>`;
     el.querySelector("#pr-x").onclick = fechar;
+    el.querySelectorAll("[data-prog]").forEach(b => b.onclick = () => b.classList.toggle("on"));
     const foto = el.querySelector("#pr-foto");
     let urlPrevia = null;
     if (foto) foto.onchange = () => {
@@ -71,7 +89,19 @@ function formProfessor(store, prof, pronto) {
       if (nome.length < 3) return erroEm(el, "#pr-erro", "Escreva o nome do professor.");
       const arq = foto?.files?.[0], problema = problemaNaFoto(arq);
       if (problema) return erroEm(el, "#pr-erro", problema);
-      const campos = { nome, faixa: el.querySelector("#pr-faixa").value, graus: Number(el.querySelector("#pr-graus").value) };
+      const textoValor = el.querySelector("#pr-valor").value.trim(), valorAula = textoValor ? valorReais(textoValor.replace(",", "."), 10000) : null;
+      if (textoValor && valorAula == null) return erroEm(el, "#pr-erro", "Confira o valor por aula: entre R$ 0,01 e R$ 10.000.");
+      const textoEmail = el.querySelector("#pr-email").value.trim(), email = textoEmail ? emailValido(textoEmail) : "";
+      if (textoEmail && !email) return erroEm(el, "#pr-erro", "Confira o e-mail de acesso.");
+      if (email && store.dados.professores.some(x => x !== prof && emailValido(x.email) === email)) return erroEm(el, "#pr-erro", "Esse e-mail já é de outro professor.");
+      const programas = [...el.querySelectorAll("[data-prog].on")].map(b => b.dataset.prog);
+      const textoPeso = el.querySelector("#pr-peso").value.trim().replace(",", "."), peso = textoPeso ? Number(textoPeso) : null;
+      if (textoPeso && !(peso >= 20 && peso <= 250)) return erroEm(el, "#pr-erro", "Confira o peso: entre 20 e 250 kg.");
+      const nascimento = el.querySelector("#pr-nasc").value;
+      if (nascimento && (nascimento > hojeISO() || nascimento < "1920-01-01")) return erroEm(el, "#pr-erro", "Confira a data de nascimento.");
+      const campos = { nome, faixa: el.querySelector("#pr-faixa").value, graus: Number(el.querySelector("#pr-graus").value), valorAula, programas, email,
+        faixaDesde: el.querySelector("#pr-desde").value, nascimento, sexo: el.querySelector("#pr-sexo").value, peso: peso ? Math.round(peso * 10) / 10 : null,
+        telefone: el.querySelector("#pr-tel").value.trim().slice(0, 20) };
       let alvo = prof;
       if (prof) Object.assign(prof, campos); else { alvo = { id: store.novoId("p"), ...campos }; store.dados.professores.push(alvo); }
       const ficha = professorTreina(store.dados, alvo, el.querySelector("#pr-treina").checked, { hoje: hojeISO(), novoId: px => store.novoId(px), real: store.modo === "painel" });
@@ -98,19 +128,37 @@ export const professores = {
           <div class="pessoa">${r?.mini ? `<img class="av" src="${esc(r.mini)}" alt="" style="object-fit:cover">` : `<span class="av">${esc(iniciais(p.nome))}</span>`}<div><b>Prof. ${esc(p.nome)}</b><small>${nomeFaixa(p.faixa)}${p.graus ? ` · ${p.graus}º grau` : ""}${store.modo === "painel" ? ` · ${r?.descritores?.length ? "rosto cadastrado" : "sem foto do rosto"}` : ""}</small></div></div>
           ${faixaSVG(p.faixa === "preta" ? "preta" : p.faixa, Math.min(4, p.graus))}
           <div class="dados" style="grid-template-columns:repeat(3,1fr)"><div><small>Turmas</small><b>${turmas.length}</b></div><div><small>Alunos 30d</small><b>${alunosUnicos}</b></div><div><small>Presenças 30d</small><b>${cks.length}</b></div></div>
+          <div class="chips">${(p.programas || []).length ? p.programas.map(x => `<span class="pill info">${esc(x)}</span>`).join(" ") : '<span class="pill alerta">sem programas</span>'}${p.email ? ' <span class="pill ok">portal liberado</span>' : ""}</div>
           <div class="chips">${turmas.length ? turmas.map(t => `<span class="chip">${DIAS_CURTOS[t.diaSemana]} ${horaTexto(t.horario)}</span>`).join("") : '<span class="muted" style="font-size:12px">Sem turmas</span>'}</div>
-          <div class="prof-acoes"><button class="btn sec peq" data-editar="${esc(p.id)}">${store.modo === "painel" ? "Editar e foto" : "Editar"}</button>${turmas.length ? "" : `<button class="btn sec peq" data-excluir="${esc(p.id)}">Excluir</button>`}</div>
+          <div class="prof-acoes"><button class="btn sec peq" data-editar="${esc(p.id)}">${store.modo === "painel" ? "Editar e foto" : "Editar"}</button><button class="btn sec peq" data-excluir="${esc(p.id)}">Excluir</button></div>
         </div>`;
       }).join("")}</div>`;
     el.querySelector("#novo").onclick = () => formProfessor(store, null, ctx.redesenhar);
     el.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => formProfessor(store, d.professores.find(p => p.id === b.dataset.editar), ctx.redesenhar));
-    el.querySelectorAll("[data-excluir]").forEach(b => b.onclick = async () => {
-      if (!await perguntar("Excluir professor?", "Ele não tem turmas, então pode sair da equipe. O rosto dele, se tiver, também sai do banco.", "Excluir", "Cancelar")) return;
-      const id = b.dataset.excluir, tinhaRosto = !!rostoDe(store, id);
-      d.professores = d.professores.filter(p => p.id !== id);
+    // Excluir: com turmas, escolhe antes para quem elas passam (e as substituições dele vão junto).
+    const excluir = (id, para) => {
+      const tinhaRosto = !!rostoDe(store, id);
+      excluirProfessor(d, id, para);
       if (store.salvar() === false) return;
       if (tinhaRosto) import("../nuvem/dados.js").then(m => m.apagarRosto(id)).catch(e => console.error(e));
-      toast("Professor excluído"); ctx.redesenhar();
+      toast(para ? `Professor excluído · turmas com ${d.professores.find(x => x.id === para)?.nome || "o outro"}` : "Professor excluído"); ctx.redesenhar();
+    };
+    el.querySelectorAll("[data-excluir]").forEach(b => b.onclick = async () => {
+      const id = b.dataset.excluir, p = d.professores.find(x => x.id === id), n = d.turmas.filter(t => t.professorId === id).length;
+      if (!n) {
+        if (await perguntar(`Excluir ${p.nome}?`, "Ele sai da equipe. O rosto dele, se tiver, também sai do banco.", "Excluir", "Cancelar")) excluir(id, null);
+        return;
+      }
+      const outros = d.professores.filter(x => x.id !== id);
+      if (!outros.length) { toast("Cadastre outro professor antes: as turmas dele precisam de alguém."); return; }
+      abrirFolha((f, fechar) => {
+        f.innerHTML = `<h3>Excluir ${esc(p.nome)}</h3>
+          <p class="muted" style="margin:0">Ele tem ${n} turma${n === 1 ? "" : "s"}. Elas passam para o professor escolhido, junto com as aulas em que ele ia substituir alguém. O histórico de presenças não muda.</p>
+          <div class="field cheio"><label for="ex-para">Passar as turmas para</label><select class="input" id="ex-para">${outros.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("")}</select></div>
+          <div class="acoes"><button class="btn ghost" id="ex-cancelar">Cancelar</button><button class="btn" id="ex-ok">Passar turmas e excluir</button></div>`;
+        f.querySelector("#ex-cancelar").onclick = fechar;
+        f.querySelector("#ex-ok").onclick = () => { const para = f.querySelector("#ex-para").value; fechar(); excluir(id, para); };
+      });
     });
   }
 };
@@ -179,26 +227,38 @@ export const acompanhamentos = {
 // ---------- Cronogramas ----------
 const estadoCr = { programa: "GB1" };
 
-const linhasTecnicas = tecnicas => (tecnicas || []).map(t => t.categoria ? `${t.nome} | ${t.categoria}` : t.nome).join("\n");
-const lerTecnicas = texto => texto.split("\n").map(l => l.split("|")).filter(p => p[0].trim())
-  .map(([nome, categoria]) => ({ nome: nome.trim().slice(0, 200), categoria: String(categoria || "").trim().slice(0, 40) }));
-
+// Campos como na folha da GB: tema (posição: título), defesa pessoal (subtítulo + técnicas), jiu-jitsu esportivo,
+// treino educativo, treino específico e tópico. Técnica por linha: "05. Nome | categoria" (número e categoria opcionais).
 function formSemana(store, s, pronto) {
   abrirFolha((f, fechar) => {
-    const bloco = (letra, a) => `<div class="secao">Aula ${letra} <small class="muted" style="text-transform:none;letter-spacing:0;font-weight:600">${letra === "A" ? "segunda e terça" : "quarta e quinta"}</small></div>
-      <div class="field cheio"><label for="c-tema${letra}">Tema da aula ${letra}</label><input class="input" id="c-tema${letra}" value="${esc(a?.tema || "")}"></div>
-      <div class="field cheio"><label for="c-tec${letra}">Técnicas (uma por linha; opcional: técnica | posição)</label><textarea class="input" id="c-tec${letra}" rows="4">${esc(linhasTecnicas(a?.tecnicas))}</textarea></div>`;
+    const campo = (id, rotulo, valor, extra = "") => `<div class="field cheio"><label for="${id}">${rotulo}</label><input class="input" id="${id}" value="${esc(valor || "")}"${extra}></div>`;
+    const texto = (id, rotulo, valor, linhas = 3) => `<div class="field cheio"><label for="${id}">${rotulo}</label><textarea class="input" id="${id}" rows="${linhas}">${esc(valor || "")}</textarea></div>`;
+    const bloco = (letra, a) => {
+      const tecs = a?.tecnicas || [];
+      return `<div class="secao">Aula ${letra} <small class="muted" style="text-transform:none;letter-spacing:0;font-weight:600">${letra === "A" ? "segunda e terça" : "quarta e quinta"}</small></div>
+      ${campo(`c-tema${letra}`, `Tema da aula ${letra} (ex.: Guarda por cima: abrir a guarda em pé)`, a?.tema)}
+      ${campo(`c-def${letra}`, "Defesa pessoal: subtítulo (ex.: Strike)", a?.defesa, ' maxlength="40"')}
+      ${texto(`c-tecd${letra}`, "Técnicas de defesa pessoal (uma por linha; ex.: 05. Defesa de chute frontal | Quedas)", tecnicasEmLinhas(tecs.filter(t => t.secao === "defesa")), 2)}
+      ${texto(`c-tec${letra}`, "Técnicas do jiu-jitsu esportivo (uma por linha)", tecnicasEmLinhas(tecs.filter(t => t.secao !== "defesa")), 3)}
+      ${campo(`c-edu${letra}`, "Treino educativo", a?.educativo, ' maxlength="200"')}
+      ${campo(`c-esp${letra}`, "Treino específico", a?.especifico, ' maxlength="80"')}
+      ${campo(`c-top${letra}`, "Tópicos", a?.topico, ' maxlength="120"')}`;
+    };
     f.innerHTML = `<h3>${esc(s.programa)} · semana ${s.semana}</h3><form class="campos" novalidate>
       ${bloco("A", s.aulaA)}${bloco("B", s.aulaB)}
       <p class="aviso cheio" id="c-erro" hidden></p>
       <div class="acoes cheio"><button type="button" class="btn ghost" id="c-x">Cancelar</button><button class="btn">Salvar</button></div></form>`;
     f.querySelector("#c-x").onclick = fechar;
+    const ler = letra => {
+      const v = id => f.querySelector(`#${id}${letra}`).value;
+      return { tema: v("c-tema").trim(), tecnicas: [...linhasEmTecnicas(v("c-tecd"), "defesa"), ...linhasEmTecnicas(v("c-tec"), "esportivo")],
+        ...camposDaFolha({ defesa: v("c-def"), educativo: v("c-edu"), especifico: v("c-esp"), topico: v("c-top") }) };
+    };
     f.querySelector("form").onsubmit = e => {
       e.preventDefault();
-      const tA = f.querySelector("#c-temaA").value.trim(), tB = f.querySelector("#c-temaB").value.trim();
-      if (!tA && !tB) return erroEm(f, "#c-erro", "Escreva o tema de pelo menos uma das aulas.");
-      s.aulaA = { tema: tA, tecnicas: lerTecnicas(f.querySelector("#c-tecA").value) };
-      s.aulaB = { tema: tB, tecnicas: lerTecnicas(f.querySelector("#c-tecB").value) };
+      const aA = ler("A"), aB = ler("B");
+      if (!aA.tema && !aB.tema) return erroEm(f, "#c-erro", "Escreva o tema de pelo menos uma das aulas.");
+      s.aulaA = aA; s.aulaB = aB;
       store.salvar(); fechar(); toast("Semana salva"); pronto();
     };
   });

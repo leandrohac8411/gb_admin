@@ -3,12 +3,13 @@ import { salvarFoto, salvarAula } from "../dados.js";
 import { comprimirImagem } from "../foto.js";
 import { esc, dataCurta, mesAno, toast, fotoSegura } from "../ui/util.js";
 import { pintarFoto } from "./comum.js";
+import { tituloDaAula, semanaDaAula, DIFICULDADES, nivelDificuldade } from "../logica/tecnicas.js";
 
 const FILTROS = [["todas", "Todas"], ["dificeis", "Mais difíceis"], ["GB1", "GB1"], ["GB2", "GB2"]];
 let filtro = "todas";
 
-export const tituloAula = a => a.realizada?.temaLivre ||
-  (a.tecnicas?.length ? a.tecnicas.slice(0, 2).map(t => t.nome).join(" · ") : `Semana ${a.realizada?.semana ?? "?"} · aula ${a.realizada?.aula ?? "?"}`);
+// Título: tema livre, técnicas marcadas ou o tema do currículo (turma GB1 + GB2: o de cada programa).
+export const tituloAula = (a, e) => tituloDaAula(a, e?.curriculo, e?.ancoras);
 
 export default {
   menu: "diario",
@@ -19,18 +20,20 @@ export default {
       filtro === "todas" ? true : filtro === "dificeis" ? a.dificuldade >= 4 : filtro === "foto" ? !!a.fotoId : a.realizada?.programa === filtro);
     const revisar = paraRevisar(e.aulas);
     let mesAtual = "";
+    // Cabeçalho do mês com quantas aulas teve (a lista fica longa: ajuda a se achar).
+    const porMes = lista.reduce((t, a) => { const m = mesAno(a.data); t[m] = (t[m] || 0) + 1; return t; }, {});
+    const rosto = d => DIFICULDADES.find(x => x.valor === nivelDificuldade(d))?.rosto || "";
     const itens = lista.map(a => {
       const m = mesAno(a.data);
-      const cab = m !== mesAtual ? `<div class="month">${m}</div>` : "";
+      const cab = m !== mesAtual ? `<div class="month">${m}<span>${porMes[m]} aula${porMes[m] === 1 ? "" : "s"}</span></div>` : "";
       mesAtual = m;
       return `${cab}<div class="entry">
         <label class="img" data-foto="${a.fotoId || ""}" data-aula="${a.id}" ${fotoSegura(a.fotoMini) ? `style="background-image:url(${fotoSegura(a.fotoMini)})"` : ""} ${a.fotoId ? "" : 'title="Adicionar foto"'}>${a.fotoId ? "" : "＋"}
           ${a.fotoId ? "" : `<input type="file" accept="image/*" hidden data-up="${a.id}">`}</label>
         <a href="#aula/${a.id}" style="color:inherit;text-decoration:none;min-width:0">
-          <small>${dataCurta(a.data)} · ${esc(a.realizada?.programa || "")}${a.realizada?.semana ? " · Semana " + a.realizada.semana : ""}</small>
-          <h5>${esc(tituloAula(a))}</h5>
-          <div class="dots" aria-label="Dificuldade ${a.dificuldade} de 5">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= a.dificuldade ? "f" : ""}"></i>`).join("")}</div>
-        </a></div>`;
+          <h5>${esc(tituloDaAula(a, e.curriculo, e.ancoras, { curto: true }))}</h5>
+          <small>${[dataCurta(a.data), semanaDaAula(a, e.ancoras)].filter(Boolean).map(esc).join(" · ")}</small>
+        </a>${a.dificuldade ? `<span class="dif" title="Como foi a aula">${rosto(a.dificuldade)}</span>` : ""}</div>`;
     }).join("");
 
     el.innerHTML = `

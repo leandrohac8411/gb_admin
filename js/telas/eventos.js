@@ -105,7 +105,7 @@ export default {
       `<div class="chips">${["Próximos", "Passados"].map(t => `<button class="chip${estado.quando === t ? " on" : ""}" data-q="${t}">${t} · ${t === "Próximos" ? proximos.length : passados.length}</button>`).join("")}</div>
       ${lista.length ? `<div class="grade3">${lista.map(e => `<div class="card evento">
           <div class="ev-data"><b>${esc(e.data.slice(8))}</b><small>${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(e.data.slice(5, 7)) - 1]}</small></div>
-          <div class="ev-info"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill info">${esc(e.tipo)}</span>${pillPublico(e.publico)}</div>
+          <div class="ev-info"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill info">${esc(e.tipo)}</span>${pillPublico(e.publico)}${e.criadoPor ? `<span class="pill">Prof. ${esc(ctx.store.dados.professores.find(p => p.id === e.criadoPor)?.nome || "removido")}</span>` : ""}</div>
             <h3>${esc(e.titulo)}</h3><small class="muted">${esc(horaTexto(e.hora))} · ${esc(e.local)}${precoAtual(e, hoje) ? ` · <b>${esc(textoLote(precoAtual(e, hoje)))}</b>` : ""}</small>
             ${e.descricao ? `<p class="muted" style="margin:6px 0 0;font-size:12.5px">${esc(e.descricao)}</p>` : ""}
             <div class="progresso" style="margin-top:10px"><i style="width:${Math.min(100, Math.round(e.inscritos.length / e.vagas * 100))}%"></i></div>

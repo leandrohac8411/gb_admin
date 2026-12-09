@@ -45,6 +45,10 @@ export function gerarExtras(hojeISO, alunos, turmas = []) {
   const turmaId = (dia, hora) => turmas.find(t => t.diaSemana === dia && t.horario === hora)?.id || null;
   const cronograma = cronogramaExemplo();
   return {
+    // Fechamento dos professores: só as exceções (substituição ou aula sem aluno que conta).
+    aulasDadas: [],
+    // Convidados que treinaram (só o nome); na 3ª aula viram prospect.
+    convidados: [],
     planos: [
       { id: "Mensal", nome: "Mensal", meses: 1, valor: 280, ativo: true, descricao: "Treinos livres na grade adulta." },
       { id: "Trimestral", nome: "Trimestral", meses: 3, valor: 750, ativo: true, descricao: "3 meses com desconto." },
@@ -173,4 +177,4 @@ export function gerarExtras(hojeISO, alunos, turmas = []) {
   };
 }
 
-export const COLECOES_EXTRAS = ["despesas", "eventos", "avaliacoes", "planos", "produtos", "prospects", "modelosAula", "habilidades", "modelosDoc", "modelosMsg", "perfis", "usuarios", "comunicacoes", "acompanhamentos", "contratos", "cronograma"];
+export const COLECOES_EXTRAS = ["despesas", "eventos", "avaliacoes", "planos", "produtos", "prospects", "modelosAula", "habilidades", "modelosDoc", "modelosMsg", "perfis", "usuarios", "comunicacoes", "acompanhamentos", "contratos", "cronograma", "aulasDadas", "convidados"];

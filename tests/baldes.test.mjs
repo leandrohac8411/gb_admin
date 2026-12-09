@@ -52,7 +52,7 @@ test("diferencas: editar um campo grava só aquele item", () => {
   dados.mensalidades[3].pagoEm = HOJE;
   const { escritas } = diferencas(base, dados, () => 1);
   assert.equal(escritas.length, 1);
-  assert.equal(escritas[0].doc, "mensalidades");
+  assert.equal(escritas[0].doc, `mensalidades-${dados.mensalidades[3].competencia.slice(0, 4)}`);
   assert.deepEqual(Object.keys(escritas[0].itens), [dados.mensalidades[3].id]);
   assert.equal(escritas[0].itens[dados.mensalidades[3].id].pagoEm, HOJE);
 });
@@ -186,4 +186,29 @@ test("excluir aluno mantém no caixa as mensalidades que ele já pagou (achado n
   assert.ok(!r.checkins.some(c => c.alunoId === alvo.id), "presenças saem");
   const tl = linhaDoTempo(r, pagas[0].pagoEm, { tipo: "pagamento" });
   assert.ok(tl.some(x => x.titulo === `${alvo.nome} pagou a mensalidade`), "a linha do tempo mostra o nome guardado");
+});
+
+// Multiacademia (plano 2026-12-05, Task 2): mensalidades num documento por ano (o Firestore aceita até 1 MiB por documento).
+test("mensalidades separadas pelo ano da competência", () => {
+  assert.equal(chaveDe("mensalidades", { competencia: "2026-11" }), "mensalidades-2026");
+  assert.equal(chaveDe("mensalidades", { competencia: "" }), "mensalidades-0000");
+  assert.equal(chaveDe("mensalidades", {}), "mensalidades-0000");
+  assert.equal(chaveDe("mensalidades", { competencia: "lixo" }), "mensalidades-0000");
+});
+
+test("mensalidades de anos diferentes vão para documentos diferentes e voltam iguais", () => {
+  const d = preparado();
+  d.mensalidades = [
+    { id: "m1", alunoId: "a", competencia: "2025-12", vencimento: "2025-12-10", valor: 200, pagoEm: null },
+    { id: "m2", alunoId: "a", competencia: "2026-01", vencimento: "2026-01-10", valor: 200, pagoEm: null },
+    { id: "m3", alunoId: "a", competencia: "2026-02", vencimento: "2026-02-10", valor: 200, pagoEm: null }
+  ];
+  const docs = paraDocs(d);
+  assert.deepEqual(Object.keys(docs).filter(k => k.startsWith("mensalidades")).sort(), ["mensalidades-2025", "mensalidades-2026"]);
+  assert.deepEqual(Object.keys(docs["mensalidades-2026"].itens).sort(), ["m2", "m3"]);
+  const volta = deDocs(docs);
+  assert.deepEqual(volta.dados.mensalidades.map(m => m.id), ["m1", "m2", "m3"]);
+  volta.dados.mensalidades.push({ id: "m4", alunoId: "a", competencia: "2026-03", vencimento: "2026-03-10", valor: 200, pagoEm: null });
+  const { escritas } = diferencas(volta.base, volta.dados, () => 1);
+  assert.deepEqual(escritas.map(e => e.doc), ["mensalidades-2026"]);
 });

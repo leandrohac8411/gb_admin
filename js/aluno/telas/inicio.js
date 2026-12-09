@@ -6,6 +6,7 @@ import { anelSVG } from "../ui/graficos.js";
 import { esc, temaCurto, saudacao, iniciais, horaTexto, numero, fotoSegura, dataLonga } from "../ui/util.js";
 import { turmasDoDia, conteudoPrevisto, pintarFoto, minutosAgora, minutosDe } from "./comum.js";
 import { resumoBotaoEventos } from "../../logica/portal-eventos.js";
+import { avisoDoInicio } from "../../logica/portal-financeiro.js";
 
 const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h3M13.5 14h3M7.5 17.5h3"/></svg>';
 const KIMONO = '<svg class="kimono" viewBox="0 0 64 48" aria-hidden="true"><path d="M24 5h16l4 2 14 9-6 11-6-3v19H18V24l-6 3-6-11 14-9z"/><path d="m24 5 8 13 8-13M32 18v25"/><path d="M26 6.5 32 18l-8 10M38 6.5 32 18"/><path d="M18 30h28"/><path d="m29 30-3 8M35 30l3 8"/><path d="M14 18.5 18 24M50 18.5 46 24"/></svg>';
@@ -34,6 +35,11 @@ export default {
     const turmas = turmasDoDia(e.grade, hoje);
     const semGB1 = semanaDoCiclo(hoje, e.ancoras, "GB1");
     let proxMarcada = false;
+    // Mensalidade atrasada ou vencendo em até 5 dias: um toque abre Pagamentos › A pagar.
+    const pag = avisoDoInicio(e.financeiro, hoje), avisou = pag && ((e.avisosPagamento || []).includes(pag.mensalidade.id) || pag.mensalidade.avisado);
+    const reais = v => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const avisoPag = pag && !avisou ? `<a class="aviso-pag ${pag.tipo}" href="#pagamentos/aPagar"><b>${pag.tipo === "atrasado" ? "Mensalidade em atraso" : "Mensalidade vencendo"}</b>
+      <span>${pag.tipo === "atrasado" ? "venceu" : "vence"} ${dataLonga(pag.mensalidade.vencimento)} · ${reais(pag.mensalidade.valor)}</span><i aria-hidden="true">›</i></a>` : "";
 
     const linhas = turmas.map(t => {
       const feito = e.aulas.find(a => a.turmaId === t.id && a.data === hoje);
@@ -81,6 +87,7 @@ export default {
         </div>
         ${troca && prox ? `<p class="troca-faixa">Faixa ${NOMES[prox]} prevista para <b>${dataLonga(troca.data)}</b>${troca.dias ? ` · em ~${troca.dias} dias` : ""}</p>` : ""}
       </div>
+      ${avisoPag}
       ${(r => `<a class="btn-eventos" href="#eventos"><span class="be-ic">${TROFEU}</span><b>Eventos</b>
         ${r.abertos ? `<span class="be-selo" aria-label="${r.abertos} evento${r.abertos === 1 ? "" : "s"} com inscrição aberta">${r.abertos}</span>` : r.inscrito ? '<span class="be-ok">Inscrito ✓</span>' : ""}<span class="be-seta" aria-hidden="true">›</span></a>`)(resumoBotaoEventos(e.eventos || []))}
       <section class="card-grade">

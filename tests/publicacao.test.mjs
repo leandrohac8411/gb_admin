@@ -161,3 +161,16 @@ test("professor.<domínio> (pasta professor/): atalhos e segurança completa", (
   const l = readFileSync(".vercelignore", "utf8").split(/\r?\n/);
   for (const x of ["professor/css", "professor/js", "professor/img", "professor/vendor"]) assert.ok(l.includes(x), x);
 });
+
+test("landing: pedido de demonstração vai para o demo.php e a política de privacidade existe", () => {
+  const s = readFileSync("site/index.html", "utf8");
+  for (const n of ["nome", "academia", "email", "whatsapp", "cidade", "alunos", "site"]) assert.match(s, new RegExp(`name="${n}"`), n);
+  assert.match(readFileSync("site/js/landing-acoes.js", "utf8"), /fetch\("\/site\/demo\.php"/);
+  const php = readFileSync("site/demo.php", "utf8");
+  assert.match(php, /FILTER_VALIDATE_EMAIL/);
+  assert.match(php, /campo\('site', 100\) !== ''/, "campo escondido contra robô");
+  assert.ok(php.includes(String.raw`[\x00-\x1F\x7F]+/u`), "sem quebra de linha nos campos (cabeçalho de e-mail)");
+  assert.match(readFileSync(".htaccess", "utf8"), /RewriteRule \^privacidade\$ site\/privacidade\.html \[L\]/);
+  assert.ok(existsSync("site/privacidade.html"));
+  assert.match(s, /href="\/privacidade"/);
+});

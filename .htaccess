@@ -19,6 +19,8 @@ RewriteRule ^aluno$ aluno/index.html [L]
 # Landing do BJJ Core: bjjcore.com.br (e www) abre o site de apresentação; o painel fica em admin.<domínio>.
 RewriteCond %{HTTP_HOST} ^(www\.)?bjjcore\.com\.br$ [NC]
 RewriteRule ^$ site/index.html [L]
+# Política de privacidade da landing (bjjcore.com.br/privacidade).
+RewriteRule ^privacidade$ site/privacidade.html [L]
 # Portal do professor: /professor (no site e em admin.<domínio>, pelo atalho admin/professor).
 RewriteRule ^professor$ professor/index.html [L]
 

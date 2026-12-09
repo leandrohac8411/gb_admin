@@ -43,3 +43,8 @@ selo revisar. Regras: chaves, valores, id do próprio aluno.
 - Pedido com data depois de "hoje" do painel não é apagado: painel aberto desde ontem guarda para a próxima junção.
 - Fica como está (para conferir): quem entra no painel (equipe) consegue, tecnicamente, ler as respostas individuais
   pelo banco; nenhuma tela mostra. Não é exigida presença registrada para avaliar.
+
+## Mudança do Leandro (09/12): feedback já com 1 resposta
+- "Pode colocar mesmo que seja só um aluno… bom que terá sempre um feedback." Mínimo agora é 1 (MIN_RESPOSTAS = 1),
+  e toda técnica marcada aparece. O aviso ao aluno passou a ser: "Sua avaliação vai para o professor da aula, sem o seu
+  nome. Em turma pequena, ele pode deduzir quem marcou." (o que valia acima sobre "3 respostas" fica substituído).

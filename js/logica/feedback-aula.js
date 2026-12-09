@@ -1,10 +1,11 @@
 // Feedback da aula para o professor: o aluno avalia no diário (cada técnica: saiu bem / às vezes / não saiu,
-// e a dificuldade da aula) e o professor que deu a aula vê só os totais, sem nome, a partir de 3 respostas.
+// e a dificuldade da aula) e o professor que deu a aula vê só os totais, sem nome, já com 1 resposta
+// (decisão do Leandro: melhor ter sempre um feedback; o aluno é avisado que em turma pequena dá para deduzir).
 // Caminho: pedido do aluno (avaliacoesAula) → o painel junta em d.avaliacoesAula → espelho do professor (feedback).
 import { diaSemana, somarDias } from "./datas.js";
 import { donoDaAula } from "./escala.js";
 
-export const MIN_RESPOSTAS = 3, DIAS_FEEDBACK = 90;
+export const MIN_RESPOSTAS = 1, DIAS_FEEDBACK = 90;
 const MAX_TECNICAS = 20, MAX_NOME = 80, RESULTADOS = ["bem", "asvezes", "nao"];
 const nomeOk = n => typeof n === "string" && n.trim() !== "" && n.length <= MAX_NOME;
 const dificuldadeOk = x => Number.isInteger(x) && x >= 1 && x <= 5;
@@ -51,8 +52,7 @@ export function juntarAvaliacoesAula(d, pedidos, hojeISO) {
   return { mudou, apagar: (pedidos || []).filter(p => !(String(p.data) > hojeISO)).map(p => p.id) };
 }
 
-// Totais das aulas que o professor deu (com as trocas), só com 3 respostas ou mais. Nunca leva quem respondeu:
-// técnica marcada por menos de 3 alunos (as digitadas à mão, por exemplo) fica de fora, para não apontar ninguém.
+// Totais das aulas que o professor deu (com as trocas). Nunca leva quem respondeu, só os números.
 export function feedbackDoProfessor(d, professorId, hojeISO) {
   const desde = somarDias(hojeISO, -DIAS_FEEDBACK), porAula = new Map(), dono = new Map();
   for (const x of d.avaliacoesAula || []) {
@@ -74,7 +74,7 @@ export function feedbackDoProfessor(d, professorId, hojeISO) {
       if (dificuldadeOk(x.dificuldade)) dificuldade[nivel(x.dificuldade)]++;
     }
     const total = t => t.bem + t.asvezes + t.nao;
-    out[aula] = { respostas: lista.length, tecnicas: [...tecs.values()].filter(t => total(t) >= MIN_RESPOSTAS).sort((a, b) => total(b) - total(a)), dificuldade };
+    out[aula] = { respostas: lista.length, tecnicas: [...tecs.values()].sort((a, b) => total(b) - total(a)), dificuldade };
   }
   return out;
 }

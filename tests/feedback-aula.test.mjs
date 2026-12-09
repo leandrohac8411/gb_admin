@@ -11,7 +11,7 @@ const base = () => ({
 });
 const ped = (alunoId, data, tecnicas, dificuldade = null, turmaId = "t1") => ({ id: `${alunoId}_${turmaId}_${data}`, alunoId, turmaId, data, tecnicas, dificuldade });
 
-test("constantes do desenho", () => { assert.equal(MIN_RESPOSTAS, 3); assert.equal(DIAS_FEEDBACK, 90); });
+test("constantes do desenho", () => { assert.equal(MIN_RESPOSTAS, 1); assert.equal(DIAS_FEEDBACK, 90); });
 
 test("avaliacaoDaAula: só técnicas com resultado, no máximo 20", () => {
   assert.deepEqual(avaliacaoDaAula({ tecnicas: [{ nome: "Raspagem", resultado: "bem" }, { nome: "X", resultado: null }], dificuldade: 3 }),
@@ -49,13 +49,15 @@ test("juntar: poda o que passou de 90 dias", () => {
   assert.equal(r.mudou, true); assert.equal(d.avaliacoesAula.length, 0);
 });
 
-test("feedback: só com 3 respostas, totais por técnica e dificuldade em 3 níveis", () => {
+test("feedback: já com 1 resposta, totais por técnica e dificuldade em 3 níveis", () => {
   const d = base();
-  juntarAvaliacoesAula(d, [ped("a1", "2026-12-08", { Raspagem: "bem" }, 2), ped("a2", "2026-12-08", { Raspagem: "bem" }, 3)], HOJE);
-  assert.deepEqual(feedbackDoProfessor(d, "p1", HOJE), {});
+  assert.deepEqual(feedbackDoProfessor(d, "p1", HOJE), {}, "sem avaliação, nada");
+  juntarAvaliacoesAula(d, [ped("a1", "2026-12-08", { Raspagem: "bem" }, 2)], HOJE);
+  assert.deepEqual(feedbackDoProfessor(d, "p1", HOJE)["t1_2026-12-08"], { respostas: 1, tecnicas: [{ nome: "Raspagem", bem: 1, asvezes: 0, nao: 0 }], dificuldade: { 1: 1, 3: 0, 5: 0 } });
+  juntarAvaliacoesAula(d, [ped("a2", "2026-12-08", { Raspagem: "bem" }, 3)], HOJE);
   juntarAvaliacoesAula(d, [ped("a3", "2026-12-08", { Raspagem: "nao", Passagem: "asvezes" }, 5)], HOJE);
   assert.deepEqual(feedbackDoProfessor(d, "p1", HOJE), { "t1_2026-12-08": { respostas: 3,
-    tecnicas: [{ nome: "Raspagem", bem: 2, asvezes: 0, nao: 1 }], dificuldade: { 1: 1, 3: 1, 5: 1 } } });
+    tecnicas: [{ nome: "Raspagem", bem: 2, asvezes: 0, nao: 1 }, { nome: "Passagem", bem: 0, asvezes: 1, nao: 0 }], dificuldade: { 1: 1, 3: 1, 5: 1 } } });
   assert.deepEqual(feedbackDoProfessor(d, "p2", HOJE), {});
 });
 
@@ -80,10 +82,10 @@ test("painel aberto desde ontem: avaliação de 'amanhã' fica para depois, não
   assert.equal(d.avaliacoesAula.length, 1);
 });
 
-test("técnica marcada por menos de 3 alunos não aparece (não identifica quem marcou)", () => {
+test("técnica marcada por um aluno só também aparece", () => {
   const d = base();
   juntarAvaliacoesAula(d, [ped("a1", "2026-12-08", { Raspagem: "bem", Berimbolo: "nao" }), ped("a2", "2026-12-08", { Raspagem: "bem" }), ped("a3", "2026-12-08", { Raspagem: "nao" })], HOJE);
   const f = feedbackDoProfessor(d, "p1", HOJE)["t1_2026-12-08"];
-  assert.deepEqual(f.tecnicas.map(t => t.nome), ["Raspagem"]);
-  assert.ok(!JSON.stringify(f).includes("Berimbolo"));
+  assert.deepEqual(f.tecnicas.map(t => t.nome), ["Raspagem", "Berimbolo"]);
+  assert.ok(!JSON.stringify(f).includes("a1"), "sem quem respondeu");
 });

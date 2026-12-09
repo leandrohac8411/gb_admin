@@ -41,7 +41,7 @@ export default {
       const n = e.presentes(a.turmaId, a.data).length, f = e.espelho?.feedback?.[a.id];
       return `<a class="pp-passada" href="#aula/${encodeURIComponent(a.turmaId)}/${a.data}">
         <span><b>${esc(dataCurta(a.data))} · ${horaTexto(a.horario)}</b> <small>${esc(programaTexto(a.programa))}</small>${tema ? `<small class="pp-passada-tema">${esc(tema)}</small>` : ""}</span>
-        <em>${n} presente${n === 1 ? "" : "s"}${f ? `<small class="pp-fb-qtd">${f.respostas} avaliaram</small>` : ""}</em></a>`;
+        <em>${n} presente${n === 1 ? "" : "s"}${f ? `<small class="pp-fb-qtd">${f.respostas} ${f.respostas === 1 ? "avaliou" : "avaliaram"}</small>` : ""}</em></a>`;
     };
     const semanas = porSemana(e.minhasAulas), passadas = e.aulasPassadas || [];
     // Calendário: dias com aula sua marcados; tocando no dia, aparecem as aulas dele embaixo.

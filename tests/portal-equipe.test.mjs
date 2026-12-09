@@ -119,7 +119,7 @@ test("juntar presenças: 3ª aula do convidado cria o prospect", () => {
   assert.equal(d.prospects[0].origem, "Convidado");
 });
 
-test("espelho do professor leva o feedback das aulas dele (só totais, 3+ respostas)", () => {
+test("espelho do professor leva o feedback das aulas dele (só totais, sem quem respondeu)", () => {
   const d = base();
   d.alunos.push({ id: "a3", nome: "Caio", categoria: "adulto", status: "ativo" });
   d.avaliacoesAula = ["a1", "a2", "a3"].map(a => ({ id: `t1_2026-12-08_${a}`, turmaId: "t1", data: "2026-12-08", alunoId: a, tecnicas: { Raspagem: "bem" }, dificuldade: 3 }));

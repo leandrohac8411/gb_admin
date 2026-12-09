@@ -83,12 +83,14 @@ test("aulas anteriores: as minhas dos últimos 90 dias, da mais recente para a m
 
 test("feedback da aula na tela do professor: totais, revisar e dificuldade da maioria", async () => {
   const { feedbackHTML } = await import("../js/professor/telas/feedback.js");
-  assert.match(feedbackHTML(undefined), /Ainda poucas avaliações/);
+  assert.match(feedbackHTML(undefined), /Nenhum aluno avaliou esta aula ainda/);
+  const um = feedbackHTML({ respostas: 1, tecnicas: [{ nome: "R", bem: 1, asvezes: 0, nao: 0 }], dificuldade: { 1: 0, 3: 1, 5: 0 } });
+  assert.ok(um.includes("1 avaliou") && um.includes("para quem avaliou") && !um.includes("maioria"));
   const h = feedbackHTML({ respostas: 8, tecnicas: [{ nome: "Passagem <x>", bem: 2, asvezes: 3, nao: 3 }, { nome: "Raspagem", bem: 7, asvezes: 1, nao: 0 }], dificuldade: { 1: 1, 3: 6, 5: 1 } });
   for (const t of ["Como a turma saiu", "8 avaliaram", "Raspagem", "revisar", "puxada"]) assert.ok(h.includes(t), t);
   assert.ok(h.includes("Passagem &lt;x&gt;") && !h.includes("<x>"));
   assert.equal((h.match(/>revisar</g) || []).length, 1, "só a Passagem pede revisão");
   const { readFileSync } = await import("node:fs");
-  assert.match(readFileSync("js/professor/telas/agenda.js", "utf8"), /\$\{f\.respostas\} avaliaram/);
+  assert.match(readFileSync("js/professor/telas/agenda.js", "utf8"), /\$\{f\.respostas\} \$\{f\.respostas === 1 \? \"avaliou\" : \"avaliaram\"\}/);
   assert.match(readFileSync("js/professor/telas/aula.js", "utf8"), /feedbackHTML\(e\.espelho\.feedback\?\.\[aula\.id\]\)/);
 });

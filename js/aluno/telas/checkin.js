@@ -158,7 +158,7 @@ export default {
             ${!f.tecnicas.length ? '<p class="muted" style="margin:0;font-size:12.5px">Esta aula não tem técnicas cadastradas. Adicione o que treinou.</p>' : ""}
             <button class="chip add" id="addTec" style="align-self:flex-start">+ adicionar técnica</button>
           </div>
-          <small class="muted" style="display:block;margin-top:6px">Sua avaliação vai sem nome para o professor (aparece quando 3 ou mais alunos avaliam).</small>
+          <small class="muted" style="display:block;margin-top:6px">Sua avaliação vai para o professor da aula, sem o seu nome. Em turma pequena, ele pode deduzir quem marcou.</small>
         </div>` : ""}
 
         <div>

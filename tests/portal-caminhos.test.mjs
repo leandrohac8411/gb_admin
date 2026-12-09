@@ -48,5 +48,5 @@ test("aluno manda a avaliação da aula para o professor, sem travar o diário",
   assert.ok(salvar.indexOf("n.salvarDiario(") < salvar.indexOf("n.enviarAvaliacao("), "a avaliação vai depois do diário");
   assert.match(salvar, /n\.enviarAvaliacao\(aluno\.alunoId, aula\.turmaId, aula\.data, avaliacaoDaAula\(aula\)\)\.catch\(/);
   assert.match(dados, /export async function excluirAula[\s\S]*?n\.enviarAvaliacao\([\s\S]*?\{ tecnicas: \{\}, dificuldade: null \}\)\.catch\(/);
-  assert.ok(readFileSync("js/aluno/telas/checkin.js", "utf8").includes("Sua avaliação vai sem nome para o professor (aparece quando 3 ou mais alunos avaliam)."));
+  assert.ok(readFileSync("js/aluno/telas/checkin.js", "utf8").includes("Sua avaliação vai para o professor da aula, sem o seu nome. Em turma pequena, ele pode deduzir quem marcou."));
 });

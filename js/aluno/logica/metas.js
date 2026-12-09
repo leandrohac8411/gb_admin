@@ -1,6 +1,7 @@
 // Contagem de aulas e metas. Nada disso é guardado: tudo sai da lista de aulas,
 // então excluir ou editar uma aula corrige os números sozinho.
 import { segundaDaSemana, somarDias, deISO, diasNoMes } from "./datas.js";
+import { notaDaAula } from "../../logica/feedback-aula.js";
 
 const fracaoDe = (feitas, meta) => (meta > 0 ? Math.min(1, feitas / meta) : 0);
 
@@ -47,7 +48,7 @@ export function paraRevisar(aulas, n = 10) {
   const nomes = [];
   for (const a of recentes) {
     for (const t of a.tecnicas || []) {
-      if ((t.resultado === "nao" || a.dificuldade >= 4) && !nomes.includes(t.nome)) nomes.push(t.nome);
+      if ((t.resultado === "nao" || (notaDaAula(a) != null && notaDaAula(a) <= 2)) && !nomes.includes(t.nome)) nomes.push(t.nome);
     }
   }
   return nomes.slice(0, 5);

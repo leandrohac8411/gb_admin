@@ -1,7 +1,7 @@
 // Dados vivos do aluno no formato do Diário de Tatame (perfil, aulas, grade, currículo e âncoras),
 // montados do espelho do GB Admin + o que o aluno escreveu. "pronto" quando o espelho e a grade chegaram.
 import * as n from "./nuvem.js";
-import { definirAluno } from "./dados.js";
+import { definirAluno, enviarAvaliacoesPendentes } from "./dados.js";
 import { montarEstadoDiario } from "../logica/portal-diario.js";
 import { eventosDoPortal } from "../logica/portal-eventos.js";
 import { hojeISO } from "./logica/datas.js";
@@ -27,7 +27,7 @@ export function iniciarEstado(usuario, acesso, onMudar) {
   const paradas = [
     n.ouvirPortal(acesso.alunoId, p => { fontes.portal = p; montar(); }, falhou),
     n.ouvirGrade(g => { fontes.grade = g; montar(); }, falhou),
-    n.ouvirDiario(acesso.alunoId, l => { fontes.diario = l; montar(); }, err => console.error(err)),
+    n.ouvirDiario(acesso.alunoId, l => { fontes.diario = l; montar(); enviarAvaliacoesPendentes(l); }, err => console.error(err)),
     n.meusCheckins(acesso.alunoId, l => { fontes.pendentes = l; montar(); }, err => console.error(err)),
     n.ouvirPreferencias(acesso.alunoId, p => { fontes.prefs = p; montar(); }, err => console.error(err)),
     n.ouvirInscricoes(acesso.alunoId, l => { fontes.inscricoes = l; montar(); }, err => console.error(err)),

@@ -3,7 +3,8 @@ import { salvarFoto, salvarAula } from "../dados.js";
 import { comprimirImagem } from "../foto.js";
 import { esc, dataCurta, mesAno, toast, fotoSegura } from "../ui/util.js";
 import { pintarFoto } from "./comum.js";
-import { tituloDaAula, semanaDaAula, DIFICULDADES, nivelDificuldade } from "../logica/tecnicas.js";
+import { tituloDaAula, semanaDaAula } from "../logica/tecnicas.js";
+import { notaDaAula, NOTAS } from "../../logica/feedback-aula.js";
 
 const FILTROS = [["todas", "Todas"], ["dificeis", "Mais difíceis"], ["GB1", "GB1"], ["GB2", "GB2"]];
 let filtro = "todas";
@@ -17,12 +18,11 @@ export default {
   montar(el, _p, { estado: e }) {
     const todas = ordenarAulas(e.aulas).reverse();
     const lista = todas.filter(a =>
-      filtro === "todas" ? true : filtro === "dificeis" ? a.dificuldade >= 4 : filtro === "foto" ? !!a.fotoId : a.realizada?.programa === filtro);
+      filtro === "todas" ? true : filtro === "dificeis" ? notaDaAula(a) != null && notaDaAula(a) <= 2 : filtro === "foto" ? !!a.fotoId : a.realizada?.programa === filtro);
     const revisar = paraRevisar(e.aulas);
     let mesAtual = "";
     // Cabeçalho do mês com quantas aulas teve (a lista fica longa: ajuda a se achar).
     const porMes = lista.reduce((t, a) => { const m = mesAno(a.data); t[m] = (t[m] || 0) + 1; return t; }, {});
-    const rosto = d => DIFICULDADES.find(x => x.valor === nivelDificuldade(d))?.rosto || "";
     const itens = lista.map(a => {
       const m = mesAno(a.data);
       const cab = m !== mesAtual ? `<div class="month">${m}<span>${porMes[m]} aula${porMes[m] === 1 ? "" : "s"}</span></div>` : "";
@@ -33,7 +33,7 @@ export default {
         <a href="#aula/${a.id}" style="color:inherit;text-decoration:none;min-width:0">
           <h5>${esc(tituloDaAula(a, e.curriculo, e.ancoras, { curto: true }))}</h5>
           <small>${[dataCurta(a.data), semanaDaAula(a, e.ancoras)].filter(Boolean).map(esc).join(" · ")}</small>
-        </a>${a.dificuldade ? `<span class="dif" title="Como foi a aula">${rosto(a.dificuldade)}</span>` : ""}</div>`;
+        </a>${notaDaAula(a) ? `<span class="dif nota-n${notaDaAula(a)}" title="Nota da aula: ${NOTAS[notaDaAula(a) - 1].nome}">${notaDaAula(a)}</span>` : ""}</div>`;
     }).join("");
 
     el.innerHTML = `

@@ -53,9 +53,10 @@ export const ouvirDiario = (alunoId, cb, erro) => onSnapshot(collection(db, ...c
 })), erro);
 export const salvarDiario = (alunoId, turmaId, data, texto) =>
   setDoc(doc(db, ...caminho("diarios", alunoId), "aulas", idAula(turmaId, data)), { turmaId, data, aula: texto, atualizadoEm: serverTimestamp() });
-// Avaliação da aula (só técnicas e dificuldade, sem anotação): o painel soma e o professor vê os totais, sem nome.
-export const enviarAvaliacao = (alunoId, turmaId, data, { tecnicas, dificuldade }) =>
-  setDoc(doc(db, ...caminho("avaliacoesAula"), `${alunoId}_${turmaId}_${data}`), { alunoId, turmaId, data, tecnicas, dificuldade, criadoEm: serverTimestamp() });
+// Avaliação da aula (técnicas, nota de 1 a 5, o que foi difícil e o comentário; nada das anotações):
+// o painel soma e o professor vê os totais e os comentários, sem nome.
+export const enviarAvaliacao = (alunoId, turmaId, data, { tecnicas, nota, dificil, comentario }) =>
+  setDoc(doc(db, ...caminho("avaliacoesAula"), `${alunoId}_${turmaId}_${data}`), { alunoId, turmaId, data, tecnicas, nota, dificil, comentario, criadoEm: serverTimestamp() });
 export const apagarDiario = (alunoId, aulaId) => deleteDoc(doc(db, ...caminho("diarios", alunoId), "aulas", aulaId));
 
 export const ouvirPreferencias = (alunoId, cb, erro) => onSnapshot(doc(db, ...caminho("diarios", alunoId)), s => cb(s.exists() ? s.data() : {}), erro);

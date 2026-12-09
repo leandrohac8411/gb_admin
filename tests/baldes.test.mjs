@@ -216,8 +216,8 @@ test("mensalidades de anos diferentes vão para documentos diferentes e voltam i
 
 test("avaliações da aula: um balde por mês, ida e volta igual", () => {
   const d = preparado();
-  d.avaliacoesAula = [{ id: "t1_2026-11-30_a1", turmaId: "t1", data: "2026-11-30", alunoId: "a1", tecnicas: { R: "bem" }, dificuldade: 3 },
-    { id: "t1_2026-12-01_a1", turmaId: "t1", data: "2026-12-01", alunoId: "a1", tecnicas: { R: "nao" }, dificuldade: null }];
+  d.avaliacoesAula = [{ id: "t1_2026-11-30_a1", turmaId: "t1", data: "2026-11-30", alunoId: "a1", tecnicas: { R: "bem" }, nota: 3, dificil: [], comentario: "" },
+    { id: "t1_2026-12-01_a1", turmaId: "t1", data: "2026-12-01", alunoId: "a1", tecnicas: { R: "nao" }, nota: 1, dificil: ["Ritmo rápido"], comentario: "rápido" }];
   const docs = paraDocs(d);
   assert.ok(docs["avaliacoesAula-2026-11"] && docs["avaliacoesAula-2026-12"]);
   assert.deepEqual(deDocs(docs).dados.avaliacoesAula, d.avaliacoesAula);

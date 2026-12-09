@@ -1,7 +1,8 @@
 // Check-in de uma aula: #checkin/<turmaId>/<data>, #checkin/novo/<data> ou #checkin/editar/<aulaId>.
 // O check-in (aula nova) só vale no dia e a até 50 m da academia; editar depois pode, só aula com check-in.
 import { hojeISO, dataValida } from "../logica/datas.js";
-import { mesclarTecnicas, faltaNota, DIFICULDADES, nivelDificuldade } from "../logica/tecnicas.js";
+import { mesclarTecnicas, faltaNota } from "../logica/tecnicas.js";
+import { NOTAS, NOTA_DIFICIL, MOTIVOS_DIFICIL, notaDaAula } from "../../logica/feedback-aula.js";
 import { aulaPrevista, CICLO_SEMANAS } from "../logica/ciclo.js";
 import { CATEGORIAS } from "../logica/meujogo.js";
 import { salvarAula } from "../dados.js";
@@ -67,13 +68,14 @@ export default {
       prevista: editando.prevista, sel: { ...editando.realizada },
       temaLivre: editando.realizada?.temaLivre || "",
       tecnicas: mesclarTecnicas(conteudoPrevisto(e.curriculo, editando.realizada)?.tecnicas || [], editando.tecnicas || []),
-      dificuldade: editando.dificuldade, aprendi: editando.aprendi || "", revisar: editando.revisar || "",
+      nota: notaDaAula(editando), dificil: [...(editando.dificil || [])], comentario: editando.comentario || "",
+      aprendi: editando.aprendi || "", revisar: editando.revisar || "",
       rolaSofri: [...(editando.rolaSofri || [])], duracaoMin: editando.duracaoMin || 60,
       fotoId: editando.fotoId || null, fotoNova: null
     } : {
       programa: turma?.programa || "a definir",
       horario: turma?.horario || "19:00", professor: turma?.professor || "",
-      prevista: null, sel: null, temaLivre: "", tecnicas: [], dificuldade: null, aprendi: "", revisar: "",
+      prevista: null, sel: null, temaLivre: "", tecnicas: [], nota: null, dificil: [], comentario: "", aprendi: "", revisar: "",
       rolaSofri: [], duracaoMin: Number(turma?.duracaoMin) || 60, fotoId: null, fotoNova: null
     };
 
@@ -158,7 +160,6 @@ export default {
             ${!f.tecnicas.length ? '<p class="muted" style="margin:0;font-size:12.5px">Esta aula não tem técnicas cadastradas. Adicione o que treinou.</p>' : ""}
             <button class="chip add" id="addTec" style="align-self:flex-start">+ adicionar técnica</button>
           </div>
-          <small class="muted" style="display:block;margin-top:6px">Sua avaliação vai para o professor da aula, sem o seu nome. Em turma pequena, ele pode deduzir quem marcou.</small>
         </div>` : ""}
 
         <div>
@@ -166,9 +167,17 @@ export default {
           <div class="chips" style="margin-top:6px">${CATEGORIAS.map(c => `<button class="chip ${f.rolaSofri.includes(c) ? "on" : ""}" data-rola="${esc(c)}">${esc(c)}</button>`).join("")}</div>
         </div>
         <div>
-          <div class="k">A aula foi <span class="dica">opcional</span></div>
-          <div class="rostos">${DIFICULDADES.map(d => `<button data-d="${d.valor}" class="${nivelDificuldade(f.dificuldade) === d.valor ? "on" : ""}" aria-pressed="${nivelDificuldade(f.dificuldade) === d.valor}"><i>${d.rosto}</i>${d.nome}</button>`).join("")}</div>
+          <div class="k">Como foi a aula para você? <span class="dica">1 = muito difícil · 5 = tranquila</span></div>
+          <div class="notas-aula" role="group" aria-label="Nota da aula">${NOTAS.map(n => `<button data-nota="${n.valor}" class="${f.nota === n.valor ? "on" : ""}" aria-pressed="${f.nota === n.valor}"><b>${n.valor}</b><small>${n.nome}</small></button>`).join("")}</div>
         </div>
+        ${f.nota != null && f.nota <= NOTA_DIFICIL ? `<div>
+          <div class="k">O que foi difícil? <span class="dica">toque em quantos quiser</span></div>
+          <div class="chips" style="margin-top:6px">${opcoesDificil().map(m =>
+            `<button class="chip ${f.dificil.includes(m) ? "on" : ""}" data-dif="${esc(m)}" aria-pressed="${f.dificil.includes(m)}">${esc(m)}</button>`).join("")}</div>
+        </div>` : ""}
+        <div class="field"><label for="comentario">Comentário para o professor <span class="dica">opcional</span></label>
+          <textarea class="input" maxlength="280" id="comentario" rows="2" placeholder="Ex.: não entendi a troca de pegada">${esc(f.comentario)}</textarea>
+          <small class="muted" style="display:block;margin-top:4px">Sua avaliação vai para o professor da aula, sem o seu nome. Em turma pequena, ele pode deduzir quem marcou.</small></div>
         <details class="nota"${f.aprendi || f.revisar ? " open" : ""}>
           <summary>+ Anotação <span class="dica">opcional</span></summary>
           <div class="field"><label for="aprendi">Algum detalhe para lembrar?</label><textarea class="input" maxlength="4000" id="aprendi" rows="3" placeholder="Ex.: no leg drag, segurar a calça antes de girar">${esc(f.aprendi)}</textarea></div>
@@ -183,10 +192,13 @@ export default {
     const guardarTextos = () => {
       f.aprendi = el.querySelector("#aprendi")?.value ?? f.aprendi;
       f.revisar = el.querySelector("#revisar")?.value ?? f.revisar;
+      f.comentario = el.querySelector("#comentario")?.value ?? f.comentario;
       f.duracaoMin = Number(el.querySelector("#dur")?.value) || f.duracaoMin;
       const h = el.querySelector("#hora"); if (h) f.horario = h.value || f.horario;
     };
     const redesenhar = () => { guardarTextos(); desenhar(); };
+    // "O que foi difícil?": as técnicas da aula + os motivos fixos (o que sumiu da tela não é enviado).
+    function opcoesDificil() { return [...new Set([...f.tecnicas.map(t => t.nome), ...MOTIVOS_DIFICIL])]; }
 
     function ligar() {
       el.querySelectorAll("[data-prog]").forEach(b => b.onclick = () => { f.programa = b.dataset.prog; recalcularPrevista(); redesenhar(); });
@@ -199,7 +211,12 @@ export default {
         redesenhar();
       });
       const add = el.querySelector("#addTec"); if (add) add.onclick = () => adicionarTecnica();
-      el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { f.dificuldade = nivelDificuldade(f.dificuldade) === +b.dataset.d ? null : +b.dataset.d; redesenhar(); });
+      el.querySelectorAll("[data-nota]").forEach(b => b.onclick = () => { f.nota = f.nota === +b.dataset.nota ? null : +b.dataset.nota; redesenhar(); });
+      el.querySelectorAll("[data-dif]").forEach(b => b.onclick = () => {
+        const m = b.dataset.dif;
+        f.dificil = f.dificil.includes(m) ? f.dificil.filter(x => x !== m) : [...f.dificil, m];
+        redesenhar();
+      });
       el.querySelectorAll("[data-rola]").forEach(b => b.onclick = () => {
         const c = b.dataset.rola;
         f.rolaSofri = f.rolaSofri.includes(c) ? f.rolaSofri.filter(x => x !== c) : [...f.rolaSofri, c];
@@ -298,7 +315,9 @@ export default {
           prevista, foiPrevista: !f.temaLivre && realizada.semana === prevista.semana && realizada.aula === prevista.aula,
           realizada,
           tecnicas: f.tecnicas.filter(t => t.resultado).map(({ nome, categoria, resultado }) => ({ nome, categoria, resultado })),
-          dificuldade: f.dificuldade, aprendi: f.aprendi.trim(), revisar: f.revisar.trim(),
+          // Nota de 1 a 5 (os rostos antigos gravavam "dificuldade": ao salvar, fica só a nota).
+          nota: f.nota, dificil: f.nota != null && f.nota <= NOTA_DIFICIL ? f.dificil.filter(m => opcoesDificil().includes(m)) : [], comentario: f.comentario.trim(), dificuldade: null,
+          aprendi: f.aprendi.trim(), revisar: f.revisar.trim(),
           rolaSofri: f.rolaSofri,
           // Onde foi feito o check-in (só no check-in novo; a presença marcada pela academia não tem distância).
           ...(editando ? (editando.local ? { local: editando.local } : {})

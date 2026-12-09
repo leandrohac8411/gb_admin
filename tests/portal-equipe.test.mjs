@@ -124,7 +124,7 @@ test("espelho do professor leva o feedback das aulas dele (só totais, sem quem 
   d.alunos.push({ id: "a3", nome: "Caio", categoria: "adulto", status: "ativo" });
   d.avaliacoesAula = ["a1", "a2", "a3"].map(a => ({ id: `t1_2026-12-08_${a}`, turmaId: "t1", data: "2026-12-08", alunoId: a, tecnicas: { Raspagem: "bem" }, dificuldade: 3 }));
   const f = espelhoProfessor(d, d.professores[0], HOJE).feedback;
-  assert.deepEqual(f, { "t1_2026-12-08": { respostas: 3, tecnicas: [{ nome: "Raspagem", bem: 3, asvezes: 0, nao: 0 }], dificuldade: { 1: 0, 3: 3, 5: 0 } } });
+  assert.deepEqual(f, { "t1_2026-12-08": { respostas: 3, tecnicas: [{ nome: "Raspagem", bem: 3, asvezes: 0, nao: 0 }], notas: { 1: 0, 2: 0, 3: 3, 4: 0, 5: 0 }, media: 3, dificil: [], comentarios: [] } });
   assert.ok(!JSON.stringify(f).includes("a1"), "sem quem respondeu");
   assert.deepEqual(espelhoProfessor(d, d.professores[1], HOJE).feedback, {});
 });

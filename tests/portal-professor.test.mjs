@@ -81,15 +81,19 @@ test("aulas anteriores: as minhas dos últimos 90 dias, da mais recente para a m
   assert.ok(!ids.includes("t3_2026-12-05")); // não é dele
 });
 
-test("feedback da aula na tela do professor: totais, revisar e dificuldade da maioria", async () => {
+test("feedback da aula na tela do professor: nota média, o que foi difícil, comentários e revisar", async () => {
   const { feedbackHTML } = await import("../js/professor/telas/feedback.js");
   assert.match(feedbackHTML(undefined), /Nenhum aluno avaliou esta aula ainda/);
-  const um = feedbackHTML({ respostas: 1, tecnicas: [{ nome: "R", bem: 1, asvezes: 0, nao: 0 }], dificuldade: { 1: 0, 3: 1, 5: 0 } });
-  assert.ok(um.includes("1 avaliou") && um.includes("para quem avaliou") && !um.includes("maioria"));
-  const h = feedbackHTML({ respostas: 8, tecnicas: [{ nome: "Passagem <x>", bem: 2, asvezes: 3, nao: 3 }, { nome: "Raspagem", bem: 7, asvezes: 1, nao: 0 }], dificuldade: { 1: 1, 3: 6, 5: 1 } });
-  for (const t of ["Como a turma saiu", "8 avaliaram", "Raspagem", "revisar", "puxada"]) assert.ok(h.includes(t), t);
-  assert.ok(h.includes("Passagem &lt;x&gt;") && !h.includes("<x>"));
+  const um = feedbackHTML({ respostas: 1, tecnicas: [{ nome: "R", bem: 1, asvezes: 0, nao: 0 }], notas: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 0 }, media: 4, dificil: [], comentarios: [] });
+  assert.ok(um.includes("1 avaliou") && um.includes("Nota 4,0"));
+  assert.ok(!um.includes("O que foi difícil") && !um.includes("Comentários"), "sem difícil nem comentário: some o bloco");
+  const h = feedbackHTML({ respostas: 8, tecnicas: [{ nome: "Passagem <x>", bem: 2, asvezes: 3, nao: 3 }, { nome: "Raspagem", bem: 7, asvezes: 1, nao: 0 }],
+    notas: { 1: 1, 2: 2, 3: 2, 4: 2, 5: 1 }, media: 2.9, dificil: [{ nome: "Ritmo rápido", n: 3 }, { nome: "<b>Pegada</b>", n: 1 }],
+    comentarios: ["Explica de novo a <pegada>", "Gostei"] });
+  for (const t of ["Como a turma saiu", "8 avaliaram", "Nota 2,9", "Raspagem", "revisar", "O que foi difícil", "Ritmo rápido", "3", "Comentários", "Gostei"]) assert.ok(h.includes(t), t);
+  assert.ok(h.includes("Passagem &lt;x&gt;") && h.includes("&lt;pegada&gt;") && h.includes("&lt;b&gt;Pegada") && !h.includes("<x>") && !h.includes("<pegada>"));
   assert.equal((h.match(/>revisar</g) || []).length, 1, "só a Passagem pede revisão");
+  assert.equal((h.match(/class="pp-fb-nota-n"/g) || []).length, 5, "barra das notas 1 a 5");
   const { readFileSync } = await import("node:fs");
   assert.match(readFileSync("js/professor/telas/agenda.js", "utf8"), /\$\{f\.respostas\} \$\{f\.respostas === 1 \? \"avaliou\" : \"avaliaram\"\}/);
   assert.match(readFileSync("js/professor/telas/aula.js", "utf8"), /feedbackHTML\(e\.espelho\.feedback\?\.\[aula\.id\]\)/);

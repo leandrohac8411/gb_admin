@@ -171,3 +171,17 @@ a.btn{text-decoration:none}
 .pp-fb-barra i.bem{background:#1f8a5b}.pp-fb-barra i.asvezes{background:#d98a16}.pp-fb-barra i.nao{background:#c8201b}
 .pp-fb-dif{margin:0;font-size:13px}
 .pp-fb-qtd{display:block;font-style:normal;font-size:11px;color:var(--muted,#777)}
+/* Nota da aula (1 a 5), o que foi difícil e os comentários */
+.pp-fb-media{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pp-fb-nota{font-size:20px}
+.pp-fb-nota.nota-n1,.pp-fb-nota.nota-n2{color:#c8201b}.pp-fb-nota.nota-n3{color:#d98a16}.pp-fb-nota.nota-n4,.pp-fb-nota.nota-n5{color:#1f8a5b}
+.pp-fb-notas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end;height:84px}
+.pp-fb-nota-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px;font-size:11px}
+.pp-fb-nota-col i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:var(--line,#ddd);max-height:52px}
+.pp-fb-nota-col i.nota-n1,.pp-fb-nota-col i.nota-n2{background:#c8201b}.pp-fb-nota-col i.nota-n3{background:#d98a16}.pp-fb-nota-col i.nota-n4,.pp-fb-nota-col i.nota-n5{background:#1f8a5b}
+.pp-fb-nota-col small{color:var(--muted,#777);font-weight:700}
+.pp-fb-bloco{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pp-fb-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pp-fb-lista li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--soft,#f4f4f4)}
+.pp-fb-lista em{font-style:normal;font-weight:800}
+.pp-fb-coment{margin:0;padding:8px 12px;border-left:3px solid var(--line,#ddd);background:var(--soft,#f7f7f7);border-radius:0 10px 10px 0;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}

@@ -3,7 +3,8 @@
 import * as n from "./nuvem.js";
 import { aulaParaGravar } from "../logica/portal-diario.js";
 import { idCheckinAluno } from "../logica/portal-checkin.js";
-import { avaliacaoDaAula } from "../logica/feedback-aula.js";
+import { criarEnviador } from "../logica/feedback-aula.js";
+import { hojeISO } from "./logica/datas.js";
 
 let aluno = null; // { alunoId, presente(turmaId, data) }
 export const definirAluno = a => { aluno = a; };
@@ -26,17 +27,30 @@ export async function salvarAula(uid, aula) {
       data: aula.data, hora: aula.horaCheckin || aula.horario, distancia: Math.min(100, Math.round(aula.local.distancia || 0)) });
   }
   await n.salvarDiario(aluno.alunoId, aula.turmaId, aula.data, texto);
-  // O feedback para o professor não pode atrapalhar o diário: se falhar, só avisa no console.
-  n.enviarAvaliacao(aluno.alunoId, aula.turmaId, aula.data, avaliacaoDaAula(aula)).catch(e => console.warn("avaliação não enviada", e?.code));
   return `${aula.turmaId}_${aula.data}`;
 }
 // "Excluir" no portal apaga só as anotações: a presença é da academia.
 export async function excluirAula(uid, id) {
-  await n.apagarDiario(aluno.alunoId, id);
-  // Sem anotações, a avaliação também sai da soma do professor.
-  const i = id.lastIndexOf("_");
-  n.enviarAvaliacao(aluno.alunoId, id.slice(0, i), id.slice(i + 1), { tecnicas: {}, dificuldade: null }).catch(e => console.warn("avaliação não retirada", e?.code));
+  // Sem anotações, a avaliação também sai da soma do professor: marca antes de apagar, e o enviador
+  // manda a avaliação vazia (e tenta de novo nas próximas aberturas, se falhar).
+  const alunoId = aluno.alunoId;
+  enviador.marcarRetirar(alunoId, id);
+  await n.apagarDiario(alunoId, id);
+  enviador.sincronizar(alunoId);
 }
+
+/* ---------- Feedback da aula para o professor ---------- */
+// Quem manda é a escuta do diário (estado.js): a cada mudança, envia o que este aparelho ainda não mandou
+// (logica/feedback-aula.js: criarEnviador). Assim vão também as aulas avaliadas antes de o feedback existir.
+// Falha não atrapalha o diário: tenta na próxima. O que já foi fica guardado por aluno neste aparelho.
+const chaveEnviadas = alunoId => `gb-aluno:avaliacoes:${alunoId}`;
+const enviador = criarEnviador({
+  enviar: (alunoId, turmaId, data, avaliacao) => n.enviarAvaliacao(alunoId, turmaId, data, avaliacao),
+  ler: alunoId => { try { return JSON.parse(localStorage.getItem(chaveEnviadas(alunoId))) || {}; } catch { return {}; } },
+  gravar: (alunoId, e) => { try { localStorage.setItem(chaveEnviadas(alunoId), JSON.stringify(e)); } catch { /* modo privado */ } },
+  hoje: () => hojeISO(), avisar: (...x) => console.warn(...x)
+});
+export const enviarAvaliacoesPendentes = aulas => (aluno ? enviador.sincronizar(aluno.alunoId, aulas) : Promise.resolve());
 
 /* ---------- Fotos: a foto da aula é a que a academia tirou ---------- */
 const cacheFotos = new Map();

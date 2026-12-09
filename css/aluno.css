@@ -485,3 +485,15 @@ details.nota[open] summary{margin-bottom:8px}
 .entry h5{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .entry a{display:flex;flex-direction:column;gap:2px}
 .entry .dif{font-size:18px}
+/* Nota da aula de 1 a 5 (5 = tranquila); até 3 abre "O que foi difícil?" */
+.notas-aula{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.notas-aula button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;border-radius:14px;background:var(--soft);color:var(--muted2);transition:transform .12s,background .15s}
+.notas-aula button b{font-size:20px;line-height:1.1;color:var(--fg)}
+.notas-aula button small{font-size:10px;font-weight:700;line-height:1.15;text-align:center}
+.notas-aula button:active{transform:scale(.95)}
+.notas-aula button.on{background:var(--fg);color:#fff}
+.notas-aula button.on b{color:#fff}
+.entry .dif[class*="nota-n"]{font-size:13px;font-weight:800;min-width:24px;height:24px;border-radius:99px;display:inline-grid;place-items:center;background:var(--soft)}
+.entry .dif.nota-n1,.entry .dif.nota-n2{background:#c8201b;color:#fff}
+.entry .dif.nota-n3{background:#d98a16;color:#fff}
+.entry .dif.nota-n4,.entry .dif.nota-n5{background:#1f8a5b;color:#fff}

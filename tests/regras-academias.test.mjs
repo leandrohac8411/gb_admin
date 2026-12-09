@@ -238,13 +238,15 @@ for (const [fase, arq] of [["fase 1", "firestore.rules"], ["fase 2", "firestore.
     assert.ok(b.includes("allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId())"));
     assert.ok(b.includes("allow delete: if membro(a) || superadmin()"));
     assert.ok(b.includes("allow create, update: if alunoDa(a)"));
-    assert.ok(b.includes("hasOnly(['alunoId', 'turmaId', 'data', 'tecnicas', 'dificuldade', 'criadoEm'])"));
+    assert.ok(b.includes("hasOnly(['alunoId', 'turmaId', 'data', 'tecnicas', 'nota', 'dificil', 'comentario', 'criadoEm'])"));
     assert.ok(b.includes("request.resource.data.alunoId == meuAlunoId()"));
     assert.ok(b.includes("id == request.resource.data.alunoId + '_' + request.resource.data.turmaId + '_' + request.resource.data.data"));
     assert.ok(b.includes("academias/$(a)/portalGrade/atual).data.turmas"));
     assert.ok(b.includes("request.resource.data.tecnicas is map && request.resource.data.tecnicas.size() <= 20"));
     assert.ok(b.includes("request.resource.data.tecnicas.values().hasOnly(['bem', 'asvezes', 'nao'])"));
-    assert.ok(b.includes("(request.resource.data.dificuldade == null || request.resource.data.dificuldade in [1, 2, 3, 4, 5])"));
+    assert.ok(b.includes("(request.resource.data.nota == null || request.resource.data.nota in [1, 2, 3, 4, 5])"));
+    assert.ok(b.includes("request.resource.data.dificil is list && request.resource.data.dificil.size() <= 12"));
+    assert.ok(b.includes("request.resource.data.comentario is string && request.resource.data.comentario.size() <= 280"));
     assert.ok(b.includes("request.resource.data.criadoEm == request.time"));
     assert.ok(!/professorDa\(a\)/.test(b), "o professor não lê as respostas");
   });

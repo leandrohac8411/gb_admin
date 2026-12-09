@@ -48,3 +48,19 @@ selo revisar. Regras: chaves, valores, id do próprio aluno.
 - "Pode colocar mesmo que seja só um aluno… bom que terá sempre um feedback." Mínimo agora é 1 (MIN_RESPOSTAS = 1),
   e toda técnica marcada aparece. O aviso ao aluno passou a ser: "Sua avaliação vai para o professor da aula, sem o seu
   nome. Em turma pequena, ele pode deduzir quem marcou." (o que valia acima sobre "3 respostas" fica substituído).
+
+## Escala de 1 a 5, "o que foi difícil" e comentário (09/12, aprovado pelo Leandro)
+Pedido: "ter só esses 3 emojis... muito simples. Tem que ter de 1 a 5... de 3 para baixo precisa entender o que foi
+difícil para o professor ter o feedback e dar mais atenção." Comentário: "sim, pode fazer um comentário".
+
+- **Nota da aula** `nota` 1–5, **5 = tranquila / entendi tudo, 1 = muito difícil** (rótulos: 1 Muito difícil, 2 Difícil,
+  3 Médio, 4 Tranquila, 5 Muito tranquila). Substitui os 3 rostos.
+- Com nota **≤ 3** abre **"O que foi difícil?"** (vários): cada técnica da aula + "Ritmo rápido", "Explicação",
+  "Condicionamento", "Parceiro de treino" → `dificil: string[]` (até 12, cada uma até 80).
+- **Comentário para o professor** (opcional, qualquer nota) → `comentario` até 280 caracteres. Aviso: vai sem nome.
+- Aulas antigas: `dificuldade` (1 tranquila…5 muito pesada) vira nota por `6 - dificuldade` (tranquila→5, puxada→3,
+  muito pesada→1). Filtro "Difíceis" do diário e "Meu jogo" passam a usar a nota (≤ 2).
+- Pedido do aluno: `{ alunoId, turmaId, data, tecnicas, nota, dificil, comentario, criadoEm }` (sai `dificuldade`).
+- Professor (espelho, sem nome): `{ respostas, tecnicas, notas: {1..5}, media, dificil: [{ nome, n }], comentarios: [texto] }`
+  (comentários em ordem alfabética, para a ordem não indicar quem escreveu). Tela: "Nota média 3,4", barra das notas,
+  "O que foi difícil" com contagem e os comentários.

@@ -3,7 +3,8 @@
 import { esc, toast, fotoSegura, iniciais } from "../../aluno/ui/util.js";
 import { comprimirImagem } from "../../foto.js";
 import { fonteDoProfessor } from "../../logica/fonte-foto.js";
-import { diaSemana } from "../../logica/datas.js";
+import { diaSemana, hojeISO } from "../../logica/datas.js";
+import { feedbackHTML } from "./feedback.js";
 import { cabAula, temasHTML, etiquetasHTML, legendaDaAula, assuntoExtra, passarAula, editarAula } from "./comum.js";
 
 const CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -60,6 +61,7 @@ export default {
         ${assunto ? `<p class="pp-assunto"><b>Assunto extra:</b> ${esc(assunto)}</p>` : ""}
         ${minha ? `<div class="pp-acoes"><button class="btn ghost peq" id="pp-passar">Passar aula</button><button class="btn ghost peq" id="pp-editar">Editar aula</button><button class="btn ghost peq" id="pp-assunto-b">Assunto extra</button></div>` : ""}
       </section>
+      ${minha && aula.data <= hojeISO() ? feedbackHTML(e.espelho.feedback?.[aula.id]) : ""}
       <section class="card pp-foto" id="pp-foto"><p class="muted" style="margin:0">Procurando a foto da aula…</p></section>
       <h3 class="pp-sec">Presentes (${lista.length})</h3>
       ${lista.length ? `<div class="pp-lista">${lista.map(aluno).join("")}</div>` : '<p class="muted pp-vazio">Ninguém com presença ainda. Tire a foto da aula.</p>'}

@@ -13,6 +13,7 @@ const preparado = () => { const d = gerarDados(HOJE); garantirIds(d, novoId); re
 test("chave: check-in vai para o balde do mês; o resto, para o balde do tipo", () => {
   assert.equal(chaveDe("checkins", { data: "2026-11-03" }), "checkins-2026-11");
   assert.equal(chaveDe("alunos", { id: "a1" }), "alunos");
+  assert.equal(chaveDe("avaliacoesAula", { data: "2026-12-09" }), "avaliacoesAula-2026-12");
 });
 
 test("garantirIds dá id para quem não tem (graduações) e não mexe em quem tem", () => {
@@ -211,4 +212,13 @@ test("mensalidades de anos diferentes vão para documentos diferentes e voltam i
   volta.dados.mensalidades.push({ id: "m4", alunoId: "a", competencia: "2026-03", vencimento: "2026-03-10", valor: 200, pagoEm: null });
   const { escritas } = diferencas(volta.base, volta.dados, () => 1);
   assert.deepEqual(escritas.map(e => e.doc), ["mensalidades-2026"]);
+});
+
+test("avaliações da aula: um balde por mês, ida e volta igual", () => {
+  const d = preparado();
+  d.avaliacoesAula = [{ id: "t1_2026-11-30_a1", turmaId: "t1", data: "2026-11-30", alunoId: "a1", tecnicas: { R: "bem" }, dificuldade: 3 },
+    { id: "t1_2026-12-01_a1", turmaId: "t1", data: "2026-12-01", alunoId: "a1", tecnicas: { R: "nao" }, dificuldade: null }];
+  const docs = paraDocs(d);
+  assert.ok(docs["avaliacoesAula-2026-11"] && docs["avaliacoesAula-2026-12"]);
+  assert.deepEqual(deDocs(docs).dados.avaliacoesAula, d.avaliacoesAula);
 });

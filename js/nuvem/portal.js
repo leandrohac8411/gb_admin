@@ -101,6 +101,10 @@ export const ouvirEventosProfessor = cb => onSnapshot(collection(db, ...caminho(
 export const participacoesProfessorPendentes = async () => lerPedidos(await getDocs(collection(db, ...caminho("participacaoProfessor"))));
 export const apagarParticipacoesProfessor = ids => apagarDe("participacaoProfessor", ids);
 export const ouvirParticipacoesProfessor = cb => onSnapshot(collection(db, ...caminho("participacaoProfessor")), s => cb(lerPedidos(s)), e => console.error(e));
+// Avaliação da aula pelo aluno: o painel soma em avaliacoesAula (balde por mês) e manda ao professor só os totais.
+export const avaliacoesAulaPendentes = async () => lerPedidos(await getDocs(collection(db, ...caminho("avaliacoesAula"))));
+export const apagarAvaliacoesAula = ids => apagarDe("avaliacoesAula", ids);
+export const ouvirAvaliacoesAula = cb => onSnapshot(collection(db, ...caminho("avaliacoesAula")), s => cb(lerPedidos(s)), e => console.error(e));
 export const presencasProfessorPendentes = async () => lerPedidos(await getDocs(collection(db, ...caminho("presencasProfessor"))));
 export const apagarPresencasProfessor = ids => apagarDe("presencasProfessor", ids);
 export const ouvirPresencasProfessor = cb => onSnapshot(collection(db, ...caminho("presencasProfessor")), s => cb(lerPedidos(s)), e => console.error(e));

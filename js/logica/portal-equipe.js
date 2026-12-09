@@ -8,6 +8,7 @@ import { donoDaAula, definirProfessorDaAula } from "./escala.js";
 import { nomesRecentes, registrarConvidados, prospectsDeConvidados } from "./convidados.js";
 import { pagamentosDoProfessor } from "./fechamento.js";
 import { medalhasDoAluno } from "./eventos.js";
+import { feedbackDoProfessor } from "./feedback-aula.js";
 
 export const DIAS_SUMIDO = 14, DIAS_AGENDA = 28, DIAS_ESCALA_ANTES = 90, DIAS_PRESENCAS = 90, DIAS_TROCAS = 60;
 
@@ -110,7 +111,8 @@ export function espelhoProfessor(d, p, hojeISO) {
   // Perfil dele (como o do aluno): faixa, dados pessoais do cadastro e as medalhas da ficha de aluno, se ele treina.
   const perfil = { faixa: p.faixa || "preta", graus: Number(p.graus) || 0, faixaDesde: p.faixaDesde || "", nascimento: p.nascimento || "", sexo: p.sexo || "",
     peso: Number(p.peso) || null, telefone: p.telefone || "", medalhas: p.alunoId ? medalhasDoAluno(d.eventos, p.alunoId).map(m => ({ ...m, categoria: m.categoria || "" })) : [] };
-  return { alunos, presencas, pagamentos: pagamentosDoProfessor(d, p.id, hojeISO), perfil };
+  // Feedback das aulas que ele deu: só os totais (sem quem respondeu), a partir de 3 avaliações.
+  return { alunos, presencas, pagamentos: pagamentosDoProfessor(d, p.id, hojeISO), perfil, feedback: feedbackDoProfessor(d, p.id, hojeISO) };
 }
 
 const turmaDoDia = (d, turmaId, data) => { const t = (d.turmas || []).find(x => x.id === turmaId); return t && Number(t.diaSemana) === diaSemana(data) ? t : null; };

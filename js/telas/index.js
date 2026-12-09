@@ -224,6 +224,8 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
         store.pararPresencasProf = portal.ouvirPresencasProfessor(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });
         store.pararEventosProf = portal.ouvirEventosProfessor(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });
         store.pararParticipacaoProf = portal.ouvirParticipacoesProfessor(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });
+        // Avaliação da aula pelo aluno: soma e manda ao professor (só totais). Nada muda na tela do painel.
+        store.pararAvaliacoesAula = portal.ouvirAvaliacoesAula();
       });
   } catch (e) { console.error(e); }
   // Resumo para o dono do BJJ Core (limite do plano): grava ao abrir e sempre que o número de ativos muda.

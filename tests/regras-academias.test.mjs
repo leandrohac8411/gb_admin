@@ -228,3 +228,24 @@ for (const [fase, arq] of [["fase 1", "firestore.rules"], ["fase 2", "firestore.
     assert.ok(b.includes("quer is bool"));
   });
 }
+
+for (const [fase, arq] of [["fase 1", "firestore.rules"], ["fase 2", "firestore.rules.fase2"]]) {
+  test(`${fase}: avaliação da aula — o aluno grava só a dele, sem nome para o professor`, async () => {
+    const { readFileSync } = await import("node:fs");
+    const r = readFileSync(arq, "utf8");
+    assert.match(funcao(r, "nomeOk"), /avaliacoesAula-\[0-9\]\{4\}-\[0-9\]\{2\}/);
+    const b = bloco(r, "academias/{a}/avaliacoesAula/{id}");
+    assert.ok(b.includes("allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId())"));
+    assert.ok(b.includes("allow delete: if membro(a) || superadmin()"));
+    assert.ok(b.includes("allow create, update: if alunoDa(a)"));
+    assert.ok(b.includes("hasOnly(['alunoId', 'turmaId', 'data', 'tecnicas', 'dificuldade', 'criadoEm'])"));
+    assert.ok(b.includes("request.resource.data.alunoId == meuAlunoId()"));
+    assert.ok(b.includes("id == request.resource.data.alunoId + '_' + request.resource.data.turmaId + '_' + request.resource.data.data"));
+    assert.ok(b.includes("academias/$(a)/portalGrade/atual).data.turmas"));
+    assert.ok(b.includes("request.resource.data.tecnicas is map && request.resource.data.tecnicas.size() <= 20"));
+    assert.ok(b.includes("request.resource.data.tecnicas.values().hasOnly(['bem', 'asvezes', 'nao'])"));
+    assert.ok(b.includes("(request.resource.data.dificuldade == null || request.resource.data.dificuldade in [1, 2, 3, 4, 5])"));
+    assert.ok(b.includes("request.resource.data.criadoEm == request.time"));
+    assert.ok(!/professorDa\(a\)/.test(b), "o professor não lê as respostas");
+  });
+}

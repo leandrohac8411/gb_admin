@@ -3,6 +3,7 @@
 import * as n from "./nuvem.js";
 import { aulaParaGravar } from "../logica/portal-diario.js";
 import { idCheckinAluno } from "../logica/portal-checkin.js";
+import { avaliacaoDaAula } from "../logica/feedback-aula.js";
 
 let aluno = null; // { alunoId, presente(turmaId, data) }
 export const definirAluno = a => { aluno = a; };
@@ -25,10 +26,17 @@ export async function salvarAula(uid, aula) {
       data: aula.data, hora: aula.horaCheckin || aula.horario, distancia: Math.min(100, Math.round(aula.local.distancia || 0)) });
   }
   await n.salvarDiario(aluno.alunoId, aula.turmaId, aula.data, texto);
+  // O feedback para o professor não pode atrapalhar o diário: se falhar, só avisa no console.
+  n.enviarAvaliacao(aluno.alunoId, aula.turmaId, aula.data, avaliacaoDaAula(aula)).catch(e => console.warn("avaliação não enviada", e?.code));
   return `${aula.turmaId}_${aula.data}`;
 }
 // "Excluir" no portal apaga só as anotações: a presença é da academia.
-export const excluirAula = (uid, id) => n.apagarDiario(aluno.alunoId, id);
+export async function excluirAula(uid, id) {
+  await n.apagarDiario(aluno.alunoId, id);
+  // Sem anotações, a avaliação também sai da soma do professor.
+  const i = id.lastIndexOf("_");
+  n.enviarAvaliacao(aluno.alunoId, id.slice(0, i), id.slice(i + 1), { tecnicas: {}, dificuldade: null }).catch(e => console.warn("avaliação não retirada", e?.code));
+}
 
 /* ---------- Fotos: a foto da aula é a que a academia tirou ---------- */
 const cacheFotos = new Map();

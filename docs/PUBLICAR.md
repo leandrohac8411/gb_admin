@@ -173,3 +173,11 @@ Copy-Item firestore.rules.fase2 firestore.rules -Force
 firebase deploy --only firestore:rules
 ```
 Depois rode `npm test`: os testes que conferem que a fase 1 mantém o espaço antigo vão falhar **de propósito** (`tests/regras-academias.test.mjs`). Ajuste esses testes para a fase 2 antes do commit da troca.
+
+## Feedback da aula para o professor (09/12/2026)
+
+1. Publicar as regras: `firebase deploy --only firestore:rules` (coleção `avaliacoesAula` e balde `avaliacoesAula-AAAA-MM` no painel).
+   Sem isso, o aluno salva o diário normalmente, mas a avaliação não chega e o painel não grava o balde novo.
+2. Implantar na Hostinger.
+3. Conferir: 3 alunos avaliam a mesma aula no diário → abre o painel → no portal do professor que deu a aula,
+   Agenda › dia da aula mostra "3 avaliaram" e a tela da aula mostra "Como a turma saiu".

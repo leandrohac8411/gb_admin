@@ -37,3 +37,16 @@ test("login do aluno não fica preso: mostra Carregando, tem prazo e leva o diá
   assert.match(t, /comPrazo\(nuvem\.lerAcesso\(/);
   assert.match(readFileSync("js/aluno/entrar.js", "utf8"), /semResposta/);
 });
+
+test("aluno manda a avaliação da aula para o professor, sem travar o diário", () => {
+  const dados = readFileSync("js/aluno/dados.js", "utf8"), nuvem = readFileSync("js/aluno/nuvem.js", "utf8");
+  assert.match(nuvem, /export const enviarAvaliacao = \(alunoId, turmaId, data, \{ tecnicas, dificuldade \}\) =>/);
+  assert.match(nuvem, /caminho\("avaliacoesAula"\), `\$\{alunoId\}_\$\{turmaId\}_\$\{data\}`/);
+  assert.match(nuvem, /criadoEm: serverTimestamp\(\)/);
+  assert.match(dados, /import \{ avaliacaoDaAula \} from "\.\.\/logica\/feedback-aula\.js"/);
+  const salvar = dados.slice(dados.indexOf("export async function salvarAula"), dados.indexOf("export const excluirAula"));
+  assert.ok(salvar.indexOf("n.salvarDiario(") < salvar.indexOf("n.enviarAvaliacao("), "a avaliação vai depois do diário");
+  assert.match(salvar, /n\.enviarAvaliacao\(aluno\.alunoId, aula\.turmaId, aula\.data, avaliacaoDaAula\(aula\)\)\.catch\(/);
+  assert.match(dados, /export async function excluirAula[\s\S]*?n\.enviarAvaliacao\([\s\S]*?\{ tecnicas: \{\}, dificuldade: null \}\)\.catch\(/);
+  assert.ok(readFileSync("js/aluno/telas/checkin.js", "utf8").includes("Sua avaliação vai sem nome para o professor (aparece quando 3 ou mais alunos avaliam)."));
+});

@@ -7,6 +7,7 @@ import { juntarInscricoesAluno } from "./portal-eventos.js";
 import { juntarAvisosPagamento } from "./portal-financeiro.js";
 import { somarDias } from "./datas.js";
 import { espelhoAcessoProfessor, espelhoEquipe, espelhoProfessor, podeTerAcessoProfessor, juntarTrocas, juntarPresencasProfessor, juntarEventosProfessor, juntarParticipacaoProfessor } from "./portal-equipe.js";
+import { juntarAvaliacoesAula } from "./feedback-aula.js";
 
 export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
   const memoria = { acessos: new Map(), portal: new Map(), portalGrade: new Map(), portalAulas: new Map(), acessosEquipe: new Map(), portalEquipe: new Map(), portalProfessor: new Map() };
@@ -83,9 +84,10 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
     const r = tipo === "trocas" ? juntarTrocas(store.dados, pedidos, hoje)
       : tipo === "eventos" ? juntarEventosProfessor(store.dados, pedidos, p => store.novoId(p))
       : tipo === "participacao" ? juntarParticipacaoProfessor(store.dados, pedidos, hoje)
+      : tipo === "avaliacao" ? juntarAvaliacoesAula(store.dados, pedidos, hoje)
       : juntarPresencasProfessor(store.dados, pedidos, p => store.novoId(p), hoje);
     const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
-    if (ok && r.apagar.length) await (tipo === "trocas" ? nuvem.apagarTrocas(r.apagar) : tipo === "eventos" ? nuvem.apagarEventosProfessor(r.apagar) : tipo === "participacao" ? nuvem.apagarParticipacoesProfessor(r.apagar) : nuvem.apagarPresencasProfessor(r.apagar));
+    if (ok && r.apagar.length) await (tipo === "trocas" ? nuvem.apagarTrocas(r.apagar) : tipo === "eventos" ? nuvem.apagarEventosProfessor(r.apagar) : tipo === "participacao" ? nuvem.apagarParticipacoesProfessor(r.apagar) : tipo === "avaliacao" ? nuvem.apagarAvaliacoesAula(r.apagar) : nuvem.apagarPresencasProfessor(r.apagar));
     return r.mudou;
   }));
   const ouvir = (fn, tipo, aoMudar) => (fn ? fn(lista => juntarEquipe(tipo, lista).then(mudou => { if (mudou) aoMudar?.(); }).catch(e => console.error(e))) : () => {});
@@ -96,6 +98,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
     ouvirPresencasProfessor: aoMudar => ouvir(nuvem.ouvirPresencasProfessor, "presencas", aoMudar),
     ouvirEventosProfessor: aoMudar => ouvir(nuvem.ouvirEventosProfessor, "eventos", aoMudar),
     ouvirParticipacoesProfessor: aoMudar => ouvir(nuvem.ouvirParticipacoesProfessor, "participacao", aoMudar),
+    ouvirAvaliacoesAula: aoMudar => ouvir(nuvem.ouvirAvaliacoesAula, "avaliacao", aoMudar),
     // Painel aberto: o "já paguei" aparece na hora no Financeiro. Devolve a função que para de ouvir.
     ouvirAvisosPagamento(aoMudar) {
       if (!nuvem.ouvirAvisosPagamento) return () => {};
@@ -126,6 +129,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       if (nuvem.presencasProfessorPendentes) await nuvem.presencasProfessorPendentes().then(l => juntarEquipe("presencas", l)).catch(e => console.error(e));
       if (nuvem.eventosProfessorPendentes) await nuvem.eventosProfessorPendentes().then(l => juntarEquipe("eventos", l)).catch(e => console.error(e));
       if (nuvem.participacoesProfessorPendentes) await nuvem.participacoesProfessorPendentes().then(l => juntarEquipe("participacao", l)).catch(e => console.error(e));
+      if (nuvem.avaliacoesAulaPendentes) await nuvem.avaliacoesAulaPendentes().then(l => juntarEquipe("avaliacao", l)).catch(e => console.error(e));
       if (nuvem.lerAcessosEquipe) {
         try { for (const { id, professorId, nome, ativo, academiaId: ac } of await nuvem.lerAcessosEquipe()) memoria.acessosEquipe.set(id, JSON.stringify({ professorId, nome, ativo, academiaId: ac })); }
         catch (e) { console.error(e); }

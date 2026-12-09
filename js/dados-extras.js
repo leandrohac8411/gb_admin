@@ -49,6 +49,8 @@ export function gerarExtras(hojeISO, alunos, turmas = []) {
     aulasDadas: [],
     // Convidados que treinaram (só o nome); na 3ª aula viram prospect.
     convidados: [],
+    // Avaliações das aulas pelos alunos (só os totais vão para o professor).
+    avaliacoesAula: [],
     planos: [
       { id: "Mensal", nome: "Mensal", meses: 1, valor: 280, ativo: true, descricao: "Treinos livres na grade adulta." },
       { id: "Trimestral", nome: "Trimestral", meses: 3, valor: 750, ativo: true, descricao: "3 meses com desconto." },
@@ -177,4 +179,4 @@ export function gerarExtras(hojeISO, alunos, turmas = []) {
   };
 }
 
-export const COLECOES_EXTRAS = ["despesas", "eventos", "avaliacoes", "planos", "produtos", "prospects", "modelosAula", "habilidades", "modelosDoc", "modelosMsg", "perfis", "usuarios", "comunicacoes", "acompanhamentos", "contratos", "cronograma", "aulasDadas", "convidados"];
+export const COLECOES_EXTRAS = ["despesas", "eventos", "avaliacoes", "planos", "produtos", "prospects", "modelosAula", "habilidades", "modelosDoc", "modelosMsg", "perfis", "usuarios", "comunicacoes", "acompanhamentos", "contratos", "cronograma", "aulasDadas", "convidados", "avaliacoesAula"];

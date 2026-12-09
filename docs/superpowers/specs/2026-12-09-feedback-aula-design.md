@@ -1,0 +1,45 @@
+# Feedback da aula para o professor (desenho curto)
+
+## Por quê
+O professor quer saber se a turma entendeu a aula ou se precisa voltar no assunto. O aluno já avalia cada
+técnica no diário (saiu bem / às vezes / não saiu) e a dificuldade da aula (tranquila / puxada / muito pesada),
+mas isso hoje é só dele.
+
+## Decidido com o Leandro
+- O professor vê **só os totais**, sem nomes. Os totais só aparecem com **3 respostas ou mais**.
+- Caminho **A (pelo painel)**: o aluno manda uma cópia da avaliação; o painel soma e põe os totais no espelho
+  do professor; o professor nunca lê respostas uma a uma.
+
+## Abordagens consideradas
+- **A. Pelo painel** (escolhida): mesmo caminho de trocas/presenças/eventos. Regras simples; atualiza quando o painel abre.
+- **B. Placar direto em tempo real**: regras complexas para garantir um voto por aluno e trocar voto; fácil de burlar; ganho pequeno.
+
+## Como funciona (chamadas minhas, para conferir)
+1. **Aluno** (portal): ao salvar o diário de uma aula da grade, grava também
+   `academias/{a}/avaliacoesAula/{turmaId}_{data}_{alunoId}` = `{ alunoId, turmaId, data, tecnicas: {nome: "bem"|"asvezes"|"nao"}, dificuldade: 1..5|null, criadoEm }`.
+   Só as técnicas com resultado (no máximo 20). Apagar as anotações grava a avaliação vazia (o painel tira a contribuição).
+   Aviso no diário: "Sua avaliação vai sem nome para o professor (aparece quando 3 ou mais alunos avaliam)."
+2. **Regras**: o aluno cria/atualiza só a dele (id e alunoId = o dele, chaves fixas, valores válidos, `criadoEm == request.time`);
+   lê só a dele; a equipe lê e apaga.
+3. **Painel**: junta os pedidos (como `juntarEquipe`) em `d.avaliacoesAula[turma_data][alunoId] = {tecnicas, dificuldade}`
+   (substitui a resposta anterior do mesmo aluno; vazia remove) e apaga os pedidos. Guarda só os últimos 90 dias.
+   Essas respostas individuais nunca aparecem na tela do painel.
+4. **Espelho do professor** (`portalProfessor/{id}`): `feedback[turma_data] = { respostas, tecnicas: [{nome, bem, asvezes, nao}], dificuldade: {1,3,5} }`,
+   só das aulas que **ele deu** (dono pela escala, com trocas) e com **3+ respostas**.
+5. **Professor** (portal): no dia escolhido do calendário de "Aulas anteriores", cada aula mostra "8 avaliaram";
+   na tela da aula (`#aula/turma/data`), o bloco "Como a turma saiu" com barras por técnica (verde/amarelo/vermelho),
+   a dificuldade mais votada e o selo **revisar** quando "às vezes + não saiu" passa de metade. Com 1–2 respostas: "Ainda poucas avaliações".
+
+## Fora do escopo
+- Comentário em texto do aluno para o professor (risco de identificar e de moderar).
+- Notificação ao professor; ranking de professores; o dono ver o feedback de todos (pode vir depois).
+
+## Testes
+Lógica pura: juntar (substitui, vazia remove, 90 dias), espelho (só aulas dele, mínimo 3, soma certa por técnica),
+selo revisar. Regras: chaves, valores, id do próprio aluno.
+
+## Ajustes depois da revisão (09/12)
+- Técnica com menos de 3 respostas não vai ao professor (técnica digitada à mão por um aluno só apontaria quem marcou).
+- Pedido com data depois de "hoje" do painel não é apagado: painel aberto desde ontem guarda para a próxima junção.
+- Fica como está (para conferir): quem entra no painel (equipe) consegue, tecnicamente, ler as respostas individuais
+  pelo banco; nenhuma tela mostra. Não é exigida presença registrada para avaliar.

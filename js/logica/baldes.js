@@ -16,9 +16,10 @@ export function canonico(x) {
   return JSON.stringify(x ?? null);
 }
 
-// Check-ins: um documento por mês; mensalidades: um por ano da competência (o Firestore aceita até 1 MiB por documento).
+// Check-ins e avaliações da aula: um documento por mês; mensalidades: um por ano da competência (o Firestore aceita até 1 MiB por documento).
 const anoDe = comp => (/^\d{4}-\d{2}$/.test(String(comp || "")) ? String(comp).slice(0, 4) : "0000");
 export const chaveDe = (colecao, item) => colecao === "checkins" ? `checkins-${String(item?.data || "0000-00").slice(0, 7)}`
+  : colecao === "avaliacoesAula" ? `avaliacoesAula-${String(item?.data || "0000-00").slice(0, 7)}`
   : colecao === "mensalidades" ? `mensalidades-${anoDe(item?.competencia)}` : colecao;
 const colecaoDe = doc => doc.split("-")[0];
 const configSemUsuario = c => { const { usuario, ...resto } = c || {}; return copia(resto); };

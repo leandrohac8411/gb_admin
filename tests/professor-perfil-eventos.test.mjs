@@ -60,3 +60,16 @@ test("professor participa do evento: entra na lista de professores, sem ocupar v
   assert.deepEqual(e1.professores, ["p2"]);
   assert.deepEqual(espelhoEquipe(d, HOJE).eventos[0].professores, ["p2"]);
 });
+
+test("painel junta as avaliações da aula como os outros pedidos do portal", async () => {
+  const { readFileSync } = await import("node:fs");
+  const s = readFileSync("js/logica/portal-sincronia.js", "utf8"), p = readFileSync("js/nuvem/portal.js", "utf8"), t = readFileSync("js/telas/index.js", "utf8");
+  assert.match(s, /tipo === "avaliacao" \? juntarAvaliacoesAula\(store\.dados, pedidos, hoje\)/);
+  assert.match(s, /tipo === "avaliacao" \? nuvem\.apagarAvaliacoesAula\(r\.apagar\)/);
+  assert.match(s, /ouvirAvaliacoesAula: aoMudar => ouvir\(nuvem\.ouvirAvaliacoesAula, "avaliacao", aoMudar\)/);
+  assert.match(s, /nuvem\.avaliacoesAulaPendentes\(\)\.then\(l => juntarEquipe\("avaliacao", l\)\)/);
+  assert.match(p, /export const avaliacoesAulaPendentes = /);
+  assert.match(p, /export const apagarAvaliacoesAula = ids => apagarDe\("avaliacoesAula", ids\)/);
+  assert.match(p, /export const ouvirAvaliacoesAula = cb => onSnapshot\(collection\(db, \.\.\.caminho\("avaliacoesAula"\)\)/);
+  assert.match(t, /store\.pararAvaliacoesAula = portal\.ouvirAvaliacoesAula\(/);
+});

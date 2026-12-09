@@ -26,7 +26,7 @@ service cloud.firestore {
         || (doc != 'meta' && doc != 'config' && request.resource.data.keys().hasOnly(['itens']) && request.resource.data.itens is map));
     }
     function nomeOk(doc) {
-      return doc.matches('^(meta|config|checkins-[0-9]{4}-[0-9]{2}|mensalidades-[0-9]{4}|[a-zA-Z]{2,30})$');
+      return doc.matches('^(meta|config|checkins-[0-9]{4}-[0-9]{2}|avaliacoesAula-[0-9]{4}-[0-9]{2}|mensalidades-[0-9]{4}|[a-zA-Z]{2,30})$');
     }
 
     // ---------- Coleções da etapa 1: só leitura (copiadas para o painel no 1º acesso) ----------
@@ -406,6 +406,22 @@ service cloud.firestore {
         && request.resource.data.eventoId is string && request.resource.data.eventoId.size() <= 60
         && id == meuProfessorId() + '_' + request.resource.data.eventoId
         && request.resource.data.quer is bool
+        && request.resource.data.criadoEm == request.time;
+    }
+    // Avaliação da aula (feedback para o professor): o aluno grava só a dele, de uma turma da grade;
+    // o painel soma, apaga o pedido e manda ao professor só os totais (sem nome). O professor não lê aqui.
+    match /academias/{a}/avaliacoesAula/{id} {
+      allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId());
+      allow delete: if membro(a) || superadmin();
+      allow create, update: if alunoDa(a)
+        && request.resource.data.keys().hasOnly(['alunoId', 'turmaId', 'data', 'tecnicas', 'dificuldade', 'criadoEm'])
+        && request.resource.data.alunoId == meuAlunoId()
+        && request.resource.data.turmaId is string && request.resource.data.data is string
+        && id == request.resource.data.alunoId + '_' + request.resource.data.turmaId + '_' + request.resource.data.data
+        && request.resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.turmas
+        && request.resource.data.tecnicas is map && request.resource.data.tecnicas.size() <= 20
+        && request.resource.data.tecnicas.values().hasOnly(['bem', 'asvezes', 'nao'])
+        && (request.resource.data.dificuldade == null || request.resource.data.dificuldade in [1, 2, 3, 4, 5])
         && request.resource.data.criadoEm == request.time;
     }
 

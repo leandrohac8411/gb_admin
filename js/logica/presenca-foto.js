@@ -28,3 +28,11 @@ export function sugerirPresenca({ alunos, checkins, turmas }, turma, data, pesso
     return { ...x, marcado };
   });
 }
+
+// Quantos alunos a sugestão pela frequência já deixa marcados.
+// Com reconhecimento de rosto, nenhum por conta própria: rosto não identificado não quer dizer que o aluno
+// mais frequente veio (antes marcava gente que não estava na aula). Só marca se quem confere digitar o número.
+// Sem rostos cadastrados, a contagem da foto continua sugerindo quem veio.
+export function pessoasParaSugerir({ reconhecendo, pessoas, digitado }) {
+  return reconhecendo && !digitado ? 0 : pessoas;
+}

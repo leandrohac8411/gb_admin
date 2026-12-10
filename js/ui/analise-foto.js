@@ -8,7 +8,7 @@ import { detectarRostos, descreverRostos } from "../rostos.js";
 import { reconhecer, cadastradosDe, escolhaInicial, alunosSemRosto, presencasDosRostos, resumoDosRostos } from "../logica/reconhecimento.js";
 import { recorte } from "../logica/cadastro-rosto.js";
 import { semAutorizacao, idFotoAula } from "../logica/foto-aula.js";
-import { sugerirPresenca } from "../logica/presenca-foto.js";
+import { sugerirPresenca, pessoasParaSugerir } from "../logica/presenca-foto.js";
 import { aprendizadosDaFoto } from "../logica/fonte-foto.js";
 import { chaveNome } from "../logica/convidados.js";
 import { pessoa, porId } from "../telas/comum.js";
@@ -16,7 +16,7 @@ import { pessoa, porId } from "../telas/comum.js";
 export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null, aoGuardar = null } = {}) {
   const cadastrados = cadastradosDe(fonte);
   const reconhecendo = cadastrados.length > 0;
-  let rostos = null, erro = null, pessoas = 0, professorNaFoto = true, marcas = null, escolhas = null, marcasMostradas = false, guardarFoto = true;
+  let rostos = null, erro = null, pessoas = 0, pessoasDigitadas = false, professorNaFoto = true, marcas = null, escolhas = null, marcasMostradas = false, guardarFoto = true;
   const extras = []; // convidados sem rosto na foto (só o nome)
   const alunosPorId = porId(fonte.alunos);
   const reaisAtivos = fonte.alunos.filter(a => a.status === "ativo").sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
@@ -39,7 +39,7 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
     const regra = { ehProf, alunoDoProf, jaPresente };
     const desenhar = () => {
       const porRosto = new Set(dosAlunos().filter(e => e.marcado && e.alunoId).map(e => ehProf(e.alunoId) ? alunoDoProf(e.alunoId) : e.alunoId).filter(Boolean));
-      const sugestao = sugerirPresenca(fonte, turma, data, pessoas).filter(x => !porRosto.has(x.aluno.id));
+      const sugestao = sugerirPresenca(fonte, turma, data, pessoasParaSugerir({ reconhecendo, pessoas, digitado: pessoasDigitadas })).filter(x => !porRosto.has(x.aluno.id));
       if (!marcas) marcas = new Map(sugestao.map(x => [x.aluno.id, x.marcado]));
       const novos = sugestao.filter(x => !x.presente && marcas.get(x.aluno.id));
       const novosRosto = presencasDosRostos(dosAlunos(), regra);
@@ -134,7 +134,7 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
       el.querySelector("#af-mais-conv").onclick = () => { extras.push({ nome: "" }); desenhar(); el.querySelector(`[data-extra="${extras.length - 1}"]`)?.focus(); };
       el.querySelectorAll("[data-mar]").forEach(c => c.onchange = () => { escolhas[Number(c.dataset.mar)].marcado = c.checked; recalcular(); desenhar(); });
       const n = el.querySelector("#af-n");
-      n.onchange = () => { pessoas = Math.max(0, Math.min(80, Math.floor(Number(n.value) || 0))); marcas = null; desenhar(); };
+      n.onchange = () => { pessoas = Math.max(0, Math.min(80, Math.floor(Number(n.value) || 0))); pessoasDigitadas = true; marcas = null; desenhar(); };
       const prof = el.querySelector("#af-prof");
       if (prof) prof.onchange = e => { professorNaFoto = e.target.checked; recalcular(); desenhar(); };
       el.querySelectorAll("[data-a]").forEach(c => c.onchange = () => { marcas.set(c.dataset.a, c.checked); desenhar(); });
@@ -163,7 +163,11 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
       };
     };
     desenhar();
-    (reconhecendo ? descreverRostos(foto) : detectarRostos(foto)).then(r => {
+    // Primeiro a foto aparece; só depois a análise ocupa o aparelho (no iPhone, começar junto deixava o quadro preto).
+    const quadro = el.querySelector(".af-quadro img");
+    Promise.resolve(quadro?.decode?.()).catch(() => {})
+      .then(() => new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 50))))
+      .then(() => (reconhecendo ? descreverRostos(foto) : detectarRostos(foto))).then(r => {
       rostos = r;
       if (reconhecendo && r.rostos.length) {
         escolhas = reconhecer(r.rostos.map(x => x.descritor), cadastrados).map(x => ({ ...escolhaInicial(x), estado: x.estado, sugerido: x.alunoId || "" }));

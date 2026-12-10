@@ -38,3 +38,24 @@ test("quem nunca veio fica no fim, sem marcar, mesmo com foto cheia", () => {
   const r = sugerirPresenca({ alunos, checkins, turmas: [turma, outra] }, turma, "2026-11-23", 10);
   assert.deepEqual(r.filter(x => x.marcado).map(x => x.aluno.id), ["b", "a", "c"]);
 });
+
+// Com reconhecimento de rosto, os rostos não identificados NÃO viram marcação automática pela frequência:
+// antes, 10 rostos desconhecidos marcavam os 10 alunos mais frequentes, mesmo sem estarem na aula.
+test("com reconhecimento, a sugestão pela frequência começa desmarcada", async () => {
+  const { pessoasParaSugerir } = await import("../js/logica/presenca-foto.js");
+  assert.equal(pessoasParaSugerir({ reconhecendo: true, pessoas: 10, digitado: false }), 0);
+});
+test("com reconhecimento, se quem confere digita quantos faltam, a sugestão marca esse número", async () => {
+  const { pessoasParaSugerir } = await import("../js/logica/presenca-foto.js");
+  assert.equal(pessoasParaSugerir({ reconhecendo: true, pessoas: 3, digitado: true }), 3);
+});
+test("sem rostos cadastrados, segue marcando pela contagem da foto", async () => {
+  const { pessoasParaSugerir } = await import("../js/logica/presenca-foto.js");
+  assert.equal(pessoasParaSugerir({ reconhecendo: false, pessoas: 5, digitado: false }), 5);
+});
+test("a análise do rosto só começa depois que a foto aparece na tela (no iPhone ficava preta)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const s = readFileSync("js/ui/analise-foto.js", "utf8");
+  assert.match(s, /\.decode\?\.\(\)/);
+  assert.ok(s.indexOf(".decode?.()") < s.indexOf("descreverRostos(foto)"));
+});

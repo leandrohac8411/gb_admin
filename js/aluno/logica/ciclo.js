@@ -28,6 +28,18 @@ export function aulaPadrao(iso) {
   return d === 1 || d === 2 ? "A" : d === 3 || d === 4 ? "B" : null;
 }
 
+// Tema da semana do ciclo para o dia: a aula daquele dia (seg/ter = A, qua/qui = B); sem tema nela
+// (ou sexta e sábado), a outra da semana. curriculo: { "GB1-15": { aulaA: { tema }, aulaB: { tema } } }.
+export function temaDoDia(curriculo, programa, semana, iso) {
+  const c = curriculo?.[`${programa}-${semana}`] || {};
+  const dia = aulaPadrao(iso);
+  for (const aula of dia === "B" ? ["B", "A"] : ["A", "B"]) {
+    const tema = c[`aula${aula}`]?.tema;
+    if (tema) return { aula, tema };
+  }
+  return { aula: null, tema: "" };
+}
+
 export function aulaPrevista(iso, turma, ancoras) {
   const programa = turma?.programa || "a definir";
   return {

@@ -4,9 +4,10 @@ import { COLECOES } from "../dados-ficticios.js";
 import { idDaAcademia, situacaoDoLimite } from "./academia.js";
 
 export const PLANOS_BJJCORE = [
-  { nome: "Até 50 alunos", limiteAlunos: 50, valor: 149 },
-  { nome: "Até 100 alunos", limiteAlunos: 100, valor: 249 },
-  { nome: "Até 150 alunos", limiteAlunos: 150, valor: 349 }
+  { nome: "Até 50 alunos", limiteAlunos: 50, valor: 129 },
+  { nome: "Até 100 alunos", limiteAlunos: 100, valor: 232 },
+  { nome: "Até 150 alunos", limiteAlunos: 150, valor: 298 },
+  { nome: "Até 250 alunos", limiteAlunos: 250, valor: 399 }
 ];
 
 // O que a academia nova já recebe pronto (planos de mensalidade, perfis de acesso, modelos).

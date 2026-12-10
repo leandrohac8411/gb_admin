@@ -19,7 +19,7 @@ test("academia nova começa sem nada de exemplo, com planos, perfis e modelos", 
 });
 
 test("planos do BJJ Core: até 50, 100 e 150 alunos", () => {
-  assert.deepEqual(PLANOS_BJJCORE.map(p => p.limiteAlunos), [50, 100, 150]);
+  assert.deepEqual(PLANOS_BJJCORE.map(p => p.limiteAlunos), [50, 100, 150, 250]);
 });
 
 test("validar nova academia: nome, e-mail do dono, limite e id único", () => {

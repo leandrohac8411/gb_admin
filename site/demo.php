@@ -30,7 +30,7 @@ $email = campo('email', 120);
 $whats = preg_replace('/\D+/', '', campo('whatsapp', 30));
 $cidade = campo('cidade', 80);
 $alunos = campo('alunos', 40);
-$FAIXAS = ['Até 50 alunos', 'Até 100 alunos', 'Até 150 alunos', 'Acima de 150 alunos'];
+$FAIXAS = ['Até 50 alunos', 'Até 100 alunos', 'Até 150 alunos', 'Até 250 alunos', 'Acima de 250 alunos'];
 
 if (mb_strlen($nome) < 2) responder(false, 'Preencha seu nome.', 422);
 if (mb_strlen($academia) < 2) responder(false, 'Preencha o nome da academia.', 422);

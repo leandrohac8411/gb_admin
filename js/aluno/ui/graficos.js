@@ -40,7 +40,8 @@ export function radarSVG(itens) {
     const q = pt(i, R + 16), baixo = it.nota !== null && it.nota !== undefined && it.nota < 45;
     const anc = Math.abs(q[0] - cx) < 6 ? "middle" : q[0] > cx ? "start" : "end";
     h += `<text x="${f2(q[0])}" y="${f2(q[1] + 4)}" text-anchor="${anc}" font-size="10.5" font-weight="${baixo ? 700 : 600}" ` +
-      `fill="${baixo ? "#c8201b" : it.nota == null ? "#b3adb3" : "#4b474e"}" font-family="Sora,sans-serif">${it.rotulo}</text>`;
+      `fill="${baixo ? "#c8201b" : it.nota == null ? "#b3adb3" : "#4b474e"}" font-family="Sora,sans-serif">${it.rotulo}` +
+      (it.nota == null ? "" : `<tspan font-weight="800"> ${it.nota}%</tspan>`) + `</text>`;
   });
   return `<svg viewBox="-42 0 384 250" role="img" aria-label="Aproveitamento por posição">${h}</svg>`;
 }

@@ -58,10 +58,11 @@ function meuJogo(e) {
   const notas = notasPorCategoria(e.aulas);
   const tem = Object.values(notas).some(n => n.nota !== null);
   const pm = precisaMelhorar(e.aulas), ib = indoBem(e.aulas);
-  const item = x => `<div class="nr"><b>${esc(x.titulo)}</b><span class="bar"><i style="width:${x.nota}%"></i></span><small>${esc(x.motivo)}</small></div>`;
+  const item = x => `<div class="nr"><b>${esc(x.titulo)} <em class="nr-pct">${x.nota}%</em></b><span class="bar"><i style="width:${x.nota}%"></i></span><small>${esc(x.motivo)}</small></div>`;
   return `${tabs()}
     ${tem ? `<div class="card radar">${radarSVG(CATEGORIAS.map(c => ({ rotulo: c, nota: notas[c].nota })))}</div>
-      <p class="muted" style="margin:-6px 0 0;font-size:11.5px;text-align:center">Últimas ${Math.min(20, e.aulas.length)} aulas</p>
+      <p class="muted jogo-legenda">Aproveitamento por posição nas últimas ${Math.min(20, e.aulas.length)} aulas: <b>centro = não sai</b>, <b>borda = sai sempre</b>.
+        Conta como saíram as técnicas na aula e onde você sofreu no rola. <span class="cinza">Cinza</span> = ainda sem registro.</p>
       ${pm.length ? `<div class="need"><div class="k" style="color:var(--red)">Precisa melhorar</div>${pm.map(item).join("")}</div>` : ""}
       ${ib.length ? `<div class="need good"><div class="k" style="color:var(--good)">Indo bem</div>${ib.map(item).join("")}</div>` : ""}
       ${!pm.length && !ib.length ? '<p class="vazio">Ainda poucos registros. Cada técnica precisa aparecer em pelo menos 2 aulas.</p>' : ""}`

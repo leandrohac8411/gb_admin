@@ -43,3 +43,31 @@ test("dificuldade em 3 rostos: as notas antigas de 1 a 5 caem no rosto certo", (
   assert.equal(nivelDificuldade(4), 5); assert.equal(nivelDificuldade(5), 5);
   assert.equal(nivelDificuldade(null), null);
 });
+
+test("radar do portal: cada posição com registro mostra o % ao lado do nome; sem registro, não", () => {
+  const s = radarSVG([{ rotulo: "Passagem", nota: 40 }, { rotulo: "Guarda", nota: 100 }, { rotulo: "Costas", nota: null }]);
+  assert.match(s, /Passagem<tspan[^>]*> 40%<\/tspan>/);
+  assert.match(s, /Guarda<tspan[^>]*> 100%<\/tspan>/);
+  assert.ok(!/Costas<tspan/.test(s));
+});
+
+test("precisa melhorar: separa o que saiu na aula do que sofreu no rola, com o %", async () => {
+  const { precisaMelhorar } = await import("../js/aluno/logica/meujogo.js");
+  const aula = (data, tecnicas, rolaSofri) => ({ id: data, data, horario: "19:00", tecnicas, rolaSofri });
+  const aulas = [
+    aula("2026-12-01", [], ["Passagem"]), aula("2026-12-02", [], ["Passagem", "Finalização"]),
+    aula("2026-12-03", [], ["Passagem", "Finalização"]), aula("2026-12-08", [{ nome: "P1", categoria: "Passagem", resultado: "bem" }], []),
+    aula("2026-12-09", [{ nome: "P2", categoria: "Passagem", resultado: "bem" }, { nome: "F1", categoria: "Finalização", resultado: "nao" }], [])];
+  const pm = precisaMelhorar(aulas);
+  const fin = pm.find(x => x.titulo === "Finalização"), pas = pm.find(x => x.titulo === "Passagem");
+  assert.equal(fin.nota, 0);
+  assert.equal(fin.motivo, "No rola, sofreu em 2 de 5 aulas · na aula, 0 de 1 técnica saiu bem");
+  assert.equal(pas.nota, 40);
+  assert.equal(pas.motivo, "No rola, sofreu em 3 de 5 aulas · na aula, 2 de 2 técnicas saíram bem");
+});
+
+test("precisa melhorar: posição só com rola (sem técnica na aula) não fala da aula", async () => {
+  const { precisaMelhorar } = await import("../js/aluno/logica/meujogo.js");
+  const aulas = ["2026-12-01", "2026-12-02"].map(data => ({ id: data, data, horario: "19:00", tecnicas: [], rolaSofri: ["Quedas"] }));
+  assert.equal(precisaMelhorar(aulas)[0].motivo, "No rola, sofreu em 2 de 2 aulas");
+});

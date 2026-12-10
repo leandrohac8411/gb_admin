@@ -16,12 +16,12 @@ export function notasPorCategoria(aulas, janela = 20) {
   const out = {};
   for (const c of CATEGORIAS) {
     const pontos = [];
-    let sofri = 0;
+    let sofri = 0, tecnicas = 0, bem = 0;
     for (const a of ult) {
-      for (const t of a.tecnicas || []) if (t.categoria === c && t.resultado in PONTOS) pontos.push(PONTOS[t.resultado]);
+      for (const t of a.tecnicas || []) if (t.categoria === c && t.resultado in PONTOS) { pontos.push(PONTOS[t.resultado]); tecnicas++; if (t.resultado === "bem") bem++; }
       if ((a.rolaSofri || []).includes(c)) { pontos.push(0); sofri++; }
     }
-    out[c] = { nota: media(pontos), registros: pontos.length, sofri, aulas: ult.length };
+    out[c] = { nota: media(pontos), registros: pontos.length, sofri, aulas: ult.length, tecnicas, bem };
   }
   return out;
 }
@@ -42,13 +42,21 @@ export function notasPorTecnica(aulas, janela = 20) {
     ({ nome: x.nome, categoria: x.categoria, nota: media(pontos), registros: pontos.length, nao: x.nao, bem: x.bem }));
 }
 
+// Separa as duas coisas que formam a nota da posição: o rola e as técnicas da aula.
+function motivoDaPosicao(c) {
+  const rola = `No rola, sofreu em ${c.sofri} de ${c.aulas} aulas`;
+  if (!c.tecnicas) return rola;
+  const um = c.tecnicas === 1;
+  return `${rola} · na aula, ${c.bem} de ${c.tecnicas} ${um ? "técnica saiu" : "técnicas saíram"} bem`;
+}
+
 export function precisaMelhorar(aulas) {
   const tecnicas = notasPorTecnica(aulas)
     .filter(t => t.registros >= MIN_REGISTROS && t.nota < 60)
     .map(t => ({ titulo: t.nome, nota: t.nota, motivo: `Não saiu em ${t.nao} de ${t.registros} aulas` }));
   const cats = Object.entries(notasPorCategoria(aulas))
     .filter(([, c]) => c.registros >= MIN_REGISTROS && c.nota < 60 && c.sofri > 0)
-    .map(([nome, c]) => ({ titulo: nome, nota: c.nota, motivo: `Sofreu em ${c.sofri} de ${c.aulas} rolas` }));
+    .map(([nome, c]) => ({ titulo: nome, nota: c.nota, motivo: motivoDaPosicao(c) }));
   return [...cats, ...tecnicas].sort((a, b) => a.nota - b.nota).slice(0, 3);
 }
 

@@ -20,7 +20,11 @@ export function feedbackHTML(f) {
     <div class="pp-fb-notas">${NOTAS.map(n => `<div class="pp-fb-nota-col" title="${n.nome}"><span class="pp-fb-nota-n">${notas[n.valor] || 0}</span>
       <i class="nota-n${n.valor}" style="height:${comNota ? Math.max(4, pct(notas[n.valor] || 0, comNota)) : 4}%"></i><small>${n.valor}</small></div>`).join("")}</div>` : "";
   const dificil = f.dificil?.length ? `<div class="pp-fb-bloco"><b>O que foi difícil</b><ul class="pp-fb-lista">${f.dificil.map(d => `<li><span>${esc(d.nome)}</span><em>${d.n}</em></li>`).join("")}</ul></div>` : "";
-  const comentarios = f.comentarios?.length ? `<div class="pp-fb-bloco"><b>Comentários</b>${f.comentarios.map(c => `<blockquote class="pp-fb-coment">${esc(c)}</blockquote>`).join("")}</div>` : "";
+  // Comentários começam fechados: só o número; um toque abre todos, um embaixo do outro.
+  const nComent = f.comentarios?.length || 0;
+  const comentarios = nComent ? `<details class="pp-fb-coments">
+    <summary>💬 ${nComent} ${nComent === 1 ? "comentário" : "comentários"}<span class="pp-fb-ver">ler</span></summary>
+    <div class="pp-fb-bloco">${f.comentarios.map(c => `<blockquote class="pp-fb-coment">${esc(c)}</blockquote>`).join("")}</div></details>` : "";
   return `<section class="card pp-feedback"><div class="pp-fb-topo"><b>Como a turma saiu</b><small class="muted">${f.respostas} ${f.respostas === 1 ? "avaliou" : "avaliaram"} · sem nomes</small></div>
     ${media}
     ${f.tecnicas.length ? f.tecnicas.map(linha).join("") : ""}

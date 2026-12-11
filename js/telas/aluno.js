@@ -1,5 +1,6 @@
 // Ficha do aluno: dados, categoria IBJJF, frequência, próximo passo, mensalidades, graduações e check-ins.
 import { esc, iniciais, dataLonga, dataCurta, horaTexto, perguntar, toast, abrirFolha } from "../ui/util.js";
+import { telWhats } from "../ui/whats.js";
 import { irmaos, mediaComportamento, CRITERIOS, NOMES_CRITERIOS } from "../logica/familia.js";
 import { reais, anelClaroSVG, competenciaTexto } from "../ui/util-admin.js";
 import { faixaSVG, nomeFaixa, faixasDe, corBase } from "../ui/faixa.js";
@@ -71,13 +72,13 @@ export default {
         : `<div><small>Idade · categoria</small><b>${idade ? `${idade.idadeNoAno} anos · ${idade.nome}` : "—"}</b></div>
         <div><small>Peso · categoria</small><b>${a.peso ? `${String(a.peso).replace(".", ",")} kg · ${peso?.nome || "—"}` : "—"}</b></div>`}
         <div><small>Plano</small><b>${esc(a.plano)} · ${reais(a.valor)}${noCartaoRecorrente(a, d.planos) ? " · cartão recorrente" : ""}</b></div>
-        <div><small>${kids ? "Telefone do responsável" : "Telefone"}</small><b>${esc(a.telefone || "—")}</b></div>
+        <div><small>${kids ? "Telefone do responsável" : "Telefone"}</small><b>${telWhats(a.telefone) || "—"}</b></div>
         <div><small>Na faixa desde</small><b>${dataLonga(a.desdeFaixa)}</b></div>
         <div><small>Última graduação</small><b>${dataLonga(a.ultimaGraduacao)}</b></div>
       </div>
       ${kids ? `<div class="grade2">
         <div class="card"><div class="card-cab"><h3>Responsável</h3></div><div class="lista">
-          <div><div class="cresce"><b>${esc(a.responsavel?.nome || "—")}</b><small>${esc(a.responsavel?.parentesco || "")} · ${esc(a.responsavel?.telefone || "sem telefone")}</small></div></div>
+          <div><div class="cresce"><b>${esc(a.responsavel?.nome || "—")}</b><small>${esc(a.responsavel?.parentesco || "")} · ${telWhats(a.responsavel?.telefone) || "sem telefone"}</small></div></div>
           <div><div class="cresce"><b>Quem pode buscar</b><small>${esc(a.responsavel?.buscam || "não informado")}</small></div></div>
           ${irmaos(a, d.alunos).length ? `<div><div class="cresce"><b>Irmãos na academia</b><small>${irmaos(a, d.alunos).map(i => `<a class="link" href="#aluno/${encodeURIComponent(i.id)}">${esc(i.nome.split(" ")[0])}</a>`).join(", ")} · desconto de ${d.config.descontoIrmaos ?? 10}% a partir do 2º filho</small></div></div>` : ""}</div></div>
         <div class="card"><div class="card-cab"><h3>Saúde e autorizações</h3></div><div class="lista">

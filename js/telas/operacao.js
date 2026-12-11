@@ -12,6 +12,7 @@ import { cabecalho, pessoa, porId, DIAS_CURTOS, aba, daAba, abasCategoria, ligar
 import { abrirFormAluno } from "./alunos.js";
 import { valorReais, categoriaDoProspect } from "../logica/regras-cadastro.js";
 import { acaoAoSoltar } from "../logica/prospects.js";
+import { telWhats, botaoWhats } from "../ui/whats.js";
 import { valorReajustado } from "../logica/familia.js";
 import { COBRANCAS, cobrancaDoPlano } from "../logica/cobranca.js";
 
@@ -248,7 +249,7 @@ export const prospects = {
       `<div class="kpis">${kpi("Em aberto", abertos, "aguardando retorno", "destaque")}${kpi("Aula experimental", d.prospects.filter(p => p.etapa === "experimental").length, "agendadas")}${kpi("Novos no mês", novosMes, `chegaram em ${nomeMes(Number(hoje.slice(5, 7)))}`)}${kpi("Conversão", `${taxa}%`, "dos que fecharam, matricularam")}</div>
       <div class="funil">${ETAPAS.map(([id, nome], i) => { const l = d.prospects.filter(p => p.etapa === id);
         return `<div class="etapa${etapasAbertas.has(id) ? " aberta" : ""}" data-etapa="${id}"><h4 role="button" tabindex="0" aria-expanded="${etapasAbertas.has(id)}">${nome} <span>${l.length}</span></h4>${l.map(p => `<div class="card prospect" data-card="${esc(p.id)}" draggable="${id === "matriculado" ? "false" : "true"}">
-          <b>${esc(p.nome)}</b><small>${esc(p.interesse)} · ${esc(p.origem)}</small><small>${esc(p.telefone)} · há ${diasEntre(p.criadoEm, hoje)} dia${diasEntre(p.criadoEm, hoje) === 1 ? "" : "s"}</small>
+          <b>${esc(p.nome)}</b><small>${esc(p.interesse)} · ${esc(p.origem)}</small><small>${telWhats(p.telefone)} · há ${diasEntre(p.criadoEm, hoje)} dia${diasEntre(p.criadoEm, hoje) === 1 ? "" : "s"}</small>
           ${p.obs ? `<small class="obs">${esc(p.obs)}</small>` : ""}
           ${id === "experimental" && p.experimental ? (() => { const t = d.turmas.find(x => x.id === p.experimental.turmaId);
             return `<small class="obs" style="background:var(--good-soft);color:var(--good)">📅 ${dataLonga(p.experimental.data)}${t ? ` · ${horaTexto(t.horario)}` : ""}${p.experimental.data < hoje ? " · já passou" : ""}</small>`; })() : ""}
@@ -306,7 +307,7 @@ export const prospects = {
     el.querySelectorAll("[data-card]").forEach(c => c.addEventListener("pointerdown", e => {
       if (e.pointerType !== "touch") return;
       const p = d.prospects.find(x => x.id === c.dataset.card);
-      if (!p || p.etapa === "matriculado" || e.target.closest("button")) return;
+      if (!p || p.etapa === "matriculado" || e.target.closest("button, a")) return;
       limparToque();
       toque = { p, card: c, x: e.clientX, y: e.clientY, alvo: null, fantasma: null };
       toque.timer = setTimeout(() => {
@@ -363,7 +364,7 @@ export const comunicacao = {
         </div>
         <div class="card"><div class="card-cab"><h3>Quem vai receber</h3><small>${destino.length}</small></div>
           ${destino.length ? `<div class="lista" style="max-height:340px;overflow:auto">${destino.map(p => `<div><div class="cresce"><b>${esc(p.nome)}</b><small>${esc(p.telefone || "sem telefone")}</small></div>
-            <button class="btn sec peq" data-copiar="${esc(p.id)}">Copiar mensagem</button></div>`).join("")}</div>` : `<div class="vazio">Ninguém neste público agora.</div>`}</div>
+            ${botaoWhats(p.telefone, modelo ? preencher(modelo.texto, p.vars) : "")}<button class="btn sec peq" data-copiar="${esc(p.id)}">Copiar mensagem</button></div>`).join("")}</div>` : `<div class="vazio">Ninguém neste público agora.</div>`}</div>
       </div>
       <div class="card"><div class="card-cab"><h3>Enviadas</h3><small>${d.comunicacoes.length}</small></div>
         ${d.comunicacoes.length ? `<table class="tabela resp"><thead><tr><th>Mensagem</th><th>Público</th><th>Data</th><th class="num">Pessoas</th></tr></thead><tbody>${d.comunicacoes.map(c =>

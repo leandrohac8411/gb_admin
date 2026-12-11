@@ -1,5 +1,6 @@
 // Gestão acadêmica (segunda leva): Professores, Acompanhamentos, Cronogramas, Modelos de aula e Habilidades.
 import { esc, abrirFolha, perguntar, toast, dataLonga, horaTexto, iniciais } from "../ui/util.js";
+import { botaoWhats } from "../ui/whats.js";
 import { faixaSVG, nomeFaixa, FAIXAS } from "../ui/faixa.js";
 import { hojeISO, somarDias, segundaDaSemana, diasEntre } from "../logica/datas.js";
 import { semanaDoCiclo, CICLO_SEMANAS } from "../logica/ciclo.js";
@@ -215,7 +216,7 @@ export const acompanhamentos = {
       ? (notas.length ? `<div class="lista">${notas.map(n => `<div><span class="pill info">${esc(n.tipo)}</span><div class="cresce"><b>${esc(alunos[n.alunoId]?.nome || "Aluno removido")}</b><small>${esc(n.texto)}</small></div><span class="muted" style="white-space:nowrap">${dataLonga(n.data)}</span></div>`).join("")}</div>` : `<div class="vazio">Nenhuma anotação ainda.</div>`)
       : (grupos[estadoAc.aba].length ? `<div class="lista">${grupos[estadoAc.aba].map(x => `<div><a href="#aluno/${encodeURIComponent(x.a.id)}" class="cresce">${pessoa(x.a, motivo(x))}</a>
           <span class="muted" style="font-size:12px">${notas.filter(n => n.alunoId === x.a.id).length || ""}</span>
-          <button class="btn sec peq" data-anotar="${esc(x.a.id)}">Anotar</button></div>`).join("")}</div>` : `<div class="vazio">Ninguém nesta lista. 👏</div>`);
+          ${botaoWhats(x.a.telefone)}<button class="btn sec peq" data-anotar="${esc(x.a.id)}">Anotar</button></div>`).join("")}</div>` : `<div class="vazio">Ninguém nesta lista. 👏</div>`);
     el.innerHTML = cabecalho("Acompanhamentos", "Quem precisa de atenção agora, com anotações da equipe.") + abasCategoria(d) +
       `<div class="kpis">${Object.entries(grupos).map(([nome, l]) => `<button class="kpi${nome === estadoAc.aba ? " destaque" : ""}" data-aba="${nome}" style="text-align:left"><div class="kpi-top"><span>${nome}</span></div><b>${l.length}</b><small>alunos</small></button>`).join("")}</div>
       <div class="chips">${[...Object.keys(grupos), "Anotações"].map(t => `<button class="chip${estadoAc.aba === t ? " on" : ""}" data-aba="${t}">${t}${t === "Anotações" ? ` · ${notas.length}` : ""}</button>`).join("")}</div>

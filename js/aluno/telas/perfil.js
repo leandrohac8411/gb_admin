@@ -27,9 +27,9 @@ export default {
 
     el.innerHTML = `
       <div class="pf">
-        <div class="logo pf-logo" role="img" aria-label="GB Sobradinho"></div>
+        <div class="logo pf-logo" role="img" aria-label="${esc(e.academia?.nome || "BJJ Core")}"></div>
         <div class="foto"${foto ? ` style="background-image:url(${foto});background-size:cover;background-position:center"` : ""}>${foto ? "" : `<span class="ini">${esc(iniciais(p.nome))}</span>`}</div>
-        <h3>${esc(p.nome)}</h3><small class="muted">GB Sobradinho</small>
+        <h3>${esc(p.nome)}</h3><small class="muted">${esc(e.academia?.nome || "")}</small>
       </div>
       <div class="beltwrap">${faixaSVG(graus, { cor })}<div class="lbl"><span>Faixa ${NOMES[cor]}${p.faixa?.desde ? ` desde ${nomeMes(am).slice(0, 3)}/${ay}` : ""}</span><span>${graus} de 4 graus</span></div></div>
       <p class="muted" style="font-size:12.5px;text-align:center;margin:0">Faixa e graus são registrados pela academia no GB Admin.</p>

@@ -3,7 +3,7 @@ import { entrar, redefinirSenha, criarConta } from "../nuvem/firebase.js";
 import { mensagemDeErroLogin } from "../logica/portal-aluno.js";
 import { toast, esc, abrirFolha } from "../ui/util.js";
 import { icone } from "../menu.js";
-import { academiaLembrada } from "../ui/logo.js";
+import { MARCA_BJJCORE } from "../ui/logo.js";
 import { vigiarInatividade } from "../logica/inatividade.js";
 import { registrarFalha, registrarSucesso, esperaRestante, tentativasRestantes, normalizar } from "../logica/tentativas.js";
 
@@ -28,7 +28,8 @@ const ic = {
 
 // aviso: mensagem inicial (ex.: "Este e-mail não tem acesso").
 export function montarLogin(el, { aviso = "" } = {}) {
-  const { logo, nome } = academiaLembrada();
+  // Entrada é do BJJ Core (várias academias usam o mesmo endereço); a logo da academia aparece depois de entrar.
+  const { logo, nome } = MARCA_BJJCORE;
   el.innerHTML = `
     <div class="lp">
       <div class="lp-poster">

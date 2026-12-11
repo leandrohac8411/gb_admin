@@ -68,7 +68,7 @@ export default {
     el.innerHTML = `
       <header class="topo-ini">
         <div class="hrow">
-          <div class="logo" role="img" aria-label="GB Sobradinho"></div>
+          <div class="logo" role="img" aria-label="${esc(e.academia?.nome || "BJJ Core")}"></div>
           <div class="who"><small>${saudacao()}</small><b>${esc(String(perfil.nome || "").split(" ")[0])}</b></div>
           <a href="#perfil" class="foto" id="foto" aria-label="Perfil"${fotoSegura(perfil.foto) ? ` style="background-image:url(${fotoSegura(perfil.foto)});background-size:cover;background-position:center"` : ""}>${fotoSegura(perfil.foto) ? "" : `<span class="ini">${esc(iniciais(perfil.nome))}</span>`}</a>
         </div>

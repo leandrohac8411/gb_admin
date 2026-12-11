@@ -1,6 +1,6 @@
 // Portal do aluno: entrar, primeiro acesso, esqueci a senha e os avisos de e-mail não confirmado / não liberado.
 import { esc, toast } from "./ui/util.js";
-import { academiaLembrada } from "../ui/logo.js";
+import { MARCA_BJJCORE } from "../ui/logo.js";
 import { mensagemDeErroLogin } from "../logica/portal-aluno.js";
 import { registrarFalha, registrarSucesso, esperaRestante, normalizar } from "../logica/tentativas.js";
 
@@ -15,9 +15,9 @@ const gravarT = (T, t) => { try { localStorage.setItem(T.chave, JSON.stringify(t
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let modo = "entrar", ultimoEnvio = 0;
 
-// Logo e nome da academia lembrados no aparelho (o banco só pode ser lido depois de entrar).
+// Entrada é sempre do BJJ Core (o mesmo endereço serve várias academias); a logo da academia aparece depois de entrar.
 const marca = T => {
-  const a = academiaLembrada("../img/bjjcore.png");
+  const a = { logo: `../${MARCA_BJJCORE.logo}`, nome: MARCA_BJJCORE.nome };
   return `<div class="lp-fundo" aria-hidden="true"></div>
   <aside class="lp-desk" style="display:none">
     <div class="lp-desk-marca"><img src="${esc(a.logo)}" alt=""><strong>${esc(a.nome)}</strong></div>

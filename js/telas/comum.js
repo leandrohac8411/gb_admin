@@ -13,8 +13,12 @@ export function boasVindas(d) {
 
 export const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-export function cabecalho(titulo, sub = "", acoes = "", sobre = "GB Sobradinho") {
-  return `<div class="cab"><div><span class="k${sobre === "GB Sobradinho" ? "" : " boas"}">${esc(sobre)}</span><h1>${esc(titulo)}</h1>${sub ? `<p>${sub}</p>` : ""}</div>` +
+// Nome da academia de quem entrou, no alto de cada tela do painel (o app.js atualiza a cada desenho).
+let academiaDoCabecalho = "BJJ Core";
+export const definirAcademiaDoCabecalho = nome => { academiaDoCabecalho = String(nome || "").trim() || "BJJ Core"; };
+
+export function cabecalho(titulo, sub = "", acoes = "", sobre = null) {
+  return `<div class="cab"><div><span class="k${sobre == null ? "" : " boas"}">${esc(sobre ?? academiaDoCabecalho)}</span><h1>${esc(titulo)}</h1>${sub ? `<p>${sub}</p>` : ""}</div>` +
     (acoes ? `<div class="acoes-cab">${acoes}</div>` : "") + `</div>`;
 }
 

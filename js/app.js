@@ -5,6 +5,7 @@ import { hojeISO } from "./logica/datas.js";
 import { esc, fecharFolhas, limitarCampos } from "./ui/util.js";
 import { usuarioDaSaudacao } from "./logica/usuarios.js";
 import { urlDaLogo, lembrarAcademia } from "./ui/logo.js";
+import { definirAcademiaDoCabecalho } from "./telas/comum.js";
 import embreve from "./telas/embreve.js";
 import { lerRota } from "./rota.js";
 import { rotaDaTela } from "./logica/equipe.js";
@@ -106,6 +107,7 @@ export function desenhar() {
   // Quem entrou (Permissões › Usuários, pelo e-mail do login) dá o nome e o Bem-vindo/Bem-vinda.
   const u = usuarioDaSaudacao(d?.usuarios, emailLogado, cfg?.usuario);
   const logo = urlDaLogo(cfg);
+  definirAcademiaDoCabecalho(cfg?.academia?.nome);
   if (cfg) lembrarAcademia(cfg);
   lateral.innerHTML = desenharMenu(ativa, u, { adminBjjcore: !!aoAdminBjjcore, sair: !!aoSair, restaurar: !mostrarRestaurar || mostrarRestaurar() ? rotuloRestaurar : "", logo, academia: cfg?.academia?.nome || "BJJ Core", permitidas: perm.permitidas, papel: perm.papel });
   const mini = document.querySelector(".logo-mini img");

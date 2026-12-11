@@ -52,8 +52,9 @@ export function espelhoAluno(d, aluno, hojeISO) {
 }
 
 // E-mail do cadastro (é o login do aluno no portal): vazio pode; precisa ser válido e não ser de outro aluno.
-export function problemaNoEmail(texto, alunoId, alunos) {
-  if (!String(texto ?? "").trim()) return "";
+// obrigatorio: aluno novo (adulto) — o e-mail é o login dele no portal.
+export function problemaNoEmail(texto, alunoId, alunos, { obrigatorio = false } = {}) {
+  if (!String(texto ?? "").trim()) return obrigatorio ? "Informe o e-mail do aluno: é com ele que o aluno entra no portal." : "";
   const email = emailValido(texto);
   if (!email) return "Confira o e-mail.";
   return (alunos || []).some(a => a.id !== alunoId && a.emailPortal === email) ? "Esse e-mail já é de outro aluno." : "";

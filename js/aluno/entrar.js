@@ -8,7 +8,7 @@ import { registrarFalha, registrarSucesso, esperaRestante, normalizar } from "..
 const TEXTOS_ALUNO = {
   chave: "gb-aluno:login", app: "Portal do<br>Aluno", destaque: "Seu treino, <em>sempre com você.</em>",
   resumo: "Check-in na aula, diário de treino, sua evolução na faixa e os eventos da academia, num só lugar.",
-  frase: "Acesse suas aulas no <em>tatame</em>", naoLiberado: "Fale com o professor ou a recepção."
+  frase: "Acesse suas aulas no <em>tatame</em>", naoLiberado: "Entre com o mesmo e-mail que você deu no cadastro da academia. Se não lembra qual foi, fale com a recepção."
 };
 const lerT = T => { try { return normalizar(JSON.parse(localStorage.getItem(T.chave))); } catch { return normalizar(null); } };
 const gravarT = (T, t) => { try { localStorage.setItem(T.chave, JSON.stringify(t)); } catch { /* modo privado */ } };

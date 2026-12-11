@@ -11,6 +11,7 @@ import { icone } from "../menu.js";
 import { cabecalho, pessoa, porId, DIAS_CURTOS, aba, daAba, abasCategoria, ligarAbas, etiquetaPrograma } from "./comum.js";
 import { abrirFormAluno } from "./alunos.js";
 import { valorReais, categoriaDoProspect } from "../logica/regras-cadastro.js";
+import { acaoAoSoltar } from "../logica/prospects.js";
 import { valorReajustado } from "../logica/familia.js";
 import { COBRANCAS, cobrancaDoPlano } from "../logica/cobranca.js";
 
@@ -243,7 +244,7 @@ export const prospects = {
     el.innerHTML = cabecalho("Prospects", "Interessados em treinar, do primeiro contato à matrícula.", `<button class="btn" id="novo">${icone("prospects")}Novo prospect</button>`) +
       `<div class="kpis">${kpi("Em aberto", abertos, "aguardando retorno", "destaque")}${kpi("Aula experimental", d.prospects.filter(p => p.etapa === "experimental").length, "agendadas")}${kpi("Novos no mês", novosMes, `chegaram em ${nomeMes(Number(hoje.slice(5, 7)))}`)}${kpi("Conversão", `${taxa}%`, "dos que fecharam, matricularam")}</div>
       <div class="funil">${ETAPAS.map(([id, nome], i) => { const l = d.prospects.filter(p => p.etapa === id);
-        return `<div class="etapa"><h4>${nome} <span>${l.length}</span></h4>${l.map(p => `<div class="card prospect">
+        return `<div class="etapa" data-etapa="${id}"><h4>${nome} <span>${l.length}</span></h4>${l.map(p => `<div class="card prospect" data-card="${esc(p.id)}" draggable="${id === "matriculado" ? "false" : "true"}">
           <b>${esc(p.nome)}</b><small>${esc(p.interesse)} · ${esc(p.origem)}</small><small>${esc(p.telefone)} · há ${diasEntre(p.criadoEm, hoje)} dia${diasEntre(p.criadoEm, hoje) === 1 ? "" : "s"}</small>
           ${p.obs ? `<small class="obs">${esc(p.obs)}</small>` : ""}
           ${id === "experimental" && p.experimental ? (() => { const t = d.turmas.find(x => x.id === p.experimental.turmaId);
@@ -256,16 +257,32 @@ export const prospects = {
       }).join("")}</div>`;
     el.querySelector("#novo").onclick = () => formProspect(store, null, ctx.redesenhar);
     el.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => formProspect(store, d.prospects.find(p => p.id === b.dataset.editar), ctx.redesenhar));
+    const matricular = p => abrirFormAluno(store, null, a => { p.etapa = "matriculado"; p.alunoId = a.id; store.salvar(); ctx.ir(`aluno/${a.id}`); }, categoriaDoProspect(p, d.turmas) === "kids"
+      ? { nome: p.nome, categoria: "kids", responsavel: { telefone: p.telefone } }
+      : { nome: p.nome, telefone: p.telefone, categoria: "adulto" });
     el.querySelectorAll("[data-mover]").forEach(b => b.onclick = () => {
       const p = d.prospects.find(x => x.id === b.dataset.mover);
       if (b.dataset.para === "experimental") return agendarExperimental(store, p, ctx.redesenhar);
       p.etapa = b.dataset.para; store.salvar(); ctx.redesenhar();
     });
-    el.querySelectorAll("[data-matricular]").forEach(b => b.onclick = () => {
-      const p = d.prospects.find(x => x.id === b.dataset.matricular);
-      abrirFormAluno(store, null, a => { p.etapa = "matriculado"; p.alunoId = a.id; store.salvar(); ctx.ir(`aluno/${a.id}`); }, categoriaDoProspect(p, d.turmas) === "kids"
-        ? { nome: p.nome, categoria: "kids", responsavel: { telefone: p.telefone } }
-        : { nome: p.nome, telefone: p.telefone, categoria: "adulto" });
+    el.querySelectorAll("[data-matricular]").forEach(b => b.onclick = () => matricular(d.prospects.find(x => x.id === b.dataset.matricular)));
+    // Arrastar o cartão para outra coluna (como no Trello). A coluna acende quando dá para soltar ali.
+    let arrastado = null;
+    el.querySelectorAll('[data-card][draggable="true"]').forEach(c => {
+      c.addEventListener("dragstart", e => { arrastado = d.prospects.find(x => x.id === c.dataset.card); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.dataset.card); c.classList.add("arrastando"); });
+      c.addEventListener("dragend", () => { arrastado = null; c.classList.remove("arrastando"); el.querySelectorAll(".etapa.alvo").forEach(x => x.classList.remove("alvo")); });
+    });
+    el.querySelectorAll("[data-etapa]").forEach(col => {
+      col.addEventListener("dragover", e => { if (!arrastado || !acaoAoSoltar(arrastado.etapa, col.dataset.etapa)) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; col.classList.add("alvo"); });
+      col.addEventListener("dragleave", e => { if (!col.contains(e.relatedTarget)) col.classList.remove("alvo"); });
+      col.addEventListener("drop", e => {
+        e.preventDefault(); col.classList.remove("alvo");
+        const p = arrastado; if (!p) return;
+        const acao = acaoAoSoltar(p.etapa, col.dataset.etapa);
+        if (acao === "agendar") return agendarExperimental(store, p, ctx.redesenhar);
+        if (acao === "matricular") return matricular(p);
+        if (acao === "mover") { p.etapa = col.dataset.etapa; store.salvar(); ctx.redesenhar(); }
+      });
     });
   }
 };

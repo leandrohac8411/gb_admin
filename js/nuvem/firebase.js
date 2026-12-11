@@ -9,11 +9,14 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
 import { comVolta } from "../logica/conta-acao.js";
+import { emailConfirmacao, emailNovaSenha } from "../logica/email-proprio.js";
 
 export const configurado = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 
 const app = configurado ? initializeApp(firebaseConfig) : null;
 export const auth = app ? getAuth(app) : null;
+// E-mails de verificação e de nova senha em português (painel, portal do aluno e do professor usam este auth).
+if (auth) auth.languageCode = "pt-BR";
 export const db = app ? initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
   ignoreUndefinedProperties: true
@@ -27,7 +30,9 @@ export async function sairELimpar() {
   try { await terminate(db); await clearIndexedDbPersistence(db); } catch { /* segue mesmo assim */ }
   location.replace(location.pathname);
 }
-export const redefinirSenha = email => comVolta(c => sendPasswordResetEmail(auth, email.trim().toLowerCase(), c), location.origin + location.pathname);
+// E-mails do login: o BJJ Core manda com o visual dele; o do Firebase fica de reserva.
+const voltaAqui = () => location.origin + location.pathname;
+export const redefinirSenha = email => emailNovaSenha(email, () => comVolta(c => sendPasswordResetEmail(auth, email.trim().toLowerCase(), c), voltaAqui()), voltaAqui());
 export const aoMudarUsuario = cb => onAuthStateChanged(auth, cb);
 export const usuarioAtual = () => auth.currentUser;
 
@@ -35,10 +40,10 @@ export const usuarioAtual = () => auth.currentUser;
 // O registro de membro só nasce com o e-mail confirmado (a regra confere).
 export async function criarConta(email, senha) {
   const c = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), senha);
-  await comVolta(c2 => sendEmailVerification(c.user, c2), location.origin + location.pathname);
+  await emailConfirmacao(c.user, () => comVolta(c2 => sendEmailVerification(c.user, c2), voltaAqui()), voltaAqui());
   return c.user;
 }
-export const reenviarVerificacao = () => comVolta(c => sendEmailVerification(auth.currentUser, c), location.origin + location.pathname);
+export const reenviarVerificacao = () => emailConfirmacao(auth.currentUser, () => comVolta(c => sendEmailVerification(auth.currentUser, c), voltaAqui()), voltaAqui());
 // Depois de clicar no link do e-mail: recarrega a conta e renova o token (as regras leem email_verified dele).
 export async function conferirVerificacao() {
   await auth.currentUser.reload();

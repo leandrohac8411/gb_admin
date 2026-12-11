@@ -2,3 +2,8 @@
 node_modules/
 grade-diario.json
 img/_teste/
+
+# Chave da conta de serviço (fica só na Hostinger, fora da public_html). Nunca no GitHub.
+segredos/
+*firebase-admin*.json
+gbadmin-48ff9-*.json

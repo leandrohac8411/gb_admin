@@ -11,6 +11,9 @@ import { caminho } from "../logica/academia.js";
 import { rostoNuvem } from "../logica/validar-nuvem.js";
 import { fotoAulaNuvem, idFotoAula } from "../logica/foto-aula.js";
 import { comVolta } from "../logica/conta-acao.js";
+import { emailConfirmacao, emailNovaSenha } from "../logica/email-proprio.js";
+// E-mails do login: o BJJ Core manda com o visual dele; o do Firebase fica de reserva.
+const voltaAqui = () => location.origin + location.pathname;
 
 export { configurado };
 const limpo = e => String(e || "").trim().toLowerCase();
@@ -22,16 +25,16 @@ const lista = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
 export const entrar = (email, senha) => signInWithEmailAndPassword(auth, limpo(email), senha);
 export async function criarConta(email, senha) {
   const c = await createUserWithEmailAndPassword(auth, limpo(email), senha);
-  await comVolta(c2 => sendEmailVerification(c.user, c2), location.origin + location.pathname);
+  await emailConfirmacao(c.user, () => comVolta(c2 => sendEmailVerification(c.user, c2), voltaAqui()), voltaAqui());
   return c.user;
 }
-export const reenviarVerificacao = () => comVolta(c => sendEmailVerification(auth.currentUser, c), location.origin + location.pathname);
+export const reenviarVerificacao = () => emailConfirmacao(auth.currentUser, () => comVolta(c => sendEmailVerification(auth.currentUser, c), voltaAqui()), voltaAqui());
 export async function conferirVerificacao() {
   await auth.currentUser.reload();
   await auth.currentUser.getIdToken(true);
   return auth.currentUser.emailVerified;
 }
-export const esqueciSenha = email => comVolta(c => sendPasswordResetEmail(auth, limpo(email), c), location.origin + location.pathname);
+export const esqueciSenha = email => emailNovaSenha(email, () => comVolta(c => sendPasswordResetEmail(auth, limpo(email), c), voltaAqui()), voltaAqui());
 export const sair = () => signOut(auth);
 export const aoMudarUsuario = cb => onAuthStateChanged(auth, cb);
 export const usuarioAtual = () => auth.currentUser;

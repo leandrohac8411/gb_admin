@@ -1,5 +1,5 @@
 // Operação (segunda leva): Planos, Produtos & estoque, Contratos, Prospects, Comunicação e Relatórios.
-import { esc, abrirFolha, perguntar, toast, dataLonga, horaTexto } from "../ui/util.js";
+import { esc, abrirFolha, perguntar, toast, dataLonga, horaTexto, nomeMes } from "../ui/util.js";
 import { reais, csv, competenciaTexto } from "../ui/util-admin.js";
 import { nomeFaixa, faixasDe, CORES_FAIXA } from "../ui/faixa.js";
 import { hojeISO, diasEntre, diaSemana, dataValida } from "../logica/datas.js";
@@ -239,8 +239,9 @@ export const prospects = {
     const abertos = d.prospects.filter(p => !["matriculado", "perdido"].includes(p.etapa)).length;
     const fechados = d.prospects.filter(p => ["matriculado", "perdido"].includes(p.etapa));
     const taxa = fechados.length ? Math.round(fechados.filter(p => p.etapa === "matriculado").length / fechados.length * 100) : 0;
+    const novosMes = d.prospects.filter(p => String(p.criadoEm || "").slice(0, 7) === hoje.slice(0, 7)).length;
     el.innerHTML = cabecalho("Prospects", "Interessados em treinar, do primeiro contato à matrícula.", `<button class="btn" id="novo">${icone("prospects")}Novo prospect</button>`) +
-      `<div class="kpis">${kpi("Em aberto", abertos, "aguardando retorno", "destaque")}${kpi("Aula experimental", d.prospects.filter(p => p.etapa === "experimental").length, "agendadas")}${kpi("Conversão", `${taxa}%`, "dos que fecharam, matricularam")}</div>
+      `<div class="kpis">${kpi("Em aberto", abertos, "aguardando retorno", "destaque")}${kpi("Aula experimental", d.prospects.filter(p => p.etapa === "experimental").length, "agendadas")}${kpi("Novos no mês", novosMes, `chegaram em ${nomeMes(Number(hoje.slice(5, 7)))}`)}${kpi("Conversão", `${taxa}%`, "dos que fecharam, matricularam")}</div>
       <div class="funil">${ETAPAS.map(([id, nome], i) => { const l = d.prospects.filter(p => p.etapa === id);
         return `<div class="etapa"><h4>${nome} <span>${l.length}</span></h4>${l.map(p => `<div class="card prospect">
           <b>${esc(p.nome)}</b><small>${esc(p.interesse)} · ${esc(p.origem)}</small><small>${esc(p.telefone)} · há ${diasEntre(p.criadoEm, hoje)} dia${diasEntre(p.criadoEm, hoje) === 1 ? "" : "s"}</small>

@@ -306,6 +306,8 @@ h1,h2,h3{margin:0;line-height:1.2}
 .aviso{background:var(--red-soft);color:var(--red);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600;margin:0}
 .kpis.kpis2{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
 @media (max-width:599px){.kpi b{font-size:23px}}
+/* Celular: 2 cartões por linha; se sobrar um sozinho embaixo, ele ocupa a linha toda. */
+@media (max-width:699px){.kpis,.kpis.kpis2{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis>:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}
 
 /* Prospects (funil) e Comunicação */
 .funil{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}

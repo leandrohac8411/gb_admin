@@ -189,3 +189,15 @@ test("o modelo de rosto começa a carregar quando a tela da foto abre (antes de 
   for (const arq of ["js/telas/checkins.js", "js/professor/telas/aula.js", "js/telas/rosto.js"])
     assert.match(readFileSync(arq, "utf8"), /prepararReconhecimento\(\)/, arq);
 });
+
+test("cartões de resumo no celular: 2 por linha e o último sozinho ocupa a linha toda", () => {
+  const css = readFileSync("css/admin.css", "utf8");
+  assert.ok(css.includes("@media (max-width:699px){.kpis,.kpis.kpis2{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis>:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}"));
+});
+
+test("prospects: 4 cartões de resumo, com os novos do mês (fecha a linha no celular)", () => {
+  const s = readFileSync("js/telas/operacao.js", "utf8");
+  assert.ok(s.includes('kpi("Novos no mês", novosMes, `chegaram em ${nomeMes(Number(hoje.slice(5, 7)))}`)'));
+  assert.ok(s.includes('const novosMes = d.prospects.filter(p => String(p.criadoEm || "").slice(0, 7) === hoje.slice(0, 7)).length;'));
+  assert.match(readFileSync("css/admin.css", "utf8"), /\.kpis>:last-child:nth-child\(odd\)\{grid-column:1\/-1;min-height:0\}/);
+});

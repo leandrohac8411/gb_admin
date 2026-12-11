@@ -184,6 +184,9 @@ export const contratos = {
 };
 
 // ---------- Prospects ----------
+// Celular: cada etapa é um dropdown; Novos começa aberta e a escolha vale enquanto o painel estiver aberto.
+const etapasAbertas = new Set(["novo"]);
+const SEGURAR_MS = 450;
 const ETAPAS = [["novo", "Novos"], ["contato", "Em contato"], ["experimental", "Aula experimental"], ["matriculado", "Matriculados"], ["perdido", "Perdidos"]];
 
 function formProspect(store, pr, pronto) {
@@ -244,7 +247,7 @@ export const prospects = {
     el.innerHTML = cabecalho("Prospects", "Interessados em treinar, do primeiro contato à matrícula.", `<button class="btn" id="novo">${icone("prospects")}Novo prospect</button>`) +
       `<div class="kpis">${kpi("Em aberto", abertos, "aguardando retorno", "destaque")}${kpi("Aula experimental", d.prospects.filter(p => p.etapa === "experimental").length, "agendadas")}${kpi("Novos no mês", novosMes, `chegaram em ${nomeMes(Number(hoje.slice(5, 7)))}`)}${kpi("Conversão", `${taxa}%`, "dos que fecharam, matricularam")}</div>
       <div class="funil">${ETAPAS.map(([id, nome], i) => { const l = d.prospects.filter(p => p.etapa === id);
-        return `<div class="etapa" data-etapa="${id}"><h4>${nome} <span>${l.length}</span></h4>${l.map(p => `<div class="card prospect" data-card="${esc(p.id)}" draggable="${id === "matriculado" ? "false" : "true"}">
+        return `<div class="etapa${etapasAbertas.has(id) ? " aberta" : ""}" data-etapa="${id}"><h4 role="button" tabindex="0" aria-expanded="${etapasAbertas.has(id)}">${nome} <span>${l.length}</span></h4>${l.map(p => `<div class="card prospect" data-card="${esc(p.id)}" draggable="${id === "matriculado" ? "false" : "true"}">
           <b>${esc(p.nome)}</b><small>${esc(p.interesse)} · ${esc(p.origem)}</small><small>${esc(p.telefone)} · há ${diasEntre(p.criadoEm, hoje)} dia${diasEntre(p.criadoEm, hoje) === 1 ? "" : "s"}</small>
           ${p.obs ? `<small class="obs">${esc(p.obs)}</small>` : ""}
           ${id === "experimental" && p.experimental ? (() => { const t = d.turmas.find(x => x.id === p.experimental.turmaId);
@@ -275,15 +278,64 @@ export const prospects = {
     el.querySelectorAll("[data-etapa]").forEach(col => {
       col.addEventListener("dragover", e => { if (!arrastado || !acaoAoSoltar(arrastado.etapa, col.dataset.etapa)) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; col.classList.add("alvo"); });
       col.addEventListener("dragleave", e => { if (!col.contains(e.relatedTarget)) col.classList.remove("alvo"); });
-      col.addEventListener("drop", e => {
-        e.preventDefault(); col.classList.remove("alvo");
-        const p = arrastado; if (!p) return;
-        const acao = acaoAoSoltar(p.etapa, col.dataset.etapa);
-        if (acao === "agendar") return agendarExperimental(store, p, ctx.redesenhar);
-        if (acao === "matricular") return matricular(p);
-        if (acao === "mover") { p.etapa = col.dataset.etapa; store.salvar(); ctx.redesenhar(); }
-      });
+      col.addEventListener("drop", e => { e.preventDefault(); col.classList.remove("alvo"); if (arrastado) soltar(arrastado, col.dataset.etapa); });
     });
+    function soltar(p, para) {
+      const acao = acaoAoSoltar(p.etapa, para);
+      if (!acao) return;
+      etapasAbertas.add(para);
+      if (acao === "agendar") return agendarExperimental(store, p, ctx.redesenhar);
+      if (acao === "matricular") return matricular(p);
+      p.etapa = para; store.salvar(); ctx.redesenhar();
+    }
+    // Celular: tocar no título abre ou fecha a etapa.
+    el.querySelectorAll(".etapa>h4").forEach(h => {
+      const alternar = () => { const id = h.parentElement.dataset.etapa; etapasAbertas.has(id) ? etapasAbertas.delete(id) : etapasAbertas.add(id); ctx.redesenhar(); };
+      h.onclick = alternar;
+      h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternar(); } };
+    });
+    // Celular: segurar o cartão e arrastar até o título de outra etapa (o arrastar do navegador não serve no toque).
+    if (matchMedia("(pointer: coarse)").matches) el.querySelectorAll("[data-card]").forEach(c => c.setAttribute("draggable", "false"));
+    let toque = null;
+    const limparToque = () => {
+      if (!toque) return;
+      clearTimeout(toque.timer); toque.fantasma?.remove(); toque.card.classList.remove("arrastando");
+      el.querySelectorAll(".etapa.alvo").forEach(x => x.classList.remove("alvo"));
+      toque = null;
+    };
+    el.querySelectorAll("[data-card]").forEach(c => c.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "touch") return;
+      const p = d.prospects.find(x => x.id === c.dataset.card);
+      if (!p || p.etapa === "matriculado" || e.target.closest("button")) return;
+      limparToque();
+      toque = { p, card: c, x: e.clientX, y: e.clientY, alvo: null, fantasma: null };
+      toque.timer = setTimeout(() => {
+        if (!toque) return;
+        toque.fantasma = Object.assign(document.createElement("div"), { className: "prospect-fantasma", textContent: p.nome });
+        document.body.append(toque.fantasma); c.classList.add("arrastando"); navigator.vibrate?.(15);
+        moverFantasma(toque.x, toque.y);
+      }, SEGURAR_MS);
+    }));
+    function moverFantasma(x, y) {
+      toque.fantasma.style.transform = `translate(${x - 40}px, ${y - 24}px) rotate(-2deg)`;
+      const col = document.elementFromPoint(x, y)?.closest("[data-etapa]");
+      el.querySelectorAll(".etapa.alvo").forEach(k => k !== col && k.classList.remove("alvo"));
+      toque.alvo = col && acaoAoSoltar(toque.p.etapa, col.dataset.etapa) ? col : null;
+      toque.alvo?.classList.add("alvo");
+      if (y < 70) scrollBy(0, -14); else if (y > innerHeight - 70) scrollBy(0, 14);
+    }
+    const aoMover = e => {
+      if (!toque) return;
+      const t = e.touches?.[0] || e;
+      if (!toque.fantasma) { if (Math.hypot(t.clientX - toque.x, t.clientY - toque.y) > 8) limparToque(); return; }
+      e.preventDefault(); moverFantasma(t.clientX, t.clientY);
+    };
+    el.addEventListener("touchmove", aoMover, { passive: false });
+    el.addEventListener("pointermove", e => { if (e.pointerType === "touch" && toque && !toque.fantasma) aoMover(e); });
+    const aoSoltar = () => { if (!toque) return; const { p, alvo, fantasma } = toque; limparToque(); if (fantasma && alvo) soltar(p, alvo.dataset.etapa); };
+    el.addEventListener("touchend", aoSoltar);
+    el.addEventListener("touchcancel", limparToque);
+    el.addEventListener("contextmenu", e => { if (toque) e.preventDefault(); });
   }
 };
 

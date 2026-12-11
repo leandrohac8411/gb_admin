@@ -323,6 +323,9 @@ h1,h2,h3{margin:0;line-height:1.2}
 .prospect.arrastando{opacity:.45}
 .etapa{border-radius:16px;padding:4px;margin:-4px;min-height:160px;transition:background .15s}
 .etapa.alvo{background:rgba(220,0,20,.06);outline:2px dashed var(--red);outline-offset:-2px}
+/* Celular: cada etapa vira um dropdown; segurar o cartão e soltar no título de outra etapa. */
+.prospect-fantasma{position:fixed;left:0;top:0;z-index:999;pointer-events:none;background:#fff;border:1.5px solid var(--red);border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+@media (max-width:699px){.funil{grid-template-columns:1fr;gap:8px}.funil .etapa{min-height:0;margin:0;padding:0;background:#fff;border:1px solid #e3e5e9;border-radius:16px}.funil .etapa>h4{cursor:pointer;padding:14px 16px;font-size:14px;color:var(--fg);align-items:center;gap:8px;-webkit-user-select:none;user-select:none}.funil .etapa>h4 span{margin-left:auto}.funil .etapa>h4::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0 6px;transition:transform .15s}.funil .etapa.aberta>h4::after{transform:rotate(-135deg);margin-top:4px}.funil .etapa.aberta{padding:0 8px 8px}.funil .etapa.alvo>h4{color:var(--red)}.funil .etapa:not(.aberta)>.prospect,.funil .etapa:not(.aberta)>.vazio{display:none}.funil .prospect{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 @media (max-width:1199px){.funil{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
 .balao{background:#e7f6e9;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:13.5px;white-space:pre-wrap;line-height:1.5}
 button.kpi{font:inherit;color:inherit;cursor:pointer}

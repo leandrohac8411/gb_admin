@@ -7,6 +7,8 @@ DirectoryIndex index.html
 RewriteEngine On
 # Arquivos ocultos (.htaccess, .git...), menos o .well-known (certificado HTTPS).
 RewriteRule (^|/)\.(?!well-known) - [F,L]
+# E-mails do login: o api/email-conta.php chega pelo atalho api; as funções internas (api/_*) não abrem.
+RewriteRule ^api/_ - [F,L]
 
 <IfModule mod_headers.c>
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; frame-src https://gbadmin-48ff9.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"

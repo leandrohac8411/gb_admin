@@ -57,3 +57,12 @@ test("servidor: chave fora da pasta pública e arquivos internos da api bloquead
   assert.ok(existsSync("api/email-conta.php"));
   assert.ok(readFileSync("api/email-conta.php", "utf8").includes("['instalado' => ec_conta_servico() !== null]"));
 });
+
+test("subdomínios (admin., aluno., professor.) alcançam o PHP: atalho api e api/_ bloqueado", () => {
+  const indice = execFileSync("git", ["ls-files", "-s", "admin/api", "aluno/api", "professor/api"], { encoding: "utf8" });
+  for (const p of ["admin", "aluno", "professor"]) {
+    assert.match(indice, new RegExp(`^120000 \\S+ 0\\t${p}/api$`, "m"), `${p}/api tem que ser atalho no git`);
+    assert.equal(readFileSync(`${p}/api`, "utf8").trim(), "../api");
+    assert.ok(readFileSync(`${p}/.htaccess`, "utf8").includes("RewriteRule ^api/_ - [F,L]"), `${p}/.htaccess`);
+  }
+});

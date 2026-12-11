@@ -10,6 +10,7 @@ import { icone } from "../menu.js";
 import { cabecalho, pessoa, faixaCelula, etiquetaPrograma, porId, DIAS_CURTOS, daAba, abasCategoria, ligarAbas } from "./comum.js";
 import { aulas30 } from "./alunos.js";
 import { problemaNaFoto } from "../logica/cadastro-rosto.js";
+import { botaoCamera, ligarCameras } from "../ui/camera.js";
 import { salvarComAviso } from "../logica/mesclar.js";
 import { professorTreina } from "../logica/professor-aluno.js";
 import { valorReais } from "../logica/regras-cadastro.js";
@@ -32,7 +33,7 @@ function campoRostoProfessor(r) {
     <div class="foto-escolha">
       <span class="rosto-mini${r?.mini ? "" : " vazio-mini"}" id="pr-foto-previa" aria-hidden="true">${r?.mini ? `<img src="${esc(r.mini)}" alt="">` : icone("professores")}</span>
       <div class="cresce"><b id="pr-foto-nome">${n ? "Rosto cadastrado" : "Nenhuma foto escolhida"}</b><small class="muted">${n < 3 ? "De frente, só a pessoa. A foto da aula passa a saber quem é o professor." : "Já tem as 3 fotos."}</small></div>
-      ${n < 3 ? `<label class="btn sec peq" for="pr-foto" id="pr-foto-btn">${n ? "Adicionar foto" : "Escolher foto"}</label><input type="file" accept="image/*" id="pr-foto" hidden>` : ""}
+      ${n < 3 ? `<div class="foto-botoes"><label class="btn sec peq" for="pr-foto" id="pr-foto-btn">${n ? "Adicionar foto" : "Escolher foto"}</label>${botaoCamera("pr-foto")}</div><input type="file" accept="image/*" id="pr-foto" hidden>` : ""}
     </div>
     ${n ? '<button type="button" class="btn ghost peq" id="pr-rosto-apagar" style="align-self:flex-start">Apagar dados do rosto</button>' : ""}</div>`;
 }
@@ -67,6 +68,7 @@ function formProfessor(store, prof, pronto) {
     el.querySelector("#pr-x").onclick = fechar;
     el.querySelectorAll("[data-prog]").forEach(b => b.onclick = () => b.classList.toggle("on"));
     const foto = el.querySelector("#pr-foto");
+    ligarCameras(el);
     let urlPrevia = null;
     if (foto) foto.onchange = () => {
       const arq = foto.files?.[0], previa = el.querySelector("#pr-foto-previa");

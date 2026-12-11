@@ -2,6 +2,7 @@
 // (a foto em si não é guardada; só uma miniatura de 96 px do rosto, para o professor reconhecer).
 import { esc, toast, abrirFolha, perguntar } from "../ui/util.js";
 import { comprimirImagem } from "../foto.js";
+import { botaoCamera, ligarCameras } from "../ui/camera.js";
 import { escolherRostoCadastro, consentimentoPadrao, recorte, problemaNaFoto } from "../logica/cadastro-rosto.js";
 import { salvarComAviso } from "../logica/mesclar.js";
 import { hojeISO } from "../logica/datas.js";
@@ -30,7 +31,7 @@ export function cartaoRosto(a, d) {
         : "Sem rosto cadastrado: a foto da aula não reconhece este aluno."}${n && n < MAX_FOTOS ? " Mais fotos, de ângulos diferentes, deixam o reconhecimento mais firme." : ""}</p>
     </div>
     <div class="acoes" style="justify-content:flex-start;flex-wrap:wrap">
-      ${n < MAX_FOTOS ? `<label class="btn sec peq" style="cursor:pointer">Adicionar foto do rosto<input type="file" accept="image/*" id="rosto-arq" hidden></label>` : ""}
+      ${n < MAX_FOTOS ? `<label class="btn sec peq" style="cursor:pointer">Adicionar foto do rosto<input type="file" accept="image/*" id="rosto-arq" hidden></label>${botaoCamera("rosto-arq")}` : ""}
       ${n ? '<button class="btn sec peq" id="rosto-apagar">Apagar dados do rosto</button>' : ""}
       <button class="btn sec peq" id="aluno-excluir">Excluir aluno</button>
     </div></div>`;
@@ -89,6 +90,7 @@ export function ligarCartaoRosto(el, store, a, ctx) {
   const cartao = el.querySelector("#cartao-rosto");
   if (!cartao) return;
   const atual = () => store.dados.rostos?.get(a.id);
+  ligarCameras(cartao);
   // Enquanto escolhe a foto, o modelo de rosto já vai carregando.
   cartao.querySelector("#rosto-arq")?.addEventListener("click", () => import("../rostos.js").then(m => m.prepararReconhecimento()).catch(() => {}));
   cartao.querySelector("#rosto-arq")?.addEventListener("change", e => {

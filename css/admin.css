@@ -1094,3 +1094,10 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 .esc-assunto{color:var(--blue);font-size:11.5px}
 .esc-quem{padding:6px 8px;font-size:13px;margin:0}
 .esc-aberta-txt{color:var(--red)}
+
+/* Foto do rosto pela webcam */
+.foto-botoes{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.cam-quadro{position:relative;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:4/3;max-height:56vh;display:flex;justify-content:center}
+.cam-quadro video,.cam-quadro img{width:100%;height:100%;object-fit:cover;display:block}
+.cam-quadro [hidden]{display:none}
+.cam-oval{position:absolute;left:50%;top:48%;width:44%;aspect-ratio:3/4;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.85);border-radius:50%;box-shadow:0 0 0 9999px rgba(0,0,0,.28);pointer-events:none}

@@ -1,5 +1,6 @@
 // Alunos: abas Adultos | Kids, busca, filtros, tabela (cartões no celular), cadastro e exportação CSV.
 import { problemaNaFoto } from "../logica/cadastro-rosto.js";
+import { botaoCamera, ligarCameras } from "../ui/camera.js";
 import { esc, abrirFolha, toast, dataLonga } from "../ui/util.js";
 import { normalizar, csv } from "../ui/util-admin.js";
 import { faixasDe, nomeFaixa, CORES_FAIXA } from "../ui/faixa.js";
@@ -58,7 +59,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
           <div class="foto-escolha">
             <span class="rosto-mini vazio-mini" id="f-foto-previa" aria-hidden="true">${icone("alunos")}</span>
             <div class="cresce"><b id="f-foto-nome">Nenhuma foto escolhida</b><small class="muted">De frente, só a pessoa. Depois de salvar, pede a autorização.</small></div>
-            <label class="btn sec peq" for="f-foto" id="f-foto-btn">Escolher foto</label>
+            <div class="foto-botoes"><label class="btn sec peq" for="f-foto" id="f-foto-btn">Escolher foto</label>${botaoCamera("f-foto")}</div>
             <input type="file" accept="image/*" id="f-foto" hidden>
           </div></div>` : ""}
         <p class="aviso cheio" id="f-erro" hidden></p>
@@ -69,6 +70,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
     ligarChipsVencimento(el, "f-venc");
     el.querySelector("#f-nome").focus();
     const foto = el.querySelector("#f-foto");
+    ligarCameras(el);
     // Mostra a foto escolhida em miniatura (só na tela; quem grava é o cadastro do rosto).
     let urlPrevia = null;
     if (foto) foto.onchange = () => {

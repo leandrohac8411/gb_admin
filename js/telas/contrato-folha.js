@@ -71,18 +71,20 @@ export function verContrato(store, ct, aluno, pronto) {
     });
     el.querySelector("#ct-enviar")?.addEventListener("click", async e => {
       e.target.disabled = true;
-      try { fechar(); await enviar(store, ct, aluno, modelo); pronto(); }
+      try { fechar(); await enviar(store, ct, aluno, modelo, pronto); }
       catch (err) { console.error(err); toast(err?.code === "permission-denied" ? "O banco recusou o link: publique as regras do Firebase (firebase deploy --only firestore:rules)." : "Não deu para gerar o link agora. Confira a internet."); }
     });
   });
 }
 
-async function enviar(store, ct, aluno, modelo) {
+async function enviar(store, ct, aluno, modelo, pronto = () => {}) {
   const d = store.dados, hoje = new Date().toISOString().slice(0, 10), nuvem = await nuvemLink();
   const token = novoToken(), antigo = ct.token;
   await nuvem.criarLink(token, copiaPublica({ ct, aluno, d, hojeISO: hoje, modelo, academiaId: academiaAtual(), agoraMs: Date.now() }));
   Object.assign(ct, { token, enviadoEm: hoje, textoAssinar: textoParaAssinar(aluno, d, hoje, modelo) });
   store.salvar();
+  // Redesenha antes de abrir a folha do link: o redesenho fecha as folhas abertas.
+  pronto();
   if (antigo) nuvem.apagarLink(antigo).catch(e => console.error(e));
   const c = contratanteDe(aluno), link = ENDERECO + token;
   const msg = mensagemEnvio({ academia: d.config?.academia?.nome || "academia", contratante: c.nome, link });

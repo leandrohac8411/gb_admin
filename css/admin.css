@@ -1122,11 +1122,13 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 .ct-rodape{font-size:13px;color:#1f8a5b;background:#e8f5ee;border-radius:10px;padding:10px 12px}
 .ct-faltam{font-size:13px;color:#8a4b00;background:#fff4e0;border:1px solid #f3c77a;border-radius:10px;padding:10px 12px}.ct-faltam ul{margin:6px 0 0;padding-left:18px}
 #impressao{display:none}
+.ct-doc p{margin:0 0 8px;text-align:justify;hyphens:auto}.ct-doc .ct-titulo{text-align:center;font-size:1.05em;font-weight:700;margin:0 0 14px}.ct-doc .ct-clausula{font-weight:700;text-align:left;margin:14px 0 6px}.ct-doc .ct-item{padding-left:14px;text-align:left}
+.ct-previa{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;font-size:13px;line-height:1.55;max-height:45vh;overflow:auto}
 #impressao .ct-cab{display:flex;align-items:center;gap:14px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #ccc}
 #impressao .ct-cab img{width:56px;height:56px;object-fit:contain}
 #impressao .ct-cab img.padrao{background:#111;border-radius:12px;padding:8px}
 #impressao .ct-cab b{font-size:18px}
-#impressao .ct-texto{white-space:pre-wrap;font:11pt/1.5 Arial,Helvetica,sans-serif;margin:0 0 14px}
+#impressao .ct-texto{font:11pt/1.5 Arial,Helvetica,sans-serif;margin:0 0 14px}
 @media print{
   body.imprimindo>*:not(#impressao){display:none!important}
   body.imprimindo #impressao{display:block!important;color:#000}

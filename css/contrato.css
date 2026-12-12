@@ -6,7 +6,8 @@
 .ct-cab img.padrao{background:#111;border-radius:12px;padding:8px}
 .ct-cab b{display:block;font-size:18px;line-height:1.2}
 .ct-cab small{color:#6b6b6b;font-size:13px}
-.ct-texto{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;background:#fafaf8;border:1px solid #e6e6e3;border-radius:12px;padding:16px;max-height:55vh;overflow:auto;margin:0 0 18px}
+.ct-texto{font-family:inherit;font-size:14px;line-height:1.6;background:#fafaf8;border:1px solid #e6e6e3;border-radius:12px;padding:16px;max-height:55vh;overflow:auto;margin:0 0 18px}
+.ct-doc p{margin:0 0 8px;text-align:justify;hyphens:auto}.ct-doc .ct-titulo{text-align:center;font-size:1.05em;font-weight:700;margin:0 0 14px}.ct-doc .ct-clausula{font-weight:700;text-align:left;margin:14px 0 6px}.ct-doc .ct-item{padding-left:14px;text-align:left}
 .ct-rodape{font-size:13px;color:#1f8a5b;background:#e8f5ee;border-radius:10px;padding:10px 12px;margin:0 0 16px}
 .ct-escolha{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px}
 .ct-escolha label,.ct-aceite{display:flex;align-items:flex-start;gap:8px;font-weight:normal;font-size:14px;margin:0}

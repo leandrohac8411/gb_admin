@@ -6,6 +6,7 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebas
 import { firebaseConfig } from "../nuvem/config.js";
 import { contratosLink } from "../nuvem/contratos-link.js";
 import { tokenDaUrl, situacaoDoLink, podeAceitar, rodapeAceite } from "../logica/contrato-aceite.js";
+import { htmlDoContrato } from "../logica/contrato-formato.js";
 import { emISO, textoComImagem } from "../logica/contrato-link.js";
 
 const caixa = document.getElementById("caixa");
@@ -24,7 +25,7 @@ function assinado(link) {
   const a = { ...link.assinatura, em: emISO(link.assinatura?.em) };
   caixa.innerHTML = `${cabecalho(link)}<div class="selo">✓</div><h1>Contrato aceito</h1>
     <p class="ct-rodape">${esc(rodapeAceite(a))}</p>
-    <pre class="ct-texto">${esc(textoComImagem(link.texto, a.imagem))}</pre>
+    <div class="ct-texto ct-doc" lang="pt-BR">${htmlDoContrato(textoComImagem(link.texto, a.imagem))}</div>
     <div class="ct-acoes"><button class="btn" id="ct-pdf">Salvar PDF</button></div>`;
   caixa.querySelector("#ct-pdf").onclick = () => window.print();
 }
@@ -32,7 +33,7 @@ function assinado(link) {
 function pendente(link) {
   caixa.innerHTML = `${cabecalho(link)}<h1>Contrato de ${esc(link.contratante)}</h1>
     <p class="fraco">Leia com calma. Ao aceitar, guardamos seu nome, a data, a hora, o IP e o aparelho como registro da sua assinatura.</p>
-    <pre class="ct-texto" id="ct-texto">${esc(textoComImagem(link.texto, ""))}</pre>
+    <div class="ct-texto ct-doc" lang="pt-BR" id="ct-texto">${htmlDoContrato(textoComImagem(link.texto, ""))}</div>
     <form class="ct-form" novalidate>
       <label>Uso de fotos e vídeos nas redes da academia</label>
       <div class="ct-escolha"><label><input type="radio" name="imagem" value="autoriza"> Autorizo</label><label><input type="radio" name="imagem" value="nao"> Não autorizo</label></div>
@@ -45,7 +46,7 @@ function pendente(link) {
   const ler = () => ({ marcado: f.querySelector("#ct-li").checked, nome: f.querySelector("#ct-nome").value.trim(), imagem: f.querySelector("[name=imagem]:checked")?.value || "" });
   f.oninput = f.onchange = () => {
     ok.disabled = !podeAceitar(ler());
-    caixa.querySelector("#ct-texto").textContent = textoComImagem(link.texto, ler().imagem);
+    caixa.querySelector("#ct-texto").innerHTML = htmlDoContrato(textoComImagem(link.texto, ler().imagem));
   };
   f.onsubmit = async e => {
     e.preventDefault();

@@ -3,6 +3,7 @@
 // e pela ficha do aluno.
 import { esc, abrirFolha, toast, dataLonga } from "../ui/util.js";
 import { preencher } from "../logica/modelos.js";
+import { htmlDoContrato } from "../logica/contrato-formato.js";
 import { novoToken, textoParaAssinar, copiaPublica, varsDoModelo, modelosDeContrato, DIAS_DO_LINK } from "../logica/contrato-link.js";
 import { receberAssinaturas, mensagemEnvio } from "../logica/contrato-recebe.js";
 import { rodapeAceite } from "../logica/contrato-aceite.js";
@@ -28,7 +29,7 @@ function imprimir(d, ct, texto, rodape) {
   document.getElementById("impressao")?.remove();
   const div = document.createElement("div");
   div.id = "impressao";
-  div.innerHTML = `${cabecalhoDoc(d)}<p class="fraco">Contrato ${esc(ct.numero)}</p><pre class="ct-texto">${esc(texto)}</pre>${rodape ? `<p class="ct-rodape">${esc(rodape)}</p>` : ""}`;
+  div.innerHTML = `${cabecalhoDoc(d)}<p class="fraco">Contrato ${esc(ct.numero)}</p><div class="ct-texto ct-doc" lang="pt-BR">${htmlDoContrato(texto)}</div>${rodape ? `<p class="ct-rodape">${esc(rodape)}</p>` : ""}`;
   document.body.append(div);
   document.body.classList.add("imprimindo");
   const limpar = () => { document.body.classList.remove("imprimindo"); div.remove(); window.removeEventListener("afterprint", limpar); };
@@ -54,7 +55,7 @@ export function verContrato(store, ct, aluno, pronto) {
       <select class="input" id="ct-modelo">${escolha.map(m => `<option value="${esc(m.id)}"${m.id === modelo?.id ? " selected" : ""}>${esc(m.nome)}${m.id === CONTRATO_PADRAO.id ? " (padrão)" : ""}</option>`).join("")}${escolha.some(m => m.id === modelo?.id) || !modelo ? "" : `<option value="${esc(modelo.id)}" selected>${esc(modelo.nome)}</option>`}</select>` : ""}<p class="muted" style="margin:0">${esc(modelo?.nome || "")} · emitido em ${dataLonga(ct.emissao)}${ct.enviadoEm && !assinado ? ` · link enviado em ${dataLonga(ct.enviadoEm)}` : ""}</p>
       ${rodape ? `<p class="ct-rodape" style="margin:0">${esc(rodape)}</p>` : ""}
       ${faltam.length ? `<div class="ct-faltam" role="alert"><b>Falta preencher antes de enviar:</b><ul>${faltam.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>` : ""}
-      <pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;font-size:13px;max-height:45vh;overflow:auto">${esc(texto)}</pre>
+      <div class="ct-doc ct-previa" lang="pt-BR">${htmlDoContrato(texto)}</div>
       <div class="acoes">${assinado
         ? '<button class="btn ghost" id="ct-pdf">Imprimir / salvar PDF</button><button class="btn" id="ct-x">Fechar</button>'
         : `<button class="btn ghost" id="ct-copiar">Copiar texto</button><button class="btn ghost" id="ct-assinar">Marcar como assinado</button>${podeEnviar ? '<button class="btn" id="ct-enviar">Enviar para assinatura</button>' : ""}`}</div>`;

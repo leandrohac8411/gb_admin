@@ -33,7 +33,7 @@ test("adulto continua por aulas e tempo (30 aulas e 3 meses)", () => {
 });
 
 test("troca de faixa kids depende da idade mínima da próxima cor", () => {
-  const base = { faixa: "cinza-preta", graus: 4, ultimaGraduacao: "2026-08-01", desdeFaixa: "2026-04-01" };
+  const base = { faixa: "cinza-preta", graus: 11, ultimaGraduacao: "2026-08-01", desdeFaixa: "2025-10-01" };
   const seis = kid({ ...base, nascimento: "2020-01-01" });
   assert.equal(aptidao(seis, aulas("k", 20, "2026-08-02"), H).tipo, null);
   const sete = kid({ ...base, nascimento: "2019-01-01" });
@@ -43,12 +43,12 @@ test("troca de faixa kids depende da idade mínima da próxima cor", () => {
 });
 
 test("pouco tempo na faixa kids não troca", () => {
-  const k = kid({ faixa: "amarela", graus: 4, nascimento: "2016-01-01", ultimaGraduacao: "2026-09-01", desdeFaixa: "2026-07-01" });
+  const k = kid({ faixa: "amarela", graus: 11, nascimento: "2016-01-01", ultimaGraduacao: "2026-09-01", desdeFaixa: "2026-07-01" });
   assert.equal(aptidao(k, aulas("k", 25, "2026-09-02"), H).tipo, null);
 });
 
 test("depois da verde e preta não há faixa kids", () => {
-  const k = kid({ faixa: "verde-preta", graus: 4, nascimento: "2011-01-01", ultimaGraduacao: "2026-01-01", desdeFaixa: "2025-01-01" });
+  const k = kid({ faixa: "verde-preta", graus: 11, nascimento: "2011-01-01", ultimaGraduacao: "2026-01-01", desdeFaixa: "2025-01-01" });
   assert.equal(aptidao(k, aulas("k", 40, "2026-02-01"), H).tipo, null);
 });
 

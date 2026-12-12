@@ -1,6 +1,6 @@
 // Portal do aluno: o que o painel copia para as coleções do portal (caminho A do desenho
 // docs/superpowers/specs/2026-11-25-portal-aluno-design.md). Só o que cada aluno pode ver.
-import { aptidao, planoDaFaixa } from "./graduacao.js";
+import { aptidao, planoDaFaixa, ehKids, grausDoAluno, REGRAS_KIDS } from "./graduacao.js";
 import { somarDias } from "./datas.js";
 import { medalhasDoAluno } from "./eventos.js";
 import { espelhoEventos, eventosDoAluno } from "./portal-eventos.js";
@@ -66,8 +66,9 @@ export function espelhoAluno(d, aluno, hojeISO) {
     faixa: aluno.faixa, graus: Number(aluno.graus) || 0,
     desdeFaixa: aluno.desdeFaixa || "", ultimaGraduacao: aluno.ultimaGraduacao || "",
     presencas, proximoPasso: aptidao(aluno, presencasQueContam(d), hojeISO),
-    // Aulas da faixa até a próxima, pela regra da academia (Configurações): 4 graus + a troca de faixa.
-    metaFaixa: planoDaFaixa(aluno.faixa)?.aulasFaixa ?? null,
+    // Aulas da faixa até a próxima, pela regra da academia (Configurações): adulto, 4 graus + a troca de faixa;
+    // kids (GBK), o mínimo de aulas de cada mês × os graus da faixa + a troca.
+    metaFaixa: ehKids(aluno) ? (grausDoAluno(aluno) + 1) * REGRAS_KIDS.aulasPorGrau : planoDaFaixa(aluno.faixa)?.aulasFaixa ?? null,
     // Medalhas dos campeonatos registrados na página do evento (ouro, prata e bronze).
     medalhas: medalhasDoAluno(d.eventos, aluno.id).map(m => ({ ...m, categoria: m.categoria || "" })),
     // Eventos do aluno: inscrito, categoria do campeonato e acompanhantes da confraternização.

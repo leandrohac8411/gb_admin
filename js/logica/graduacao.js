@@ -4,9 +4,10 @@
 // faixa são estimadas por semanas x treinos por semana x (1 - folga de recesso/feriado); cada passo exige a
 // parte proporcional das aulas desde que pegou a faixa E a data prevista. Quem treina mais cumpre as aulas
 // antes, mas espera o tempo; quem treina menos atrasa.
-// Kids: igual, com tabela própria + idade mínima da próxima cor; aos 16 anos passa para Adultos.
+// Kids (sistema GBK): grau mensal; branca e cinza-branca têm 5 graus e pedem 6 meses na faixa, as demais têm
+// 11 graus e pedem 1 ano; mais a idade mínima da próxima cor. Aos 16 anos passa para Adultos.
 import { deISO, somarDias, diasEntre } from "./datas.js";
-import { FAIXAS, FAIXAS_KIDS, corBase } from "../ui/faixa.js";
+import { FAIXAS, FAIXAS_KIDS, corBase, grausMax } from "../ui/faixa.js";
 
 export const REGRAS = { mesesFaixa: { branca: 12, azul: 24, roxa: 12, marrom: 12 }, treinosPorSemana: 2, folgaPct: 15 };
 
@@ -20,7 +21,7 @@ export function planoDaFaixa(faixa, r = REGRAS) {
     graus: [1, 2, 3, 4].map(n => ({ numero: n, dias: Math.round(n * diasFaixa / 5), aulas: Math.ceil(n * aulasFaixa / 5) })) };
 }
 // Kids: grau MENSAL (1 mês desde a última graduação + mínimo de aulas no período).
-export const REGRAS_KIDS = { aulasPorGrau: 4, mesesPorGrau: 1, mesesMinFaixa: 6, idadeMin: { cinza: 4, amarela: 7, laranja: 10, verde: 13 }, idadeAdulto: 16 };
+export const REGRAS_KIDS = { aulasPorGrau: 4, mesesPorGrau: 1, mesesMinFaixa: 6, mesesMinFaixaLonga: 12, idadeMin: { cinza: 4, amarela: 7, laranja: 10, verde: 13 }, idadeAdulto: 16 };
 
 // Meses de calendário completos entre duas datas (20/11/2025 → 20/11/2026 = 12).
 export function mesesEntre(a, b) {
@@ -40,6 +41,10 @@ export function aulasDesde(alunoId, iso, checkins) {
 }
 
 export const ehKids = a => a?.categoria === "kids";
+// Meses mínimos na faixa kids: 6 nas faixas de 5 graus, 12 nas de 11 (Configurações muda os dois).
+export const mesesMinimosKids = faixa => (grausMax(faixa, true) === 5 ? REGRAS_KIDS.mesesMinFaixa : REGRAS_KIDS.mesesMinFaixaLonga);
+// Graus que a faixa do aluno comporta (adulto 4; kids 5 ou 11).
+export const grausDoAluno = a => grausMax(a?.faixa, ehKids(a));
 export const regrasDe = a => (ehKids(a) ? REGRAS_KIDS : REGRAS);
 
 export function passaParaAdulto(aluno, hojeISO) {
@@ -53,13 +58,14 @@ export function aptidao(aluno, checkins, hojeISO) {
   const faltamAulas = Math.max(0, r.aulasPorGrau - aulas);
   const nada = { tipo: null, aulas, faltamAulas, proximaFaixa: null };
   if (aluno.status !== "ativo" || aluno.faixa === "preta" || faltamAulas > 0) return nada;
-  if (aluno.graus < 4) {
+  const max = grausMax(aluno.faixa, true);
+  if ((Number(aluno.graus) || 0) < max) {
     return mesesEntre(aluno.ultimaGraduacao, hojeISO) >= r.mesesPorGrau ? { ...nada, tipo: "grau" } : nada;
   }
   const lista = kids ? FAIXAS_KIDS : FAIXAS;
   const proxima = lista[lista.indexOf(aluno.faixa) + 1];
   if (!proxima) return nada;
-  const minimo = kids ? r.mesesMinFaixa : (r.mesesMinFaixa[aluno.faixa] ?? Infinity);
+  const minimo = mesesMinimosKids(aluno.faixa);
   if (mesesEntre(aluno.desdeFaixa, hojeISO) < minimo) return nada;
   if (kids && (idadeEm(aluno.nascimento, hojeISO) ?? 0) < (r.idadeMin[corBase(proxima)] ?? 0)) return nada;
   return { ...nada, tipo: "faixa", proximaFaixa: proxima };
@@ -78,6 +84,7 @@ export function aplicarRegras(r, rKids) {
     REGRAS_KIDS.aulasPorGrau = numero(rKids.aulasPorGrau, REGRAS_KIDS.aulasPorGrau);
     REGRAS_KIDS.mesesPorGrau = numero(rKids.mesesPorGrau, REGRAS_KIDS.mesesPorGrau);
     REGRAS_KIDS.mesesMinFaixa = numero(rKids.mesesMinFaixa, REGRAS_KIDS.mesesMinFaixa);
+    REGRAS_KIDS.mesesMinFaixaLonga = numero(rKids.mesesMinFaixaLonga, REGRAS_KIDS.mesesMinFaixaLonga);
     REGRAS_KIDS.idadeMin = { ...REGRAS_KIDS.idadeMin, ...(rKids.idadeMin || {}) };
   }
 }
@@ -107,7 +114,7 @@ function aptidaoAdulto(aluno, checkins, hojeISO) {
 export function graduarAluno(d, aluno, escolha, hojeISO, extra = {}) {
   const graus = Number(aluno.graus) || 0;
   if (escolha?.tipo === "faixa" && escolha.proxima) Object.assign(aluno, { faixa: escolha.proxima, graus: 0, desdeFaixa: hojeISO });
-  else if (escolha?.tipo === "grau" && graus < 4) aluno.graus = graus + 1;
+  else if (escolha?.tipo === "grau" && graus < grausMax(aluno.faixa, ehKids(aluno))) aluno.graus = graus + 1;
   else return null;
   aluno.ultimaGraduacao = hojeISO;
   const reg = { alunoId: aluno.id, data: hojeISO, faixa: aluno.faixa, graus: aluno.graus, ...extra };

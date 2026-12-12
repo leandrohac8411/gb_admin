@@ -14,7 +14,7 @@ export function validarDados(d) {
 const DATA = /^\d{4}-\d{2}-\d{2}$/, HORA = /^\d{2}:\d{2}$/, MES = /^\d{4}-\d{2}$/;
 const texto = v => typeof v === "string";
 const nota = v => Number.isInteger(v) && v >= 1 && v <= 5;
-const grausOk = g => g == null || (Number.isInteger(g) && g >= 0 && g <= 10);
+const grausOk = g => g == null || (Number.isInteger(g) && g >= 0 && g <= 11);
 const objeto = x => !!x && typeof x === "object" && !Array.isArray(x);
 
 // Backup importado: tira registros malformados (que quebrariam telas) e marca como importado.

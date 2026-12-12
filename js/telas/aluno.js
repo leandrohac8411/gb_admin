@@ -7,7 +7,7 @@ import { faixaSVG, nomeFaixa, faixasDe, corBase } from "../ui/faixa.js";
 import { hojeISO } from "../logica/datas.js";
 import { atrasoQueBloqueia } from "../logica/portal-financeiro.js";
 import { categoriaIdade, categoriaPeso } from "../logica/categorias.js";
-import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, ehKids, progressoGraduacao } from "../logica/graduacao.js";
+import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, ehKids, progressoGraduacao, grausDoAluno, mesesMinimosKids } from "../logica/graduacao.js";
 import { statusMensalidade, inadimplentes } from "../logica/financeiro.js";
 import { noCartaoRecorrente } from "../logica/cobranca.js";
 import { limiteDoStore } from "../logica/academia.js";
@@ -39,7 +39,7 @@ export default {
     const media = mediaComportamento(d.avaliacoes || [], a.id);
     const idade = categoriaIdade(a.nascimento, hoje), peso = categoriaPeso(a.peso, a.sexo);
     const lista = faixasDe(a.categoria), proximaCor = lista[lista.indexOf(a.faixa) + 1];
-    const minMeses = kids ? R.mesesMinFaixa : null;
+    const minMeses = kids ? mesesMinimosKids(a.faixa) : null, max = grausDoAluno(a), completo = (Number(a.graus) || 0) >= max;
     const turmaKids = kids ? d.turmas.filter(t => t.categoria === "kids" && anos >= t.idadeMin && Math.min(anos, 15) <= t.idadeMax && t.idadeMax - t.idadeMin < 11)[0] : null;
     const n30 = aulas30(a.id, presencasQueContam(d), hoje), apt = aptidao(a, presencasQueContam(d), hoje), prog = progressoGraduacao(a, apt);
     const devendo = inadimplentes(d.mensalidades, d.alunos, hoje).includes(a.id);
@@ -50,14 +50,14 @@ export default {
     const proximo = a.status === "trancado" ? "Matrícula trancada: a contagem para graduação fica parada."
       : a.faixa === "preta" ? "Faixa preta: graus por tempo de faixa, fora desta regra."
       : passaParaAdulto(a, hoje) ? `Fez ${anos} anos: hora de passar para a turma de Adultos.`
-      : !proximaCor && a.graus === 4 ? "Última faixa kids completa. Aos 16 anos passa para Adultos."
+      : !proximaCor && completo ? "Última faixa kids completa. Aos 16 anos passa para Adultos."
       : apt.tipo === "faixa" ? `Pronto para a faixa ${nomeFaixa(apt.proximaFaixa).toLowerCase()}!`
       : apt.tipo === "grau" ? `Pronto para o ${a.graus + 1}º grau!`
       // Adulto: passo previsto pelo tempo da faixa + aulas proporcionais (Configurações › Regras de graduação).
-      : !kids && apt.dataPrevista ? `${a.graus === 4 ? `Faixa ${nomeFaixa(proximaCor).toLowerCase()}` : `${a.graus + 1}º grau`} previsto para ${dataLonga(apt.dataPrevista)}${apt.diasFaltam ? ` (em ${apt.diasFaltam} dias)` : ""}${apt.faltamAulas ? ` · faltam ${apt.faltamAulas} aulas` : " · aulas completas"}.`
-      : apt.faltamAulas ? `Faltam ${apt.faltamAulas} aulas para ${a.graus === 4 ? `a faixa ${nomeFaixa(proximaCor).toLowerCase()}` : `o ${a.graus + 1}º grau`}.`
-      : a.graus === 4 && mesesEntre(a.desdeFaixa, hoje) < minMeses ? `4 graus: pede ${minMeses} meses na faixa (está com ${mesesEntre(a.desdeFaixa, hoje)}).`
-      : a.graus === 4 && kids ? `4 graus: a faixa ${nomeFaixa(proximaCor).toLowerCase()} pede ${R.idadeMin[corBase(proximaCor)]} anos (tem ${anos}).`
+      : !kids && apt.dataPrevista ? `${completo ? `Faixa ${nomeFaixa(proximaCor).toLowerCase()}` : `${a.graus + 1}º grau`} previsto para ${dataLonga(apt.dataPrevista)}${apt.diasFaltam ? ` (em ${apt.diasFaltam} dias)` : ""}${apt.faltamAulas ? ` · faltam ${apt.faltamAulas} aulas` : " · aulas completas"}.`
+      : apt.faltamAulas ? `Faltam ${apt.faltamAulas} aulas para ${completo ? `a faixa ${nomeFaixa(proximaCor).toLowerCase()}` : `o ${a.graus + 1}º grau`}.`
+      : completo && mesesEntre(a.desdeFaixa, hoje) < minMeses ? `${max} graus: pede ${minMeses} meses na faixa (está com ${mesesEntre(a.desdeFaixa, hoje)}).`
+      : completo && kids ? `${max} graus: a faixa ${nomeFaixa(proximaCor).toLowerCase()} pede ${R.idadeMin[corBase(proximaCor)]} anos (tem ${anos}).`
       : apt.faltamAulas ? `Faltam ${apt.faltamAulas} aulas para o ${a.graus + 1}º grau.`
       : `Aulas completas; falta tempo (mín. ${R.mesesPorGrau} meses desde a última graduação).`;
 
@@ -66,7 +66,7 @@ export default {
         <span class="av g">${esc(iniciais(a.nome))}</span>
         <div class="quem"><h1>${esc(a.nome)}${marcaAluno(a)}</h1><p class="muted" style="margin:4px 0 8px">${nomeFaixa(a.faixa)}${a.graus ? ` · ${a.graus}º grau` : ""}${kids ? ` · ${anos ?? "idade não informada"}${anos != null ? " anos" : ""}` : ""} · desde ${dataLonga(a.desde)}</p>
           ${kids ? '<span class="pill kids">Kids</span> ' : ""}${devendo ? PILL_STATUS.inadimplente : PILL_STATUS[a.status]}${passaParaAdulto(a, hoje) ? ' <span class="pill alerta">Passa para Adultos</span>' : ""}</div>
-        <div class="faixa-grande">${faixaSVG(a.faixa, a.graus)}</div>
+        <div class="faixa-grande">${faixaSVG(a.faixa, a.graus, { kids })}</div>
         <div class="acoes-cab" style="display:flex;gap:8px"><button class="btn sec" id="editar">Editar</button>
           <button class="btn ${a.status === "ativo" ? "sec" : ""}" id="status">${a.status === "ativo" ? "Trancar matrícula" : "Reativar matrícula"}</button></div>
       </div>
@@ -110,7 +110,7 @@ export default {
           ${mens.length ? `<div class="lista">${mens.map(m => `<div><div class="cresce"><b>${ehTaxaMatricula(m) ? ROTULO_TAXA : competenciaTexto(m.competencia)}</b><small>vence ${dataLonga(m.vencimento)}${m.pagoEm ? ` · pago em ${dataLonga(m.pagoEm)}` : ""}</small></div><b>${reais(m.valor)}</b>${PILL_STATUS[statusMensalidade(m, hoje)]}</div>`).join("")}</div>`
             : `<div class="vazio">Nenhuma mensalidade lançada.</div>`}</div>
         <div class="card"><div class="card-cab"><h3>Graduações</h3><small>${grads.length}</small></div>
-          ${grads.length ? `<div class="lista">${grads.map(g => `<div>${faixaSVG(g.faixa, g.graus, { mini: true })}<div class="cresce"><b>${nomeFaixa(g.faixa)}${g.graus ? ` · ${g.graus}º grau` : ""}</b><small>${dataLonga(g.data)}</small></div></div>`).join("")}</div>`
+          ${grads.length ? `<div class="lista">${grads.map(g => `<div>${faixaSVG(g.faixa, g.graus, { mini: true, kids })}<div class="cresce"><b>${nomeFaixa(g.faixa)}${g.graus ? ` · ${g.graus}º grau` : ""}</b><small>${dataLonga(g.data)}</small></div></div>`).join("")}</div>`
             : `<div class="vazio">Ainda sem graduações registradas.</div>`}</div>
         ${(med => med.length ? `<div class="card"><div class="card-cab"><h3>Medalhas</h3><small>🥇 ${med.filter(m => m.medalha === "ouro").length} · 🥈 ${med.filter(m => m.medalha === "prata").length} · 🥉 ${med.filter(m => m.medalha === "bronze").length}</small></div>
           <div class="lista">${med.map(m => `<a href="#evento/${encodeURIComponent(m.eventoId)}" style="color:inherit;text-decoration:none"><span class="medalha-ic" aria-hidden="true">${EMOJI_MEDALHA[m.medalha]}</span><div class="cresce"><b>${MEDALHAS[m.medalha]} · ${esc(m.titulo)}</b><small>${dataLonga(m.data)}${m.categoria ? ` · ${esc(m.categoria)}` : ""}</small></div></a>`).join("")}</div></div>` : "")(medalhasDoAluno(d.eventos, a.id))}

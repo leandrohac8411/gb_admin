@@ -20,7 +20,7 @@ function historico(e, hoje) {
   const graus = [...(p.graus || [])].sort((a, b) => b.numero - a.numero);
   const n = graus.length;
   // No portal, faixa e graus vêm do GB Admin: só o último grau tem data (a da última graduação).
-  const cor = corDaFaixa(p.faixa?.cor);
+  const cor = corDaFaixa(p.faixa?.cor), kids = p.kids, max = p.grausMax || 4;
   const desde = p.faixa?.desde || hoje.slice(0, 7);
   const [ay, am] = desde.split("-").map(Number);
   return `
@@ -30,10 +30,10 @@ function historico(e, hoje) {
     </div>
     ${tabs()}
     <div class="tl">
-      ${n < 4 ? `<div class="ev fut"><h4>${n + 1}º grau <span>a critério do professor</span></h4>${faixaSVG(n + 1, { apagada: true, cor })}</div>` : ""}
-      ${graus.map(g => `<div class="ev"><h4>${g.numero}º grau${g.data ? ` <span>${dataLonga(g.data)}</span>` : ""}</h4>${faixaSVG(g.numero, { cor })}
+      ${n < max ? `<div class="ev fut"><h4>${n + 1}º grau <span>a critério do professor</span></h4>${faixaSVG(n + 1, { apagada: true, cor, kids })}</div>` : ""}
+      ${graus.map(g => `<div class="ev"><h4>${g.numero}º grau${g.data ? ` <span>${dataLonga(g.data)}</span>` : ""}</h4>${faixaSVG(g.numero, { cor, kids })}
         ${g.data ? `<p>Aula ${numeroNaData(e.aulas, g.data)}${g.professor ? " · " + esc(g.professor) : ""}</p>` : ""}</div>`).join("")}
-      <div class="ev"><h4>Graduação faixa ${NOMES[cor]}${p.faixa?.desde ? ` <span>${nomeMes(am).slice(0, 3)}/${ay}</span>` : ""}</h4>${faixaSVG(0, { cor })}<p>Graus e faixa registrados pela academia</p></div>
+      <div class="ev"><h4>Graduação faixa ${NOMES[cor]}${p.faixa?.desde ? ` <span>${nomeMes(am).slice(0, 3)}/${ay}</span>` : ""}</h4>${faixaSVG(0, { cor, kids })}<p>Graus e faixa registrados pela academia</p></div>
     </div>`;
 }
 

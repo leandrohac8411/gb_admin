@@ -3,7 +3,7 @@
 import { esc, perguntar, toast, dataLonga } from "../ui/util.js";
 import { faixaSVG, nomeFaixa, faixasDe, CORES_FAIXA, corBase } from "../ui/faixa.js";
 import { hojeISO } from "../logica/datas.js";
-import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, REGRAS, REGRAS_KIDS, progressoGraduacao, graduarAluno } from "../logica/graduacao.js";
+import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, REGRAS, REGRAS_KIDS, progressoGraduacao, graduarAluno, grausDoAluno, mesesMinimosKids } from "../logica/graduacao.js";
 import { cabecalho, pessoa, faixaCelula, porId, aba, daAba, abasCategoria, ligarAbas, anosTexto, estrelas } from "./comum.js";
 import { mediaComportamento } from "../logica/familia.js";
 import { abrirFormAluno } from "./alunos.js";
@@ -19,10 +19,10 @@ function situacao(a, apt, hoje) {
   if (apt.tipo === "faixa") return `<span class="pill ok">Apto à ${nomeFaixa(apt.proximaFaixa).toLowerCase()}</span>`;
   if (apt.tipo === "grau") return `<span class="pill ok">Apto ao ${a.graus + 1}º grau</span>`;
   if (apt.faltamAulas) return `<span class="pill">Faltam ${apt.faltamAulas} aulas</span>`;
-  if (a.graus === 4) {
+  if ((Number(a.graus) || 0) >= grausDoAluno(a)) {
     const lista = faixasDe(a.categoria), prox = lista[lista.indexOf(a.faixa) + 1];
     if (!prox) return '<span class="pill">Última faixa kids</span>';
-    const minMeses = kids ? R.mesesMinFaixa : null;
+    const minMeses = kids ? mesesMinimosKids(a.faixa) : null;
     if (kids && mesesEntre(a.desdeFaixa, hoje) < minMeses) return `<span class="pill alerta">Aguardando tempo (${mesesEntre(a.desdeFaixa, hoje)}/${minMeses} meses)</span>`;
     if (kids) return `<span class="pill alerta">Aguardando idade (${idadeEm(a.nascimento, hoje) ?? "?"}/${R.idadeMin[corBase(prox)]} anos)</span>`;
   }
@@ -45,13 +45,13 @@ export default {
     const maxF = Math.max(1, ...porFaixa.map(([, n]) => n));
     const alunos = porId(d.alunos);
     const regraTexto = kids
-      ? `Regra kids: grau mensal (${R.mesesPorGrau === 1 ? "a cada mês" : `a cada ${R.mesesPorGrau} meses`}, com pelo menos ${R.aulasPorGrau} aula${R.aulasPorGrau === 1 ? "" : "s"} no período); troca de faixa com 4 graus, ${R.mesesMinFaixa} meses na faixa e idade mínima da cor (cinza ${R.idadeMin.cinza}, amarela ${R.idadeMin.amarela}, laranja ${R.idadeMin.laranja}, verde ${R.idadeMin.verde} anos).`
+      ? `Regra kids: grau mensal (${R.mesesPorGrau === 1 ? "a cada mês" : `a cada ${R.mesesPorGrau} meses`}, com pelo menos ${R.aulasPorGrau} aula${R.aulasPorGrau === 1 ? "" : "s"} no período); troca de faixa com todos os graus (5 na branca e na cinza e branca, com ${R.mesesMinFaixa} meses na faixa; 11 nas demais, com ${R.mesesMinFaixaLonga} meses) e idade mínima da cor (cinza ${R.idadeMin.cinza}, amarela ${R.idadeMin.amarela}, laranja ${R.idadeMin.laranja}, verde ${R.idadeMin.verde} anos).`
       : `Regra adulto: o tempo de cada faixa (${["branca", "azul", "roxa", "marrom"].map(f => `${f} ${R.mesesFaixa[f]} meses`).join(", ")}) é dividido em 4 graus + a troca de faixa, com as aulas proporcionais (base de ${R.treinosPorSemana} treinos por semana, ${R.folgaPct}% de folga para recesso e feriados).`;
 
     const cartaoVirarAdulto = viramAdultos.length ? `<div class="card" style="border-color:#f0d39a;background:#fffaf0">
         <div class="card-cab"><div><h3>Passam para Adultos</h3><small>completaram ${REGRAS_KIDS.idadeAdulto} anos</small></div></div>
         <div class="vira-adultos">${viramAdultos.map(a => `<div class="vira-adulto">${pessoa(a, `${anosTexto(idadeEm(a.nascimento, hoje))} · ${nomeFaixa(a.faixa)}`)}
-          <div class="promo">${faixaSVG(a.faixa, a.graus, { mini: true })}<span class="seta">→</span>${faixaSVG(faixaAdulta(a.faixa), 0, { mini: true })}<small>${nomeFaixa(faixaAdulta(a.faixa))} adulto</small></div>
+          <div class="promo">${faixaSVG(a.faixa, a.graus, { mini: true, kids: true })}<span class="seta">→</span>${faixaSVG(faixaAdulta(a.faixa), 0, { mini: true, kids: false })}<small>${nomeFaixa(faixaAdulta(a.faixa))} adulto</small></div>
           <button class="btn peq" data-adulto="${esc(a.id)}">Passar para Adultos</button></div>`).join("")}</div></div>` : "";
 
     const conteudo = estado.aba === "Aptos"
@@ -60,7 +60,7 @@ export default {
           return `<div class="card apto${estado.sel.has(a.id) ? " sel" : ""}" style="display:flex;flex-direction:column;gap:12px">
             <div class="apto-topo"><a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, `${kids ? `${anosTexto(idadeEm(a.nascimento, hoje))} · ` : ""}${apt.aulas} aulas desde ${dataLonga(a.ultimaGraduacao)}`)}</a>
               <label class="check sel-um" title="Selecionar ${esc(a.nome)}"><input type="checkbox" data-sel="${esc(a.id)}"${estado.sel.has(a.id) ? " checked" : ""} aria-label="Selecionar ${esc(a.nome)}"></label></div>
-            <div class="promo">${faixaSVG(a.faixa, a.graus)}<span class="seta">→</span>${faixaSVG(nova.faixa, nova.graus)}</div>
+            <div class="promo">${faixaSVG(a.faixa, a.graus, { kids: a.categoria === "kids" })}<span class="seta">→</span>${faixaSVG(nova.faixa, nova.graus, { kids: a.categoria === "kids" })}</div>
             ${kids ? (() => { const m = mediaComportamento(d.avaliacoes || [], a.id); return m == null ? '<small class="muted">Sem avaliação de comportamento</small>'
               : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><small class="muted">Comportamento</small>${estrelas(m)}<b style="font-size:13px">${String(m).replace(".", ",")}</b>${m < 3 ? '<span class="pill alerta">abaixo de 3</span>' : ""}</div>`; })() : ""}
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">${situacao(a, apt, hoje)}
@@ -78,7 +78,7 @@ export default {
             <td>${situacao(a, apt, hoje)}</td></tr>`).join("")}</tbody></table>` : `<div class="vazio">Nenhum aluno ativo nesta aba.</div>`}</div>`
       : (() => {
           const hist = [...d.graduacoes].filter(g => alunos[g.alunoId] && daAba(alunos[g.alunoId])).sort((x, y) => y.data.localeCompare(x.data)).slice(0, 40);
-          return `<div class="card">${hist.length ? `<div class="lista">${hist.map(g => `<div>${faixaSVG(g.faixa, g.graus, { mini: true })}<div class="cresce"><b>${esc(alunos[g.alunoId].nome)}</b><small>${nomeFaixa(g.faixa)}${g.graus ? ` · ${g.graus}º grau` : ""}</small></div><span class="muted">${dataLonga(g.data)}</span></div>`).join("")}</div>`
+          return `<div class="card">${hist.length ? `<div class="lista">${hist.map(g => `<div>${faixaSVG(g.faixa, g.graus, { mini: true, kids: alunos[g.alunoId].categoria === "kids" })}<div class="cresce"><b>${esc(alunos[g.alunoId].nome)}</b><small>${nomeFaixa(g.faixa)}${g.graus ? ` · ${g.graus}º grau` : ""}</small></div><span class="muted">${dataLonga(g.data)}</span></div>`).join("")}</div>`
             : `<div class="vazio">Nenhuma graduação registrada.</div>`}</div>`;
         })();
 

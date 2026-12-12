@@ -5,7 +5,7 @@
 import { esc, toast, dataLonga, horaTexto, perguntar } from "../ui/util.js";
 import { normalizar, reais } from "../ui/util-admin.js";
 import { hojeISO, diasEntre, diaSemana } from "../logica/datas.js";
-import { aptidao } from "../logica/graduacao.js";
+import { aptidao, grausDoAluno } from "../logica/graduacao.js";
 import { nomeFaixa } from "../ui/faixa.js";
 import { icone } from "../menu.js";
 import { cabecalho, pessoa, faixaCelula, porId, DIAS_LONGOS } from "./comum.js";
@@ -28,11 +28,11 @@ function secaoGraduacao(ev, d, hoje) {
     <td class="num">${tipo ? `<label class="check"><input type="checkbox" data-grad="${esc(x.aluno.id)}" data-tipo="${tipo}"${x.proxima ? ` data-proxima="${esc(x.proxima)}"` : ""}${marcado ? " checked" : ""}${liberado ? "" : " disabled"}> Graduar</label>` : ""}</td></tr>`;
   const tabela = (titulo, sub, lista, montar) => `<div class="card"><div class="card-cab"><div><h3>${titulo}</h3><small>${sub}</small></div><span class="contador">${lista.length}</span></div>
     ${lista.length ? `<table class="tabela resp"><thead><tr><th>Aluno</th><th>Hoje</th><th>Vai para</th><th></th></tr></thead><tbody>${lista.map(montar).join("")}</tbody></table>` : vazio("Ninguém neste grupo.")}</div>`;
-  const pendentes = g.faixa.length + g.grau.length + g.naoAptos.filter(x => (Number(x.aluno.graus) || 0) < 4).length;
+  const pendentes = g.faixa.length + g.grau.length + g.naoAptos.filter(x => (Number(x.aluno.graus) || 0) < grausDoAluno(x.aluno)).length;
   return `<div class="ev-secoes">
     ${tabela("Troca de faixa", "Pegam a faixa nova", g.faixa, x => linha(x, "faixa", faixaCelula(x.aluno), nomeFaixa(x.proxima), true))}
     ${tabela("Grau", "Continuam na faixa e pegam mais um grau", g.grau, x => linha(x, "grau", faixaCelula(x.aluno), `${nomeFaixa(x.aluno.faixa)} · ${grauTexto(x.proximoGrau)}`, true))}
-    ${tabela("Ainda não aptos", "Pelas regras da academia; o professor decide", g.naoAptos, x => linha(x, (Number(x.aluno.graus) || 0) < 4 ? "grau" : "", faixaCelula(x.aluno), x.faltamAulas ? `faltam ${x.faltamAulas} aulas` : "aguardando o tempo", false))}
+    ${tabela("Ainda não aptos", "Pelas regras da academia; o professor decide", g.naoAptos, x => linha(x, (Number(x.aluno.graus) || 0) < grausDoAluno(x.aluno) ? "grau" : "", faixaCelula(x.aluno), x.faltamAulas ? `faltam ${x.faltamAulas} aulas` : "aguardando o tempo", false))}
     ${g.graduados.length ? tabela("Graduados neste evento", "Já confirmados", g.graduados, x => `<tr><td class="cheia">${pessoa(x.aluno)}</td><td>${x.tipo === "faixa" ? "Faixa nova" : "Grau"}</td><td><b>${nomeFaixa(x.faixa)} · ${grauTexto(x.graus)}</b></td><td class="num"><span class="pill ok">Graduado</span></td></tr>`) : ""}
     ${pendentes ? `<div class="ev-confirmar">${liberado ? `<button class="btn" id="ev-graduar">Confirmar graduações marcadas</button><small class="muted">Muda a faixa ou o grau na ficha de cada um e grava no histórico.</small>` : `<small class="muted">A confirmação libera no dia do evento (${esc(dataLonga(ev.data))}).</small>`}</div>` : ""}
   </div>`;

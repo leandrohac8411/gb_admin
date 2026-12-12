@@ -1,6 +1,7 @@
 // Portal do aluno com as telas do Diário de Tatame: monta, a partir do que vem do GB Admin (espelho,
 // grade, check-ins) e do que o aluno escreveu (diário, metas), os dados no formato que o Diário usa.
 import { aulaPrevista } from "./ciclo.js";
+import { grausMax } from "../ui/faixa.js";
 
 export const LIMITE_AULA = 20000; // caracteres do texto de cada aula no banco (a regra confere)
 const CAMPOS_FIXOS = ["id", "turmaId", "data", "fotoId", "fotoMini", "criadoEm", "livre"];
@@ -12,7 +13,7 @@ export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs,
     .sort((a, b) => a.diaSemana - b.diaSemana || a.horario.localeCompare(b.horario));
   const curriculo = Object.fromEntries((g?.cronograma || []).map(s => [`${s.programa}-${s.semana}`, s]));
 
-  const p = portal || {}, nGraus = Math.max(0, Math.min(4, Number(p.graus) || 0));
+  const p = portal || {}, grausMaxDaFaixa = grausMax(p.faixa || "branca", kids), nGraus = Math.max(0, Math.min(grausMaxDaFaixa, Number(p.graus) || 0));
   const perfil = {
     nome: p.nome || "", faixa: { cor: p.faixa || "branca", desde: (p.desdeFaixa || "").slice(0, 7) },
     // Só o último grau tem data conhecida (a da última graduação no GB Admin).
@@ -20,7 +21,9 @@ export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs,
     metaSemanal: prefs?.metaSemanal || 2, metaAulasRoxa: p.metaFaixa || 0, desdeFaixa: p.desdeFaixa || "",
     proximoPasso: p.proximoPasso || null, nascimento: p.nascimento || null, sexo: p.sexo || null,
     peso: p.peso ?? null, telefone: p.telefone || "", plano: p.plano || "", foto: p.foto || null, fotoPerfilId: null,
-    medalhas: Array.isArray(p.medalhas) ? p.medalhas : []
+    medalhas: Array.isArray(p.medalhas) ? p.medalhas : [],
+    // Criança segue o sistema GBK (5 ou 11 graus); adulto, 4.
+    kids, grausMax: grausMaxDaFaixa
   };
 
   // Uma aula por presença (do painel) ou check-in ainda pendente; o diário do aluno entra por cima.

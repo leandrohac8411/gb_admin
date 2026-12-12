@@ -38,7 +38,7 @@ export function pessoa(aluno, sub = "") {
     `${sub ? `<small>${sub}</small>` : ""}</div></div>`;
 }
 
-export const faixaCelula = a => `<div class="faixa-cell">${faixaSVG(a.faixa, a.graus, { mini: true })}<span>${nomeFaixa(a.faixa)}${a.graus ? ` · ${a.graus}º` : ""}</span></div>`;
+export const faixaCelula = a => `<div class="faixa-cell">${faixaSVG(a.faixa, a.graus, { mini: true, kids: a.categoria ? a.categoria === "kids" : undefined })}<span>${nomeFaixa(a.faixa)}${a.graus ? ` · ${a.graus}º` : ""}</span></div>`;
 
 export const nomeProfessor = (dados, id) => dados.professores.find(p => p.id === id)?.nome || "—";
 

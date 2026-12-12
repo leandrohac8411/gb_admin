@@ -196,7 +196,7 @@ export const config = {
   titulo: "Configurações",
   montar(el, params, ctx) {
     const { store } = ctx, d = store.dados, c = d.config, r = c.regras;
-    const rk = c.regrasKids || { aulasPorGrau: 4, mesesPorGrau: 1, mesesMinFaixa: 6, idadeMin: { cinza: 4, amarela: 7, laranja: 10, verde: 13 } };
+    const rk = c.regrasKids || { aulasPorGrau: 4, mesesPorGrau: 1, mesesMinFaixa: 6, mesesMinFaixaLonga: 12, idadeMin: { cinza: 4, amarela: 7, laranja: 10, verde: 13 } };
     const num = (id, rot, val, min, max) => `<div class="field"><label for="${id}">${rot}</label><input class="input" type="number" inputmode="numeric" id="${id}" min="${min}" max="${max}" step="1" value="${esc(val)}"></div>`;
     const cartaoAcao = (titulo, corpo, extra = "") => `<div class="card cfg-acao"><div class="card-cab"><h3>${titulo}</h3>${extra}</div>${corpo}</div>`;
     el.innerHTML = cabecalho("Configurações", "Dados da academia e regras usadas em todo o painel.") +
@@ -246,7 +246,8 @@ export const config = {
               <div class="cfg-meia">${num("cf-k-meses", "Grau a cada (meses)", rk.mesesPorGrau, 1, 24)}</div>
               <div class="cfg-meia">${num("cf-k-aulas", "Mínimo de aulas no período", rk.aulasPorGrau, 0, 60)}</div>
               <p class="secao">Troca de faixa</p>
-              <div class="cfg-meia">${num("cf-k-faixa", "Meses mínimos na faixa", rk.mesesMinFaixa, 0, 60)}</div>
+              <div class="cfg-meia">${num("cf-k-faixa", "Meses na branca e na cinza e branca (5 graus)", rk.mesesMinFaixa, 0, 60)}</div>
+              <div class="cfg-meia">${num("cf-k-faixa-longa", "Meses nas demais faixas (11 graus)", rk.mesesMinFaixaLonga ?? 12, 0, 60)}</div>
               <p class="secao">Idade mínima para cada faixa</p>
               ${["cinza", "amarela", "laranja", "verde"].map(f => num(`cf-k-${f}`, f[0].toUpperCase() + f.slice(1), rk.idadeMin[f], 3, 17)).join("")}
             </div></div>
@@ -360,7 +361,7 @@ export const config = {
       c.vencimentoPadrao = n("#cf-venc"); c.metaAulas30 = n("#cf-meta"); c.gerarMensalidades = el.querySelector("#cf-gerar").checked;
       c.taxaMatricula = valorDaTaxa(v("#cf-taxa"));
       c.regras = { mesesFaixa: Object.fromEntries(["branca", "azul", "roxa", "marrom"].map(f => [f, n(`#cf-fx-${f}`)])), treinosPorSemana: n("#cf-treinos"), folgaPct: n("#cf-folga") };
-      c.regrasKids = { aulasPorGrau: n("#cf-k-aulas"), mesesPorGrau: n("#cf-k-meses"), mesesMinFaixa: n("#cf-k-faixa"),
+      c.regrasKids = { aulasPorGrau: n("#cf-k-aulas"), mesesPorGrau: n("#cf-k-meses"), mesesMinFaixa: n("#cf-k-faixa"), mesesMinFaixaLonga: n("#cf-k-faixa-longa"),
         idadeMin: Object.fromEntries(["cinza", "amarela", "laranja", "verde"].map(f => [f, n(`#cf-k-${f}`)])) };
       aplicarRegras(c.regras, c.regrasKids);
       store.salvar(); toast("Configurações salvas"); ctx.redesenhar();

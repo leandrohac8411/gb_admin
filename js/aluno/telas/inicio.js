@@ -54,7 +54,7 @@ export default {
     // Anel: aulas desde que pegou a faixa atual, até a meta da academia (regra de graduação do GB Admin).
     const naFaixa = e.aulas.filter(a => !perfil.desdeFaixa || a.data >= perfil.desdeFaixa);
     const roxa = progressoRoxa(naFaixa, perfil.metaAulasRoxa || naFaixa.length || 1);
-    const cor = corDaFaixa(perfil.faixa?.cor), prox = proximaFaixa(cor);
+    const cor = corDaFaixa(perfil.faixa?.cor), prox = proximaFaixa(cor, perfil.kids), kids = perfil.kids;
     // Troca de faixa prevista pela regra da academia (tempo da faixa), calculada no GB Admin.
     const troca = perfil.proximoPasso?.trocaFaixa;
     const sem = progressoSemana(e.aulas, hoje, perfil.metaSemanal);
@@ -102,7 +102,7 @@ export default {
           <a href="#perfil" class="foto" id="foto" aria-label="Perfil"${fotoSegura(perfil.foto) ? ` style="background-image:url(${fotoSegura(perfil.foto)});background-size:cover;background-position:center"` : ""}>${fotoSegura(perfil.foto) ? "" : `<span class="ini">${esc(iniciais(perfil.nome))}</span>`}</a>
         </div>
       </header>
-      <div class="beltwrap">${faixaSVG(graus, { cor })}<div class="lbl"><span>Faixa ${NOMES[cor]}</span><span>${graus} de 4 graus</span></div></div>
+      <div class="beltwrap">${faixaSVG(graus, { cor, kids })}<div class="lbl"><span>Faixa ${NOMES[cor]}</span><span>${graus} de ${perfil.grausMax || 4} graus</span></div></div>
       <div class="prog">
         <div class="ptop">
           <div class="ring">${anelSVG(roxa.fracao)}<b>${roxa.feitas}<small>de ${roxa.meta}</small></b></div>

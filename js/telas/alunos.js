@@ -3,7 +3,7 @@ import { problemaNaFoto } from "../logica/cadastro-rosto.js";
 import { botaoCamera, ligarCameras } from "../ui/camera.js";
 import { esc, abrirFolha, toast, dataLonga } from "../ui/util.js";
 import { normalizar, csv } from "../ui/util-admin.js";
-import { faixasDe, nomeFaixa, CORES_FAIXA } from "../ui/faixa.js";
+import { faixasDe, nomeFaixa, CORES_FAIXA, grausMax } from "../ui/faixa.js";
 import { hojeISO, somarDias, dataValida } from "../logica/datas.js";
 import { inadimplentes } from "../logica/financeiro.js";
 import { idadeEm } from "../logica/graduacao.js";
@@ -51,7 +51,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         <div class="field"><label for="f-cpf">CPF <small class="muted">(para o contrato)</small></label><input class="input" id="f-cpf" name="cpf" value="${esc(formatarCpf(a.cpf || ""))}" inputmode="numeric" autocomplete="off" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>
         <div class="field cheio"><label for="f-end">Endereço completo</label><input class="input" id="f-end" name="endereco" value="${esc(a.endereco || "")}" autocomplete="off" placeholder="Rua ou quadra, número, bairro, cidade/UF, CEP"></div>`}
         ${novo ? `<div class="field"><label for="f-faixa">Faixa</label>${sel("f-faixa", "faixa", faixasDe(categoria).map(f => [f, nomeFaixa(f)]), a.faixa)}</div>
-        <div class="field"><label for="f-graus">Graus</label>${sel("f-graus", "graus", [0, 1, 2, 3, 4].map(g => [String(g), String(g)]), String(a.graus))}</div>` : ""}
+        <div class="field"><label for="f-graus">Graus</label>${sel("f-graus", "graus", opcoesGraus(a.faixa || faixasDe(categoria)[0], kids), String(a.graus))}</div>` : ""}
         <div class="field"><label for="f-plano">Plano</label>${sel("f-plano", "plano", planos.map(p => [p.id, `${p.nome} · R$ ${p.valor}`]), a.plano)}</div>
         <div class="field"><label for="f-valor">Valor combinado (R$) <small class="muted">opcional</small></label><input class="input" type="text" inputmode="decimal" id="f-valor" name="valorAluno" value="${a.valorCombinado ? esc(String(a.valor).replace(".", ",")) : ""}" placeholder="Vazio = valor do plano"></div>
         <small class="muted cheio" style="margin-top:-6px">Para um valor diferente só deste aluno (ex.: família toda com desconto, de R$ 220 por R$ 170 cada). Reajuste do plano não muda esse valor.</small>
@@ -84,6 +84,12 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
     ligarChipsVencimento(el, "f-venc");
     // Taxa de matrícula: marcada, pede o valor; desmarcada, nada é cobrado.
     el.querySelector("#f-taxa")?.addEventListener("change", () => { el.querySelector("#f-taxa-campo").hidden = !el.querySelector("#f-taxa").checked; if (!el.querySelector("#f-taxa-campo").hidden) el.querySelector("#f-taxa-valor").focus(); });
+    // Graus que a faixa escolhida comporta (adulto 4; kids GBK 5 ou 11).
+    el.querySelector("#f-faixa")?.addEventListener("change", ev => {
+      const g = el.querySelector("#f-graus"), atual = Number(g.value) || 0, lista = opcoesGraus(ev.target.value, kids);
+      g.innerHTML = lista.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+      g.value = String(Math.min(atual, lista.length - 1));
+    });
     el.querySelector("#f-nome").focus();
     const foto = el.querySelector("#f-foto");
     ligarCameras(el);
@@ -166,6 +172,8 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
     };
   });
 }
+
+const opcoesGraus = (faixa, kids) => Array.from({ length: grausMax(faixa, kids) + 1 }, (_, g) => [String(g), String(g)]);
 
 export default {
   titulo: "Alunos",

@@ -18,7 +18,7 @@ test("detalhe cria o registro do participante uma vez e devolve o mesmo depois",
 });
 
 test("graduação: separa troca de faixa, grau e ainda não aptos", () => {
-  const kidsFaixa = { id: "k1", categoria: "kids", status: "ativo", faixa: "branca", graus: 4, nascimento: "2018-01-01", desdeFaixa: "2025-01-01", ultimaGraduacao: "2026-09-01" };
+  const kidsFaixa = { id: "k1", categoria: "kids", status: "ativo", faixa: "branca", graus: 5, nascimento: "2018-01-01", desdeFaixa: "2025-01-01", ultimaGraduacao: "2026-09-01" };
   const kidsGrau = { id: "k2", categoria: "kids", status: "ativo", faixa: "cinza", graus: 1, nascimento: "2017-01-01", desdeFaixa: "2026-01-01", ultimaGraduacao: "2026-09-01" };
   const kidsNao = { id: "k3", categoria: "kids", status: "ativo", faixa: "cinza", graus: 1, nascimento: "2017-01-01", desdeFaixa: "2026-01-01", ultimaGraduacao: "2026-11-20" };
   const checkins = [...checkinsDe("k1", 0), ...[1, 2, 3, 4, 5].flatMap(n => [{ alunoId: "k1", data: `2026-10-0${n}` }, { alunoId: "k2", data: `2026-10-0${n}` }])];

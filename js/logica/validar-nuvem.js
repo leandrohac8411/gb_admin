@@ -13,7 +13,7 @@ const dataOk = s => typeof s === "string" && DATA.test(s);
 export function alunoNuvem(a) {
   if (!objeto(a) || !corta(a.nome, 80) || !faixaValida(a.faixa)) return null;
   if (!["ativo", "trancado"].includes(a.status) || !["adulto", "kids"].includes(a.categoria)) return null;
-  if (!(Number.isInteger(a.graus) && a.graus >= 0 && a.graus <= 10)) return null;
+  if (!(Number.isInteger(a.graus) && a.graus >= 0 && a.graus <= 11)) return null;
   if (![a.desde, a.desdeFaixa, a.ultimaGraduacao].every(dataOk) || (a.nascimento && !dataOk(a.nascimento))) return null;
   const r = {
     nome: corta(a.nome, 80), faixa: a.faixa, graus: a.graus, categoria: a.categoria, status: a.status,

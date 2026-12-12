@@ -20,7 +20,7 @@ export default {
     const cp = p.peso ? categoriaPeso(p.peso, p.sexo) : null;
     const foto = fotoSegura(p.foto);
     const [ay, am] = (p.faixa?.desde || hoje.slice(0, 7)).split("-").map(Number);
-    const cor = corDaFaixa(p.faixa?.cor), prox = proximaFaixa(cor);
+    const cor = corDaFaixa(p.faixa?.cor), prox = proximaFaixa(cor, p.kids), kids = p.kids;
     const naFaixa = e.aulas.filter(a => !p.desdeFaixa || a.data >= p.desdeFaixa).length;
     // Medalhas registradas pela academia na página do campeonato (GB Admin).
     const medalhas = (Array.isArray(p.medalhas) ? p.medalhas : []).filter(m => EMOJI[m?.medalha]);
@@ -31,7 +31,7 @@ export default {
         <div class="foto"${foto ? ` style="background-image:url(${foto});background-size:cover;background-position:center"` : ""}>${foto ? "" : `<span class="ini">${esc(iniciais(p.nome))}</span>`}</div>
         <h3>${esc(p.nome)}</h3><small class="muted">${esc(e.academia?.nome || "")}</small>
       </div>
-      <div class="beltwrap">${faixaSVG(graus, { cor })}<div class="lbl"><span>Faixa ${NOMES[cor]}${p.faixa?.desde ? ` desde ${nomeMes(am).slice(0, 3)}/${ay}` : ""}</span><span>${graus} de 4 graus</span></div></div>
+      <div class="beltwrap">${faixaSVG(graus, { cor, kids })}<div class="lbl"><span>Faixa ${NOMES[cor]}${p.faixa?.desde ? ` desde ${nomeMes(am).slice(0, 3)}/${ay}` : ""}</span><span>${graus} de ${p.grausMax || 4} graus</span></div></div>
       <p class="muted" style="font-size:12.5px;text-align:center;margin:0">Faixa e graus são registrados pela academia no GB Admin.</p>
       <div class="cats">
         <button class="cat" id="catIdade"><small>Categoria de idade</small><b>${ci ? ci.nome : "—"}</b><span>${ci ? `${ci.idadeNoAno} anos no ano` : p.nascimento ? "abaixo de 16 anos" : "sem nascimento no cadastro"}</span></button>

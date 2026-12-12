@@ -7,9 +7,13 @@ import { contratanteDe } from "./contratante.js";
 import { formatarCpf, formatarCnpj } from "./documentos-br.js";
 import { cobrancaDoPlano } from "./cobranca.js";
 import { presencasQueContam } from "./aula-livre.js";
+import { ehTaxaMatricula } from "./taxa-matricula.js";
+
+const PERIODOS = { 1: "mês", 3: "trimestre", 6: "semestre", 12: "ano" };
 
 export const CAMPOS = ["nome", "primeiro", "crianca", "faixa", "plano", "valor", "desde", "data", "academia", "aulas30", "telefone",
-  "contratante", "cpf", "endereco", "email", "aluno", "nascimento", "vencimento", "forma", "imagem", "cnpj", "enderecoAcademia", "responsavelAcademia", "cidade"];
+  "contratante", "cpf", "endereco", "email", "aluno", "nascimento", "vencimento", "forma", "imagem", "cnpj", "enderecoAcademia", "responsavelAcademia", "cidade",
+  "inicio", "vigencia", "periodo", "frequencia", "taxaMatricula", "renovacao", "contatoAcademia"];
 
 export function preencher(texto, vars) {
   return String(texto ?? "").replace(/\{\{\s*(\w+)\s*\}\}/g, (todo, k) => (vars[k] ?? todo));
@@ -34,16 +38,23 @@ export function varsParaContato(a, d, hojeISO) {
 // Contrato: quem contrata (o aluno adulto ou o responsável da criança), o aluno e os dados da academia.
 export function varsDoContrato(a, d, hojeISO) {
   const base = varsDoAluno(a, d, hojeISO), c = contratanteDe(a), ac = d.config?.academia || {};
-  const plano = d.planos?.find(p => p.id === a.plano);
+  const plano = d.planos?.find(p => p.id === a.plano), meses = Math.max(1, Number(plano?.meses) || 1);
+  const taxa = (d.mensalidades || []).find(m => m.alunoId === a.id && ehTaxaMatricula(m));
   const v = {
     ...base, telefone: c.telefone,
     contratante: c.nome, cpf: formatarCpf(c.cpf), endereco: c.endereco, email: c.email,
-    aluno: a.categoria === "kids" ? a.nome : "o próprio CONTRATANTE",
+    aluno: a.categoria === "kids" ? a.nome : `${a.nome} (o próprio CONTRATANTE)`,
     nascimento: a.nascimento ? dataLonga(a.nascimento) : "",
     vencimento: String(a.vencimentoDia || d.config?.vencimentoPadrao || 10),
     forma: cobrancaDoPlano(plano) === "cartao" ? "cartão de crédito recorrente" : "Pix, dinheiro ou cartão na hora",
     imagem: a.autorizaImagem === false ? "não autoriza" : "autoriza",
-    cnpj: formatarCnpj(ac.cnpj || ""), enderecoAcademia: ac.endereco || "", responsavelAcademia: ac.responsavelLegal || "", cidade: ac.cidade || ""
+    cnpj: formatarCnpj(ac.cnpj || ""), enderecoAcademia: ac.endereco || "", responsavelAcademia: ac.responsavelLegal || "", cidade: ac.cidade || "",
+    // Contrato v2: início, vigência e período do plano, frequência, taxa de matrícula, renovação e contato (LGPD).
+    inicio: a.desde ? dataLonga(a.desde) : "", vigencia: meses === 1 ? "por prazo indeterminado (plano mensal)" : `${meses} meses`,
+    periodo: PERIODOS[meses] || `período de ${meses} meses`, frequencia: "livre, nas turmas da grade compatíveis com o plano",
+    taxaMatricula: taxa ? reais(taxa.valor) : "não cobrada",
+    renovacao: meses === 1 ? "não se aplica (plano mensal por prazo indeterminado)" : cobrancaDoPlano(plano) === "cartao" ? "sim, com a cobrança recorrente autorizada no cartão" : "não",
+    contatoAcademia: [ac.telefone, ac.email].filter(Boolean).join(" · ")
   };
   // Dado que falta não some do texto: o {{campo}} continua visível para a recepção completar.
   for (const k of Object.keys(v)) if (v[k] === "" || v[k] == null) delete v[k];

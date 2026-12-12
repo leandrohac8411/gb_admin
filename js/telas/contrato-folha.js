@@ -10,7 +10,7 @@ import { contratanteDe } from "../logica/contratante.js";
 import { linkWhats } from "../logica/whatsapp.js";
 import { academiaAtual } from "../logica/academia.js";
 import { urlDaLogo, logoAcademia } from "../ui/logo.js";
-import { CONTRATO_PADRAO } from "../logica/contrato-padrao.js";
+import { CONTRATO_PADRAO, atualizarContratoPadrao, camposQueFaltam } from "../logica/contrato-padrao.js";
 
 const ENDERECO = "https://bjjcore.com.br/contrato/#";
 const nuvemLink = async () => {
@@ -37,9 +37,14 @@ function imprimir(d, ct, texto, rodape) {
 }
 
 export function verContrato(store, ct, aluno, pronto) {
-  const d = store.dados, modelo = modeloDo(d, ct), assinado = ct.status === "assinado";
+  const d = store.dados;
+  // Contrato padrão antigo (v1) sem edição da academia vira o texto novo.
+  if (store.modo === "painel" && atualizarContratoPadrao(d.modelosDoc)) store.salvar();
+  const modelo = modeloDo(d, ct), assinado = ct.status === "assinado";
   const texto = assinado && ct.textoAssinado ? ct.textoAssinado
     : aluno && modelo ? preencher(modelo.texto, varsDoModelo(modelo, aluno, d, ct.emissao)) : "Modelo ou aluno não encontrado.";
+  // O que ainda está como {{campo}}: aparece em destaque e impede enviar o link.
+  const faltam = assinado ? [] : camposQueFaltam(texto);
   const rodape = assinado && ct.assinatura ? `${rodapeAceite(ct.assinatura)}${ct.assinatura.aparelho ? ` · aparelho ${ct.assinatura.aparelho}` : ""}` : "";
   const podeEnviar = !assinado && aluno && modelo && store.modo === "painel";
   // Pendente: escolhe o modelo (contratos criados antes do contrato padrão continuam no modelo antigo).
@@ -48,6 +53,7 @@ export function verContrato(store, ct, aluno, pronto) {
     el.innerHTML = `<h3>${esc(ct.numero)}</h3>${escolha.length > 1 || (escolha.length && escolha[0].id !== modelo?.id) ? `<label class="forte" for="ct-modelo" style="font-size:13px">Modelo</label>
       <select class="input" id="ct-modelo">${escolha.map(m => `<option value="${esc(m.id)}"${m.id === modelo?.id ? " selected" : ""}>${esc(m.nome)}${m.id === CONTRATO_PADRAO.id ? " (padrão)" : ""}</option>`).join("")}${escolha.some(m => m.id === modelo?.id) || !modelo ? "" : `<option value="${esc(modelo.id)}" selected>${esc(modelo.nome)}</option>`}</select>` : ""}<p class="muted" style="margin:0">${esc(modelo?.nome || "")} · emitido em ${dataLonga(ct.emissao)}${ct.enviadoEm && !assinado ? ` · link enviado em ${dataLonga(ct.enviadoEm)}` : ""}</p>
       ${rodape ? `<p class="ct-rodape" style="margin:0">${esc(rodape)}</p>` : ""}
+      ${faltam.length ? `<div class="ct-faltam" role="alert"><b>Falta preencher antes de enviar:</b><ul>${faltam.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>` : ""}
       <pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;font-size:13px;max-height:45vh;overflow:auto">${esc(texto)}</pre>
       <div class="acoes">${assinado
         ? '<button class="btn ghost" id="ct-pdf">Imprimir / salvar PDF</button><button class="btn" id="ct-x">Fechar</button>'
@@ -70,6 +76,7 @@ export function verContrato(store, ct, aluno, pronto) {
       if (link) nuvemLink().then(n => n.apagarLink(link)).catch(e => console.error(e));
     });
     el.querySelector("#ct-enviar")?.addEventListener("click", async e => {
+      if (faltam.length) { toast(`Complete antes de enviar: ${faltam[0]}`); return; }
       e.target.disabled = true;
       try { fechar(); await enviar(store, ct, aluno, modelo, pronto); }
       catch (err) { console.error(err); toast(err?.code === "permission-denied" ? "O banco recusou o link: publique as regras do Firebase (firebase deploy --only firestore:rules)." : "Não deu para gerar o link agora. Confira a internet."); }

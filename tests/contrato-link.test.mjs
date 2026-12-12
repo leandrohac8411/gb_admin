@@ -73,12 +73,12 @@ test("revisão 1: a hora carimbada pelo servidor fica guardada (o selo pode ser 
 test("revisão 2: a cláusula de imagem do texto assinado é a escolha feita no aceite", () => {
   const a = aluno(); // cadastro: autoriza
   const texto = textoParaAssinar(a, d, "2026-12-11", CONTRATO_PADRAO);
-  assert.ok(texto.includes("O CONTRATANTE {{imagem}} o uso"));
+  assert.ok(texto.includes("o CONTRATANTE {{imagem}} o uso"));
   const pub = copiaPublica({ ct: { numero: "N" }, aluno: a, d, hojeISO: "2026-12-11", modelo: CONTRATO_PADRAO, academiaId: "gb", agoraMs: 0 });
   assert.ok(pub.texto.includes("{{imagem}}"));
   const ct = { status: "pendente", token: "T", textoAssinar: texto };
   aplicarAssinatura(ct, a, { token: "T", status: "assinado", assinatura: { nome: "Leo Lima", imagem: "nao", em: "2026-12-11T17:32:00Z", ip: "1", aparelho: "x", selo: "s".repeat(64) } });
-  assert.ok(ct.textoAssinado.includes("O CONTRATANTE não autoriza o uso"));
+  assert.ok(ct.textoAssinado.includes("o CONTRATANTE não autoriza o uso"));
   assert.ok(!ct.textoAssinado.includes("{{imagem}}"));
 });
 

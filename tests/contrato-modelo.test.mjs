@@ -31,7 +31,7 @@ test("contrato de criança: contratante é o responsável", () => {
 test("contrato de adulto: o aluno é o próprio contratante", () => {
   const v = varsDoContrato(adulto, d, "2026-12-11");
   assert.equal(v.contratante, "Leo Lima");
-  assert.equal(v.aluno, "o próprio CONTRATANTE");
+  assert.equal(v.aluno, "Leo Lima (o próprio CONTRATANTE)");
   assert.equal(v.forma, "cartão de crédito recorrente");
   assert.equal(v.imagem, "autoriza");
   assert.equal(v.email, "leo@x.com");
@@ -43,13 +43,12 @@ test("dado que falta fica visível no contrato (não some em branco)", () => {
   assert.equal(t, "CPF {{cpf}} · {{endereco}} · CNPJ {{cnpj}}");
 });
 
-test("modelo padrão: cláusulas, aviso e colchetes que a academia completa", () => {
+test("modelo padrão (v2): 14 cláusulas, prazos já escritos e campos preenchidos pelo sistema", () => {
   const t = CONTRATO_PADRAO.texto;
   assert.equal(CONTRATO_PADRAO.id, "contrato-padrao");
-  for (let i = 1; i <= 14; i++) assert.match(t, new RegExp(`CLÁUSULA ${i} –`), `cláusula ${i}`);
-  assert.match(t, /Não é assessoria jurídica/);
-  for (const c of ["[7]", "[15]", "[30]", "[60]", "[índice, ex.: IPCA]", "[e-mail ou WhatsApp da academia]"]) assert.ok(t.includes(c), c);
-  for (const c of ["contratante", "cpf", "endereco", "aluno", "cnpj", "imagem", "forma", "cidade"]) assert.ok(t.includes(`{{${c}}}`), c);
+  for (let i = 1; i <= 14; i++) assert.match(t, new RegExp(`CLÁUSULA ${i} —`), `cláusula ${i}`);
+  for (const c of ["7 (sete) dias", "15 (quinze) dias", "60 (sessenta) dias", "IPCA"]) assert.ok(t.includes(c), c);
+  for (const c of ["contratante", "cpf", "endereco", "aluno", "cnpj", "imagem", "forma", "cidade", "contatoAcademia", "taxaMatricula"]) assert.ok(t.includes(`{{${c}}}`), c);
   assert.ok(preencher(t, {}).includes("{{cpf}}"));
   for (const c of ["contratante", "cpf", "endereco", "email", "aluno", "nascimento", "vencimento", "forma", "imagem", "cnpj", "enderecoAcademia", "responsavelAcademia", "cidade"]) assert.ok(CAMPOS.includes(c), c);
 });

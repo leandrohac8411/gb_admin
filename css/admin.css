@@ -1140,6 +1140,8 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 /* Ficha do aluno no celular: botões na largura toda (2 por linha, o que sobra sozinho ocupa a linha) e a
    autorização do rosto embaixo da foto. */
 @media (max-width:600px){
+  .ficha-topo .faixa-grande{flex:1 1 100%;min-width:0}
+  .ficha-topo .faixa-grande svg{width:100%;height:auto;display:block}
   .ficha-topo .acoes-cab{display:grid !important;grid-template-columns:1fr 1fr;width:100%}
   .ficha-topo .acoes-cab>.btn{width:100%;justify-content:center;min-height:44px}
   #cartao-rosto .rosto-linha{flex-direction:column;align-items:flex-start;gap:10px}

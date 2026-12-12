@@ -8,6 +8,6 @@ test("CSS da ficha no celular", () => {
   const i = css.indexOf("/* Ficha do aluno no celular");
   assert.ok(i > 0, "bloco da ficha no celular");
   const b = css.slice(i, css.indexOf("\n}\n", i));
-  for (const s of [".ficha-topo .acoes-cab", "#cartao-rosto .rosto-linha", "#cartao-rosto .acoes", "#portal-tirar"]) assert.ok(b.includes(s), s);
+  for (const s of [".ficha-topo .acoes-cab", "#cartao-rosto .rosto-linha", "#cartao-rosto .acoes", "#portal-tirar", ".ficha-topo .faixa-grande"]) assert.ok(b.includes(s), s);
   assert.match(b, /grid-template-columns:1fr 1fr/);
 });

@@ -1,14 +1,14 @@
-// Contrato padrão do BJJ Core (versão 2): preenchido pelos campos {{...}} com os dados da academia
+// Contrato padrão do BJJ Core (versão 3: razão social na CONTRATADA): preenchido pelos campos {{...}} com os dados da academia
 // (Configurações), de quem contrata e do aluno (ficha) e do plano. Prazos fixos (7, 15 e 60 dias) podem
 // ser mudados em Modelos de documentos.
 export const CONTRATO_PADRAO = {
   id: "contrato-padrao",
   nome: "Contrato de prestação de serviços (BJJ Core)",
   tipo: "Contrato",
-  versao: 2,
+  versao: 3,
   texto: `CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE ENSINO E PRÁTICA DE JIU-JITSU
 
-CONTRATADA: {{academia}}, inscrita no CNPJ sob o nº {{cnpj}}, com sede em {{enderecoAcademia}}, neste ato representada por {{responsavelAcademia}}.
+CONTRATADA: {{razaoSocial}}, nome fantasia {{academia}}, inscrita no CNPJ sob o nº {{cnpj}}, com sede em {{enderecoAcademia}}, neste ato representada por {{responsavelAcademia}}.
 
 CONTRATANTE: {{contratante}}, inscrito(a) no CPF sob o nº {{cpf}}, residente em {{endereco}}, telefone {{telefone}} e e-mail {{email}}.
 
@@ -112,20 +112,20 @@ CONTRATANTE — {{contratante}}
 Documento formalizado por meio do BJJ Core.`
 };
 
-// Cópia guardada pela academia (Modelos de documentos): a versão 1 sem edição vira a versão 2 sozinha.
+// Cópia guardada pela academia (Modelos de documentos): versão antiga sem edição vira a atual sozinha.
 // Editada pela academia, fica como está (ela escolhe trocar em Modelos).
-const HASH_V1 = "16bx2f4";
+const HASHES_ANTIGOS = new Set(["16bx2f4", "1ieblna"]); // v1, v2
 const hashTexto = s => { let h = 5381; for (const c of String(s || "")) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 export function atualizarContratoPadrao(modelosDoc) {
   const m = (modelosDoc || []).find(x => x.id === CONTRATO_PADRAO.id);
-  if (!m || (Number(m.versao) || 1) >= CONTRATO_PADRAO.versao || hashTexto(m.texto) !== HASH_V1) return false;
+  if (!m || (Number(m.versao) || 1) >= CONTRATO_PADRAO.versao || !HASHES_ANTIGOS.has(hashTexto(m.texto))) return false;
   Object.assign(m, { nome: CONTRATO_PADRAO.nome, texto: CONTRATO_PADRAO.texto, versao: CONTRATO_PADRAO.versao });
   return true;
 }
 
 // O que ficou sem preencher no contrato ({{campo}}) e onde completar, na ordem do texto.
 const ONDE = {
-  academia: "Nome da academia (Configurações)", cnpj: "CNPJ da academia (Configurações)", enderecoAcademia: "Endereço da academia (Configurações)",
+  academia: "Nome da academia (Configurações)", razaoSocial: "Razão social da academia (Configurações)", cnpj: "CNPJ da academia (Configurações)", enderecoAcademia: "Endereço da academia (Configurações)",
   responsavelAcademia: "Responsável legal da academia (Configurações)", contatoAcademia: "Telefone ou e-mail da academia (Configurações)",
   cidade: "Cidade da academia (Configurações)", contratante: "Nome de quem contrata (ficha do aluno)", cpf: "CPF de quem contrata (ficha do aluno)",
   endereco: "Endereço de quem contrata (ficha do aluno)", telefone: "Telefone de quem contrata (ficha do aluno)", email: "E-mail de quem contrata (ficha do aluno)",

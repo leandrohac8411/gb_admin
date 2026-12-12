@@ -13,7 +13,7 @@ const PERIODOS = { 1: "mês", 3: "trimestre", 6: "semestre", 12: "ano" };
 
 export const CAMPOS = ["nome", "primeiro", "crianca", "faixa", "plano", "valor", "desde", "data", "academia", "aulas30", "telefone",
   "contratante", "cpf", "endereco", "email", "aluno", "nascimento", "vencimento", "forma", "imagem", "cnpj", "enderecoAcademia", "responsavelAcademia", "cidade",
-  "inicio", "vigencia", "periodo", "frequencia", "taxaMatricula", "renovacao", "contatoAcademia"];
+  "inicio", "vigencia", "periodo", "frequencia", "taxaMatricula", "renovacao", "contatoAcademia", "razaoSocial"];
 
 export function preencher(texto, vars) {
   return String(texto ?? "").replace(/\{\{\s*(\w+)\s*\}\}/g, (todo, k) => (vars[k] ?? todo));
@@ -48,7 +48,7 @@ export function varsDoContrato(a, d, hojeISO) {
     vencimento: String(a.vencimentoDia || d.config?.vencimentoPadrao || 10),
     forma: cobrancaDoPlano(plano) === "cartao" ? "cartão de crédito recorrente" : "Pix, dinheiro ou cartão na hora",
     imagem: a.autorizaImagem === false ? "não autoriza" : "autoriza",
-    cnpj: formatarCnpj(ac.cnpj || ""), enderecoAcademia: ac.endereco || "", responsavelAcademia: ac.responsavelLegal || "", cidade: ac.cidade || "",
+    razaoSocial: ac.razaoSocial || "", cnpj: formatarCnpj(ac.cnpj || ""), enderecoAcademia: ac.endereco || "", responsavelAcademia: ac.responsavelLegal || "", cidade: ac.cidade || "",
     // Contrato v2: início, vigência e período do plano, frequência, taxa de matrícula, renovação e contato (LGPD).
     inicio: a.desde ? dataLonga(a.desde) : "", vigencia: meses === 1 ? "por prazo indeterminado (plano mensal)" : `${meses} meses`,
     periodo: PERIODOS[meses] || `período de ${meses} meses`, frequencia: "livre, nas turmas da grade compatíveis com o plano",

@@ -211,7 +211,8 @@ export const config = {
               ${c.academia.logo ? '<button type="button" class="btn ghost peq" id="cf-logo-tirar">Voltar para a logo padrão</button>' : ""}
             </div>
             <div class="campos cfg-dados">
-              <div class="field cheio"><label for="cf-nome">Nome</label><input class="input" id="cf-nome" value="${esc(c.academia.nome)}"></div>
+              <div class="field cheio"><label for="cf-nome">Nome <small class="muted">(nome fantasia)</small></label><input class="input" id="cf-nome" value="${esc(c.academia.nome)}"></div>
+              <div class="field cheio"><label for="cf-razao">Razão social <small class="muted">(contrato)</small></label><input class="input" id="cf-razao" value="${esc(c.academia.razaoSocial || "")}" placeholder="Como está no CNPJ"></div>
               <div class="field cheio"><label for="cf-end">Endereço</label><input class="input" id="cf-end" value="${esc(c.academia.endereco)}"></div>
               <div class="field"><label for="cf-cidade">Cidade</label><input class="input" id="cf-cidade" value="${esc(c.academia.cidade || "")}" placeholder="Ex.: Brasília - DF"></div>
               <div class="field"><label for="cf-cnpj">CNPJ <small class="muted">(contrato)</small></label><input class="input" id="cf-cnpj" inputmode="numeric" value="${esc(formatarCnpj(c.academia.cnpj || ""))}"></div>
@@ -355,7 +356,7 @@ export const config = {
       const cnpj = cnpjValido(v("#cf-cnpj"));
       if (v("#cf-cnpj") && !cnpj) return erroEm(el, "#cf-erro", "Confira o CNPJ.");
       // A cidade vem do cadastro da academia (BJJ Core) e vai para o contrato: não pode se perder ao salvar.
-      c.academia = { ...c.academia, nome: v("#cf-nome"), cidade: v("#cf-cidade"), cnpj, responsavelLegal: v("#cf-resp"), endereco: v("#cf-end"), telefone: v("#cf-tel"), email: v("#cf-email"), logo: logoNova !== undefined ? logoNova : (c.academia.logo || null) };
+      c.academia = { ...c.academia, nome: v("#cf-nome"), razaoSocial: v("#cf-razao"), cidade: v("#cf-cidade"), cnpj, responsavelLegal: v("#cf-resp"), endereco: v("#cf-end"), telefone: v("#cf-tel"), email: v("#cf-email"), logo: logoNova !== undefined ? logoNova : (c.academia.logo || null) };
       c.vencimentoPadrao = n("#cf-venc"); c.metaAulas30 = n("#cf-meta"); c.gerarMensalidades = el.querySelector("#cf-gerar").checked;
       c.taxaMatricula = valorDaTaxa(v("#cf-taxa"));
       c.regras = { mesesFaixa: Object.fromEntries(["branca", "azul", "roxa", "marrom"].map(f => [f, n(`#cf-fx-${f}`)])), treinosPorSemana: n("#cf-treinos"), folgaPct: n("#cf-folga") };

@@ -7,7 +7,7 @@ import { CONTRATO_PADRAO, atualizarContratoPadrao, camposQueFaltam } from "../js
 
 const HOJE = "2026-12-12";
 const base = () => ({
-  config: { vencimentoPadrao: 10, academia: { nome: "GB Exemplo", cnpj: "11222333000181", endereco: "Quadra 1, Sobradinho/DF", responsavelLegal: "Fulano de Tal", cidade: "Brasília - DF", telefone: "(61) 3333-0000", email: "contato@exemplo.com" } },
+  config: { vencimentoPadrao: 10, academia: { nome: "GB Exemplo", razaoSocial: "Exemplo Artes Marciais Ltda", cnpj: "11222333000181", endereco: "Quadra 1, Sobradinho/DF", responsavelLegal: "Fulano de Tal", cidade: "Brasília - DF", telefone: "(61) 3333-0000", email: "contato@exemplo.com" } },
   planos: [{ id: "Mensal", nome: "Mensal", meses: 1, valor: 280 }, { id: "Tri", nome: "Trimestral", meses: 3, valor: 750 }],
   mensalidades: []
 });
@@ -41,7 +41,7 @@ test("contrato novo preenchido por completo não deixa {{campo}} nem [ ] para tr
   assert.ok(!/\[[^\]]*\]/.test(t), t.match(/\[[^\]]*\]/g));
   assert.ok(t.includes("CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE ENSINO E PRÁTICA DE JIU-JITSU"));
   assert.ok(t.includes("Documento formalizado por meio do BJJ Core."));
-  assert.equal(CONTRATO_PADRAO.versao, 2);
+  assert.equal(CONTRATO_PADRAO.versao, 3);
 });
 
 test("o que falta: lista com onde preencher", () => {
@@ -56,7 +56,7 @@ test("cópia antiga do contrato padrão: troca se não foi editada; editada fica
   const lista = [antigo];
   assert.equal(atualizarContratoPadrao(lista), true);
   assert.equal(lista[0].texto, CONTRATO_PADRAO.texto);
-  assert.equal(lista[0].versao, 2);
+  assert.equal(lista[0].versao, 3);
   const editado = [{ ...antigo, texto: TEXTO_V1 + " (mudei)" }];
   assert.equal(atualizarContratoPadrao(editado), false);
   assert.ok(editado[0].texto.endsWith("(mudei)"));

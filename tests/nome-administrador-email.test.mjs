@@ -47,3 +47,9 @@ test("painel: ao abrir, pergunta o nome do dono", () => {
   assert.ok(s.includes("perguntarNomeDoDono(store, usuario.email, membro, suporte);"));
   assert.ok(s.includes("usuarioDoDono({ id: store.novoId(\"u\")"));
 });
+
+test("redesenho ao terminar de abrir (portal e contratos) não fecha folha aberta, como a do nome", () => {
+  const s = readFileSync("js/telas/index.js", "utf8");
+  assert.ok(s.includes("portal.aoAbrir().then(() => { if (store.pronto && !haFolhaAberta()) desenhar(); })"));
+  assert.ok(s.includes(".then(n => { if (n && store.pronto && !haFolhaAberta()) desenhar(); })"));
+});

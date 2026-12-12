@@ -216,7 +216,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
     const salvarPainel = store.salvar;
     store.salvar = () => { const ok = salvarPainel(); if (ok !== false) store.espelhando = portal.aposSalvar().catch(e => console.error(e)); return ok; };
     store.portal = portal;
-    portal.aoAbrir().then(() => { if (store.pronto) desenhar(); }).catch(e => console.error(e))
+    portal.aoAbrir().then(() => { if (store.pronto && !haFolhaAberta()) desenhar(); }).catch(e => console.error(e))
       // Enquanto o painel está aberto, a inscrição feita pelo portal entra na lista do evento na hora.
       .finally(() => {
         store.pararInscricoes = portal.ouvirInscricoes(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });
@@ -231,7 +231,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
       });
   } catch (e) { console.error(e); }
   // Contratos aceitos pelo link único enquanto o painel estava fechado.
-  import("./contrato-folha.js").then(m => m.buscarAssinaturas(store)).then(n => { if (n && store.pronto) desenhar(); }).catch(e => console.error(e));
+  import("./contrato-folha.js").then(m => m.buscarAssinaturas(store)).then(n => { if (n && store.pronto && !haFolhaAberta()) desenhar(); }).catch(e => console.error(e));
   // Resumo para o dono do BJJ Core (limite do plano): grava ao abrir e sempre que o número de ativos muda.
   const { gravarResumo } = await import("../nuvem/academias.js");
   let ativosGravados = -1;
@@ -293,7 +293,7 @@ function perguntarNomeDoDono(store, email, membro, suporte) {
         <p class="aviso cheio" id="nd-erro" hidden></p>
         <div class="acoes cheio"><button type="button" class="btn ghost" id="nd-x">Agora não</button><button class="btn">Salvar</button></div>
       </form>`;
-    el.querySelector("#nd-x").onclick = () => { dispensar(); fechar(); };
+    el.querySelector("#nd-x").onclick = () => { dispensar(); fechar(); desenhar(); };
     el.querySelector("form").onsubmit = e => {
       e.preventDefault();
       const nome = el.querySelector("#nd-nome").value.trim(), erro = el.querySelector("#nd-erro");
@@ -302,7 +302,7 @@ function perguntarNomeDoDono(store, email, membro, suporte) {
       store.salvar(); fechar(); desenhar(); toast(`Prazer, ${nome.split(/\s+/)[0]}!`);
     };
     setTimeout(() => el.querySelector("#nd-nome")?.focus(), 50);
-  }, dispensar);
+  }, () => { dispensar(); desenhar(); });
 }
 
 // Ao abrir o painel: cria as mensalidades do mês que ainda faltam (Configurações › Gerar sozinho).

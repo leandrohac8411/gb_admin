@@ -16,6 +16,7 @@ import { problemaNoContratante, problemaNoEmailResponsavel } from "../logica/con
 import { icone } from "../menu.js";
 import { cabecalho, pessoa, faixaCelula, PILL_STATUS, aba, definirAba, daAba, abasCategoria, ligarAbas, anosTexto, chipsVencimento, ligarChipsVencimento } from "./comum.js";
 import { presencasQueContam } from "../logica/aula-livre.js";
+import { taxaDeMatricula, valorDaTaxa } from "../logica/taxa-matricula.js";
 
 const estado = { busca: "", status: "Todos", faixa: null };
 
@@ -55,6 +56,8 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         <div class="field"><label for="f-valor">Valor combinado (R$) <small class="muted">opcional</small></label><input class="input" type="text" inputmode="decimal" id="f-valor" name="valorAluno" value="${a.valorCombinado ? esc(String(a.valor).replace(".", ",")) : ""}" placeholder="Vazio = valor do plano"></div>
         <small class="muted cheio" style="margin-top:-6px">Para um valor diferente só deste aluno (ex.: família toda com desconto, de R$ 220 por R$ 170 cada). Reajuste do plano não muda esse valor.</small>
         <div class="field cheio"><label>Vencimento</label>${chipsVencimento("f-venc", "vencimentoDia", a.vencimentoDia || store.dados.config.vencimentoPadrao || 10)}</div>
+        ${novo ? `<label class="check cheio"><input type="checkbox" id="f-taxa" name="cobrarTaxa"> Cobrar taxa de matrícula</label>
+        <div class="field" id="f-taxa-campo" hidden><label for="f-taxa-valor">Valor da taxa (R$)</label><input class="input" type="text" inputmode="decimal" id="f-taxa-valor" name="taxaValor" value="${store.dados.config.taxaMatricula ? esc(String(store.dados.config.taxaMatricula).replace(".", ",")) : ""}" placeholder="Ex.: 150,00"></div>` : ""}
         ${kids ? `<div class="secao">Responsável</div>
         <div class="field"><label for="f-rnome">Nome do responsável</label><input class="input" id="f-rnome" name="rnome" value="${esc(r.nome || "")}" autocomplete="off"></div>
         <div class="field"><label for="f-rpar">Parentesco</label>${sel("f-rpar", "rparentesco", ["mãe", "pai", "avó", "avô", "tia", "tio", "outro"].map(x => [x, x[0].toUpperCase() + x.slice(1)]), r.parentesco || "mãe")}</div>
@@ -79,6 +82,8 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
     const form = el.querySelector("form"), erro = el.querySelector("#f-erro");
     el.querySelector("#f-cancelar").onclick = fechar;
     ligarChipsVencimento(el, "f-venc");
+    // Taxa de matrícula: marcada, pede o valor; desmarcada, nada é cobrado.
+    el.querySelector("#f-taxa")?.addEventListener("change", () => { el.querySelector("#f-taxa-campo").hidden = !el.querySelector("#f-taxa").checked; if (!el.querySelector("#f-taxa-campo").hidden) el.querySelector("#f-taxa-valor").focus(); });
     el.querySelector("#f-nome").focus();
     const foto = el.querySelector("#f-foto");
     ligarCameras(el);
@@ -109,6 +114,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         : kids && problemaNoEmailResponsavel(f.remail, { novo }) ? problemaNoEmailResponsavel(f.remail, { novo })
         : problemaNoContratante(kids ? { cpf: f.rcpf, endereco: f.rendereco } : { cpf: f.cpf, endereco: f.endereco }, { novo }) ? problemaNoContratante(kids ? { cpf: f.rcpf, endereco: f.rendereco } : { cpf: f.cpf, endereco: f.endereco }, { novo })
         : !kids && problemaNoEmail(f.email, aluno?.id || null, store.dados.alunos, { obrigatorio: novo }) ? problemaNoEmail(f.email, aluno?.id || null, store.dados.alunos, { obrigatorio: novo })
+        : f.cobrarTaxa && !valorDaTaxa(f.taxaValor) ? "Informe o valor da taxa de matrícula (ex.: 150,00)."
         : foto ? problemaNaFoto(foto.files?.[0]) : "";
       if (falha) { erro.textContent = falha; erro.hidden = false; return; }
       const valorPlano = !novo && aluno.plano === f.plano && !aluno.valorCombinado ? aluno.valor : (planos.find(p => p.id === f.plano)?.valor ?? 0);
@@ -144,6 +150,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         if (f.faixa !== "branca" || graus) d.graduacoes.push({ alunoId: alvo.id, data: hoje, faixa: f.faixa, graus });
         const comp = hoje.slice(0, 7), dv = String(alvo.vencimentoDia).padStart(2, "0"), venc = `${comp}-${dv}` < hoje ? hoje : `${comp}-${dv}`;
         d.mensalidades.push({ id: store.novoId("m"), alunoId: alvo.id, competencia: comp, vencimento: venc, valor: alvo.valor, pagoEm: null, forma: null });
+        if (f.cobrarTaxa) d.mensalidades.push(taxaDeMatricula({ id: store.novoId("m"), alunoId: alvo.id, hojeISO: hoje, valor: valorDaTaxa(f.taxaValor) }));
         const numero = `CTR-${hoje.slice(0, 4)}-${String(100 + d.contratos.length).padStart(3, "0")}`;
         d.contratos.push({ id: store.novoId("ct"), numero, alunoId: alvo.id, modeloId: d.modelosDoc.some(m => m.id === "contrato-padrao") ? "contrato-padrao" : "doc1", emissao: hoje, status: "pendente" });
       } else {

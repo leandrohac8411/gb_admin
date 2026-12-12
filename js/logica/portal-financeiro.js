@@ -6,6 +6,7 @@ import { mesesCobertos, somarMes } from "./lancamento.js";
 import { noCartaoRecorrente } from "./cobranca.js";
 import { somarDias, diasEntre } from "./datas.js";
 import { loginDoAluno } from "./portal.js";
+import { soMensalidades, ehTaxaMatricula } from "./taxa-matricula.js";
 
 export const DIAS_AVISO = 5;
 const numero = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -15,11 +16,11 @@ export function espelhoFinanceiro(d, aluno, hojeISO) {
   const minhas = (d.mensalidades || []).filter(m => m.alunoId === aluno.id);
   const planoDe = m => (d.planos || []).find(p => p.id === (m.planoId || aluno.plano))?.nome || "";
   const aPagar = minhas.filter(m => !m.pagoEm).sort((x, y) => x.vencimento.localeCompare(y.vencimento))
-    .map(m => ({ id: m.id, competencia: m.competencia, vencimento: m.vencimento, valor: numero(m.valor), ...(m.avisoPago ? { avisado: m.avisoPago } : {}) }));
+    .map(m => ({ id: m.id, competencia: m.competencia, vencimento: m.vencimento, valor: numero(m.valor), ...(m.avisoPago ? { avisado: m.avisoPago } : {}), ...(ehTaxaMatricula(m) ? { tipo: m.tipo } : {}) }));
   const pagos = minhas.filter(m => m.pagoEm && m.competencia > desde)
     .sort((x, y) => y.competencia.localeCompare(x.competencia) || y.pagoEm.localeCompare(x.pagoEm))
     .map(m => ({ id: m.id, competencia: m.competencia, vencimento: m.vencimento, valor: numero(m.valor), pagoEm: m.pagoEm, forma: m.forma || "",
-      meses: Math.max(1, Number(m.meses) || 1), plano: planoDe(m) }));
+      meses: Math.max(1, Number(m.meses) || 1), plano: planoDe(m), ...(ehTaxaMatricula(m) ? { tipo: m.tipo } : {}) }));
   // Plano de mais meses pago que cobre este mês: "pago até" o último mês coberto.
   const cobre = minhas.filter(m => m.pagoEm && (Number(m.meses) || 1) > 1 && mesesCobertos(m).includes(comp))
     .map(m => mesesCobertos(m).at(-1)).sort().at(-1) || null;
@@ -47,7 +48,8 @@ export function avisoDoInicio(fin, hojeISO) {
 export const DIAS_BLOQUEIO = 21;
 export function atrasoQueBloqueia(d, aluno, hojeISO) {
   const limite = somarDias(hojeISO, -DIAS_BLOQUEIO);
-  return (d.mensalidades || []).filter(m => m.alunoId === aluno.id && !m.pagoEm && !m.avisoPago && m.vencimento <= limite)
+  // A taxa de matrícula atrasada não pausa o portal (a regra é da mensalidade).
+  return soMensalidades(d.mensalidades).filter(m => m.alunoId === aluno.id && !m.pagoEm && !m.avisoPago && m.vencimento <= limite)
     .sort((x, y) => x.vencimento.localeCompare(y.vencimento))[0] || null;
 }
 // Para o sino e a ficha: quem está sem portal por atraso, e há quantos dias.

@@ -8,6 +8,7 @@ import { cabecalho, pessoa, faixaCelula, porId, aba, daAba, abasCategoria, ligar
 import { mediaComportamento } from "../logica/familia.js";
 import { abrirFormAluno } from "./alunos.js";
 import { presencasQueContam } from "../logica/aula-livre.js";
+import { soMensalidades } from "../logica/taxa-matricula.js";
 
 const estado = { aba: "Aptos", sel: new Set() };
 
@@ -141,7 +142,7 @@ export default {
       const mensal = d.planos.find(p => p.id === "Mensal");
       Object.assign(a, { categoria: "adulto", faixa: nova, graus: 0, desdeFaixa: hoje, ultimaGraduacao: hoje, plano: mensal?.id || a.plano, valor: mensal?.valor ?? a.valor });
       d.graduacoes.push({ alunoId: a.id, data: hoje, faixa: nova, graus: 0 });
-      d.mensalidades.filter(m => m.alunoId === a.id && !m.pagoEm && m.competencia >= hoje.slice(0, 7)).forEach(m => { m.valor = a.valor; });
+      soMensalidades(d.mensalidades).filter(m => m.alunoId === a.id && !m.pagoEm && m.competencia >= hoje.slice(0, 7)).forEach(m => { m.valor = a.valor; });
       store.salvar(); ctx.redesenhar();
       // Saiu do login da família: o cadastro abre para o e-mail, o CPF e o endereço dele.
       toast(`${a.nome.split(" ")[0]} agora treina com os adultos e passa a ter o próprio login no portal: cadastre o e-mail, o CPF e o endereço.`);

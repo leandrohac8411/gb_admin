@@ -10,6 +10,7 @@ import { valorReais } from "../logica/regras-cadastro.js";
 import { formaPadrao, noCartaoRecorrente } from "../logica/cobranca.js";
 import { resumoFechamento, despesasDoFechamento, mesFechado, trocarProfessor, marcarContar } from "../logica/fechamento.js";
 import { mesesCobertos, coberturaDe, cobertosNoMes, ultimoPagamento, valorSugerido, problemaNoLancamento, montarLancamento } from "../logica/lancamento.js";
+import { ehTaxaMatricula, ROTULO_TAXA } from "../logica/taxa-matricula.js";
 
 const estado = { comp: null, filtro: "Todos", visao: "Mensalidades" };
 const FORMAS = ["Pix", "Cartão", "Dinheiro", "Cartão recorrente"];
@@ -18,7 +19,7 @@ function abrirPagamento(store, m, aluno, aoSalvar) {
   const hoje = hojeISO();
   let forma = formaPadrao(aluno, store.dados.planos);
   abrirFolha((el, fechar) => {
-    el.innerHTML = `<h3>Marcar como pago</h3><p class="muted" style="margin:0">${esc(aluno?.nome || "")} · ${competenciaTexto(m.competencia)} · <b>${reais(m.valor)}</b></p>
+    el.innerHTML = `<h3>Marcar como pago</h3><p class="muted" style="margin:0">${esc(aluno?.nome || "")} · ${ehTaxaMatricula(m) ? ROTULO_TAXA : competenciaTexto(m.competencia)} · <b>${reais(m.valor)}</b></p>
       <div class="field"><label for="p-data">Pago em</label><input class="input" type="date" id="p-data" value="${hoje}" max="${hoje}"></div>
       <div class="field"><label>Forma</label><div class="chips">${FORMAS.map(f => `<button type="button" class="chip${f === forma ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div></div>
       <p class="aviso" id="p-erro" hidden></p>
@@ -287,7 +288,7 @@ export default {
         ${visiveis.length ? `<table class="tabela resp"><thead><tr><th>${kids ? "Criança · responsável" : "Aluno"}</th><th>Mês</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th></th></tr></thead><tbody>${visiveis.map(m => {
           const a = alunos[m.alunoId], s = statusMensalidade(m, hoje);
           const plano = d.planos.find(p => p.id === (m.planoId || a?.plano)), cobre = (Number(m.meses) || 1) > 1 ? ` · cobre ${m.meses} meses` : "";
-          const sub = a?.categoria === "kids" ? `resp.: ${esc(a.responsavel?.nome || "—")}${cobre}` : `${esc(plano?.nome || a?.plano || "")}${cobre}`;
+          const sub = ehTaxaMatricula(m) ? ROTULO_TAXA : a?.categoria === "kids" ? `resp.: ${esc(a.responsavel?.nome || "—")}${cobre}` : `${esc(plano?.nome || a?.plano || "")}${cobre}`;
           return `<tr><td class="cheia">${a ? `<a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, sub)}</a>` : "—"}</td><td class="${estado.filtro.startsWith("Em atraso") ? "" : "esconde-m"}" data-l="Mês:">${competenciaTexto(m.competencia)}</td>
             <td data-l="Vence:">${dataLonga(m.vencimento)}</td><td class="num"><b>${reais(m.valor)}</b></td><td>${PILL_STATUS[s]}${m.pagoEm ? `<br><small class="muted">${dataLonga(m.pagoEm)} · ${esc(m.forma || "")}</small>` : m.avisoPago ? `<br><small class="aviso-pago" title="O aluno tocou em 'Já paguei' no portal. Confira no extrato e marque como pago.">Aluno avisou que pagou · ${dataLonga(m.avisoPago)}</small>` : ""}</td>
             <td class="num">${s === "pago" ? "" : `<button class="btn sec peq" data-pagar="${esc(m.id)}">Marcar pago</button>`}</td></tr>`;

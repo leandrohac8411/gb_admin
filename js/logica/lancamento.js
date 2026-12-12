@@ -1,3 +1,5 @@
+// A taxa de matrícula fica junto das mensalidades, mas não entra nas regras de mês (cobertura, lançamento, geração).
+import { soMensalidades } from "./taxa-matricula.js";
 // Novo lançamento do Financeiro: a mensalidade guarda o plano pago (planoId) e quantos meses cobre (meses).
 // Um trimestral lançado em dezembro cobre dezembro, janeiro e fevereiro: nesses meses o aluno aparece
 // como "coberto" e não dá para lançar de novo.
@@ -14,12 +16,12 @@ export const mesesCobertos = m => Array.from({ length: Math.max(1, Number(m?.mes
 
 // O lançamento de um mês anterior que cobre este mês (trimestral, semestral, anual).
 export function coberturaDe(mensalidades, alunoId, comp) {
-  return (mensalidades || []).find(m => m.alunoId === alunoId && m.competencia < comp && mesesCobertos(m).includes(comp)) || null;
+  return soMensalidades(mensalidades).find(m => m.alunoId === alunoId && m.competencia < comp && mesesCobertos(m).includes(comp)) || null;
 }
 
 export function cobertosNoMes(mensalidades, comp) {
   const vistos = new Set(), r = [];
-  for (const m of mensalidades || []) {
+  for (const m of soMensalidades(mensalidades)) {
     if (m.competencia >= comp || vistos.has(m.alunoId) || !mesesCobertos(m).includes(comp)) continue;
     vistos.add(m.alunoId); r.push({ alunoId: m.alunoId, mensalidade: m });
   }
@@ -27,7 +29,7 @@ export function cobertosNoMes(mensalidades, comp) {
 }
 
 export function ultimoPagamento(mensalidades, alunoId) {
-  return (mensalidades || []).filter(m => m.alunoId === alunoId && m.pagoEm).sort((a, b) => b.pagoEm.localeCompare(a.pagoEm) || b.competencia.localeCompare(a.competencia))[0] || null;
+  return soMensalidades(mensalidades).filter(m => m.alunoId === alunoId && m.pagoEm).sort((a, b) => b.pagoEm.localeCompare(a.pagoEm) || b.competencia.localeCompare(a.competencia))[0] || null;
 }
 
 // O plano do próprio aluno usa o valor dele (desconto de irmão ou valor combinado); outro plano, o valor do plano.
@@ -36,7 +38,7 @@ export const valorSugerido = (aluno, plano) => (!plano || plano.id === aluno?.pl
 export function problemaNoLancamento(mensalidades, alunoId, comp, meses) {
   const novos = mesesCobertos({ competencia: comp, meses });
   for (const c of novos) {
-    const mesmo = (mensalidades || []).find(m => m.alunoId === alunoId && m.competencia === c);
+    const mesmo = soMensalidades(mensalidades).find(m => m.alunoId === alunoId && m.competencia === c);
     if (mesmo) return `Esse aluno já tem lançamento em ${mesTexto(c)}.`;
     const cob = coberturaDe(mensalidades, alunoId, c);
     if (cob) return `${maiuscula(mesTexto(c))} já está pago pelo lançamento de ${mesTexto(cob.competencia)} (${cob.meses} meses).`;
@@ -58,7 +60,7 @@ export function mensalidadesQueFaltam(dados, comp) {
   if (dados?.config?.gerarMensalidades === false) return [];
   const planoDe = id => (dados.planos || []).find(p => p.id === id), alunos = new Map((dados.alunos || []).map(a => [a?.id, a]));
   // Lançamento antigo, de antes do campo "meses": vale pelo plano atual do aluno (o trimestral não é cobrado de novo).
-  const ms = (dados?.mensalidades || []).map(m => m.meses == null && (planoDe(alunos.get(m.alunoId)?.plano)?.meses || 1) > 1
+  const ms = soMensalidades(dados?.mensalidades).map(m => m.meses == null && (planoDe(alunos.get(m.alunoId)?.plano)?.meses || 1) > 1
     ? { ...m, meses: planoDe(alunos.get(m.alunoId).plano).meses } : m), novas = [];
   for (const a of dados?.alunos || []) {
     const valor = Number(a?.valor) || 0, plano = planoDe(a?.plano);

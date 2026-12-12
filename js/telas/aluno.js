@@ -20,6 +20,7 @@ import { cartaoPortal, ligarCartaoPortal } from "./portal-cartao.js";
 import { verContrato } from "./contrato-folha.js";
 import { loginDoAluno } from "../logica/portal.js";
 import { presencasQueContam, ehAulaLivre } from "../logica/aula-livre.js";
+import { ehTaxaMatricula, ROTULO_TAXA } from "../logica/taxa-matricula.js";
 
 
 const MOTIVOS = ["Mudança", "Financeiro", "Lesão", "Horário", "Falta de tempo", "Insatisfação", "Outro"];
@@ -106,7 +107,7 @@ export default {
           ${a.faixa !== "preta" ? `<div class="progresso ${apt.tipo ? "ok" : ""}"><i style="width:${Math.min(100, Math.round(prog.feitas / (prog.necessarias || 1) * 100))}%"></i></div>
           <small class="muted">${Math.min(prog.feitas, prog.necessarias)} de ${prog.necessarias} aulas ${kids ? "desde a última graduação" : "na faixa para o próximo passo"}${!kids && apt.trocaFaixa ? ` · troca de faixa prevista para ${dataLonga(apt.trocaFaixa.data)}` : ""}</small>` : ""}</div>
         <div class="card"><div class="card-cab"><h3>Mensalidades</h3><a class="link" href="#financeiro">Financeiro</a></div>
-          ${mens.length ? `<div class="lista">${mens.map(m => `<div><div class="cresce"><b>${competenciaTexto(m.competencia)}</b><small>vence ${dataLonga(m.vencimento)}${m.pagoEm ? ` · pago em ${dataLonga(m.pagoEm)}` : ""}</small></div><b>${reais(m.valor)}</b>${PILL_STATUS[statusMensalidade(m, hoje)]}</div>`).join("")}</div>`
+          ${mens.length ? `<div class="lista">${mens.map(m => `<div><div class="cresce"><b>${ehTaxaMatricula(m) ? ROTULO_TAXA : competenciaTexto(m.competencia)}</b><small>vence ${dataLonga(m.vencimento)}${m.pagoEm ? ` · pago em ${dataLonga(m.pagoEm)}` : ""}</small></div><b>${reais(m.valor)}</b>${PILL_STATUS[statusMensalidade(m, hoje)]}</div>`).join("")}</div>`
             : `<div class="vazio">Nenhuma mensalidade lançada.</div>`}</div>
         <div class="card"><div class="card-cab"><h3>Graduações</h3><small>${grads.length}</small></div>
           ${grads.length ? `<div class="lista">${grads.map(g => `<div>${faixaSVG(g.faixa, g.graus, { mini: true })}<div class="cresce"><b>${nomeFaixa(g.faixa)}${g.graus ? ` · ${g.graus}º grau` : ""}</b><small>${dataLonga(g.data)}</small></div></div>`).join("")}</div>`

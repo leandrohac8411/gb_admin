@@ -21,6 +21,7 @@ import { aplicarGrade, temExemplos } from "../logica/baldes.js";
 import { irmaos, mediaComportamento } from "../logica/familia.js";
 import { icone } from "../menu.js";
 import { cabecalho, etiquetaPrograma, nomeProfessor, PILL_STATUS, DIAS_LONGOS, estrelas, chipsVencimento, ligarChipsVencimento } from "./comum.js";
+import { valorDaTaxa } from "../logica/taxa-matricula.js";
 
 const erroEm = (el, sel, msg) => { const e = el.querySelector(sel); e.textContent = msg; e.hidden = false; };
 const opcoes = (lista, atual) => lista.map(v => Array.isArray(v) ? v : [v, v]).map(([v, t]) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(t)}</option>`).join("");
@@ -216,7 +217,8 @@ export const config = {
               <div class="field cheio"><label for="cf-resp">Responsável legal <small class="muted">(assina o contrato pela academia)</small></label><input class="input" id="cf-resp" value="${esc(c.academia.responsavelLegal || "")}"></div>
               <div class="field"><label for="cf-tel">Telefone</label><input class="input" id="cf-tel" value="${esc(c.academia.telefone)}"></div>
               <div class="field"><label for="cf-email">E-mail</label><input class="input" type="email" id="cf-email" value="${esc(c.academia.email)}"></div>
-              <div class="field"><label>Dia de vencimento padrão</label>${chipsVencimento("cf-venc", "", c.vencimentoPadrao || 10)}</div>${num("cf-meta", "Meta de treinos em 30 dias", c.metaAulas30, 1, 60)}
+              <div class="field"><label>Dia de vencimento padrão</label>${chipsVencimento("cf-venc", "", c.vencimentoPadrao || 10)}</div>
+              <div class="field"><label for="cf-taxa">Taxa de matrícula padrão (R$)</label><input class="input" id="cf-taxa" inputmode="decimal" value="${c.taxaMatricula ? esc(String(c.taxaMatricula).replace(".", ",")) : ""}" placeholder="Vazio = digitar na matrícula"></div>${num("cf-meta", "Meta de treinos em 30 dias", c.metaAulas30, 1, 60)}
               <label class="check cheio"><input type="checkbox" id="cf-gerar"${c.gerarMensalidades === false ? "" : " checked"}> Gerar sozinho a mensalidade do mês de cada aluno ativo (no valor e no dia de vencimento da ficha)</label>
               <p class="muted cheio" style="margin:6px 0 0"><b>Pix da academia</b> · o aluno paga pelo portal com o código "copia e cola" já com o valor. Deixe a chave vazia para não oferecer.</p>
               <div class="field cheio"><label for="cf-pix-chave">Chave Pix</label><input class="input" id="cf-pix-chave" maxlength="77" value="${esc(c.pix?.chave || "")}" placeholder="CNPJ, e-mail, telefone (+55…) ou chave aleatória"></div>
@@ -346,6 +348,7 @@ export const config = {
       const ik = ["cinza", "amarela", "laranja", "verde"].map(f => n(`#cf-k-${f}`));
       if (!ik.every((v, i) => i === 0 || ik[i - 1] <= v)) return erroEm(el, "#cf-erro", "As idades mínimas kids precisam subir: cinza ≤ amarela ≤ laranja ≤ verde.");
       const pix = { chave: v("#cf-pix-chave"), nome: v("#cf-pix-nome"), cidade: v("#cf-pix-cidade") };
+      if (v("#cf-taxa") && !valorDaTaxa(v("#cf-taxa"))) return erroEm(el, "#cf-erro", "Confira a taxa de matrícula padrão (ex.: 150,00).");
       if (pix.chave && (!pix.nome || !pix.cidade)) return erroEm(el, "#cf-erro", "Para o Pix, informe também o nome de quem recebe e a cidade.");
       c.pix = pix.chave ? pix : null;
       const cnpj = cnpjValido(v("#cf-cnpj"));
@@ -353,6 +356,7 @@ export const config = {
       // A cidade vem do cadastro da academia (BJJ Core) e vai para o contrato: não pode se perder ao salvar.
       c.academia = { ...c.academia, nome: v("#cf-nome"), cidade: v("#cf-cidade"), cnpj, responsavelLegal: v("#cf-resp"), endereco: v("#cf-end"), telefone: v("#cf-tel"), email: v("#cf-email"), logo: logoNova !== undefined ? logoNova : (c.academia.logo || null) };
       c.vencimentoPadrao = n("#cf-venc"); c.metaAulas30 = n("#cf-meta"); c.gerarMensalidades = el.querySelector("#cf-gerar").checked;
+      c.taxaMatricula = valorDaTaxa(v("#cf-taxa"));
       c.regras = { mesesFaixa: Object.fromEntries(["branca", "azul", "roxa", "marrom"].map(f => [f, n(`#cf-fx-${f}`)])), treinosPorSemana: n("#cf-treinos"), folgaPct: n("#cf-folga") };
       c.regrasKids = { aulasPorGrau: n("#cf-k-aulas"), mesesPorGrau: n("#cf-k-meses"), mesesMinFaixa: n("#cf-k-faixa"),
         idadeMin: Object.fromEntries(["cinza", "amarela", "laranja", "verde"].map(f => [f, n(`#cf-k-${f}`)])) };

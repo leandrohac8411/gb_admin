@@ -8,7 +8,8 @@ import { statusMensalidade } from "../../logica/financeiro.js";
 import { avisarPagamento } from "../dados.js";
 
 const reais = v => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const mesDe = comp => mesAno(`${comp}-01`);
+// Taxa de matrícula aparece pelo nome, não pelo mês.
+const mesDe = (comp, m) => (m?.tipo === "matricula" ? "Taxa de matrícula" : mesAno(`${comp}-01`));
 const mesExtenso = comp => mesDe(comp).toLowerCase().replace(" ", " de "); // "outubro de 2026"
 const mesesTexto = n => (n > 1 ? ` · ${n} meses` : "");
 let aba = null;
@@ -21,10 +22,10 @@ function situacaoTexto(s, fin) {
 }
 
 function abrirPix(pix, m, nome) {
-  const codigo = brCodePix({ chave: pix.chave, nome: pix.nome, cidade: pix.cidade, valor: m.valor, txid: `${m.competencia}${nome}` });
+  const codigo = brCodePix({ chave: pix.chave, nome: pix.nome, cidade: pix.cidade, valor: m.valor, txid: `${m.tipo === "matricula" ? "MAT" : ""}${m.competencia}${nome}` });
   abrirFolha((el, fechar) => {
     el.innerHTML = `<h3>Pagar com Pix</h3>
-      <p class="muted" style="margin:0">${esc(mesDe(m.competencia))} · <b>${reais(m.valor)}</b><br>Para: ${esc(pix.nome)}</p>
+      <p class="muted" style="margin:0">${esc(mesDe(m.competencia, m))} · <b>${reais(m.valor)}</b><br>Para: ${esc(pix.nome)}</p>
       <ol class="pix-passos"><li>Toque em <b>Copiar código</b>.</li><li>No app do seu banco, abra <b>Pix › Pix Copia e Cola</b> e cole.</li><li>Confira o nome e o valor e pague.</li></ol>
       <textarea class="input pix-codigo" readonly rows="4" aria-label="Código Pix copia e cola">${esc(codigo)}</textarea>
       <button class="btn" id="copiar">Copiar código</button>
@@ -45,8 +46,8 @@ function imprimirRecibo(m, nome, academia) {
   r.id = "recibo";
   r.innerHTML = `<div class="rc-cab"><b>${esc(academia?.nome || "Academia")}</b>${academia?.endereco ? `<small>${esc(academia.endereco)}</small>` : ""}</div>
     <h2>Recibo</h2>
-    <p>Recebemos de <b>${esc(nome)}</b> o valor de <b>${reais(m.valor)}</b>, referente à mensalidade de
-      <b>${esc(mesExtenso(m.competencia))}</b>${m.meses > 1 ? ` (${esc(m.plano || "plano")}, cobrindo ${m.meses} meses)` : m.plano ? ` (${esc(m.plano)})` : ""}.</p>
+    <p>Recebemos de <b>${esc(nome)}</b> o valor de <b>${reais(m.valor)}</b>, ${m.tipo === "matricula" ? "referente à <b>taxa de matrícula</b>" : `referente à mensalidade de
+      <b>${esc(mesExtenso(m.competencia))}</b>${m.meses > 1 ? ` (${esc(m.plano || "plano")}, cobrindo ${m.meses} meses)` : m.plano ? ` (${esc(m.plano)})` : ""}`}.</p>
     <p>Pago em ${dataLonga(m.pagoEm)}${m.forma ? ` · ${esc(m.forma)}` : ""}.</p>
     <p class="rc-num">Nº ${esc(m.id)}</p>
     <p class="rc-obs">Este recibo não substitui a nota fiscal.</p>`;
@@ -72,14 +73,14 @@ export default {
     const linhaAPagar = m => {
       const st = statusMensalidade(m, hoje), avisou = avisados.has(m.id);
       return `<div class="card pg-item${st === "atrasado" ? " atrasado" : ""}">
-        <div class="pg-linha"><div><b>${esc(mesDe(m.competencia))}</b><small>${st === "atrasado" ? "venceu" : "vence"} ${dataLonga(m.vencimento)}</small></div><b class="pg-valor">${reais(m.valor)}</b></div>
+        <div class="pg-linha"><div><b>${esc(mesDe(m.competencia, m))}</b><small>${st === "atrasado" ? "venceu" : "vence"} ${dataLonga(m.vencimento)}</small></div><b class="pg-valor">${reais(m.valor)}</b></div>
         ${avisou ? `<p class="pg-avisado">Você avisou que pagou. A recepção vai conferir e dar baixa.</p>`
           : fin.cobranca === "cartao" ? `<p class="muted pg-nota">Cobrança automática no cartão de crédito.</p>`
           : `<div class="pg-acoes">${pix ? `<button class="btn" data-pix="${esc(m.id)}">Pagar com Pix</button>` : ""}<button class="btn ghost" data-paguei="${esc(m.id)}">Já paguei</button></div>
             ${pix ? "" : `<p class="muted pg-nota">Pague na recepção (Pix, dinheiro ou cartão).</p>`}`}
       </div>`;
     };
-    const linhaPago = m => `<div class="pg-pago"><div><b>${esc(mesDe(m.competencia))}${mesesTexto(m.meses)}</b><small>pago ${dataLonga(m.pagoEm)}${m.forma ? ` · ${esc(m.forma)}` : ""}</small></div>
+    const linhaPago = m => `<div class="pg-pago"><div><b>${esc(mesDe(m.competencia, m))}${mesesTexto(m.meses)}</b><small>pago ${dataLonga(m.pagoEm)}${m.forma ? ` · ${esc(m.forma)}` : ""}</small></div>
       <b>${reais(m.valor)}</b><button class="link" data-recibo="${esc(m.id)}">Recibo</button></div>`;
     const sit = situacaoTexto(s, fin);
 
@@ -98,7 +99,7 @@ export default {
     el.querySelectorAll("[data-pix]").forEach(b => b.onclick = () => abrirPix(pix, aPagar.find(m => m.id === b.dataset.pix), e.perfil?.nome || ""));
     el.querySelectorAll("[data-paguei]").forEach(b => b.onclick = async () => {
       const m = aPagar.find(x => x.id === b.dataset.paguei);
-      if (!await perguntar("Avisar que pagou?", `${mesDe(m.competencia)} · ${reais(m.valor)}. A recepção confere no extrato e dá baixa.`, "Já paguei", "Cancelar")) return;
+      if (!await perguntar("Avisar que pagou?", `${mesDe(m.competencia, m)} · ${reais(m.valor)}. A recepção confere no extrato e dá baixa.`, "Já paguei", "Cancelar")) return;
       b.disabled = true;
       try { await avisarPagamento(m.id); toast("Aviso enviado"); }
       catch (err) { console.error(err); b.disabled = false; toast("Não consegui enviar. Tente de novo."); }

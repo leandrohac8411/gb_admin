@@ -1,6 +1,7 @@
 // Portal do aluno, lado do painel: depois de salvar e ao abrir, mantém o espelho (acessos, portal,
 // portalGrade e portalAulas = quem participou de cada aula) e junta na lista de presença os check-ins que os alunos fizeram pelo celular.
 // "nuvem" é o js/nuvem/portal.js (injetado para o teste usar um falso).
+import { atrasoQueBloqueia } from "./portal-financeiro.js";
 import { espelhoAluno, espelhoGrade, espelhoAulas, mudancasEspelho, podeTerAcesso, acessosPorEmail, emailValido } from "./portal.js";
 import { juntarCheckinsAluno } from "./portal-checkin.js";
 import { juntarInscricoesAluno } from "./portal-eventos.js";
@@ -29,7 +30,8 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
   const calcular = () => {
     const d = store.dados, comAcesso = (d.alunos || []).filter(podeTerAcesso);
     // Família: um e-mail reúne o adulto e as crianças de quem ele é o responsável (até 8 perfis).
-    const familia = acessosPorEmail(d.alunos, academiaId);
+    // Mensalidade com 3 semanas de atraso: o perfil sai do portal até pagar.
+    const familia = acessosPorEmail(d.alunos, academiaId, a => !!atrasoQueBloqueia(d, a, hoje));
     excedentes = familia.excedentes;
     const profs = (d.professores || []).filter(podeTerAcessoProfessor);
     return {

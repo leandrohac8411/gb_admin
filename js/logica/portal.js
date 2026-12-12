@@ -24,7 +24,7 @@ export const MAX_PERFIS = 8;
 // Acessos do portal por e-mail: cada login reúne os alunos ativos daquele e-mail (o adulto e as crianças
 // de quem ele é o responsável). O principal é o adulto; sem adulto, o primeiro filho em ordem alfabética.
 // Chaves em ordem (id), para a comparação com o que já está no banco não regravar à toa.
-export function acessosPorEmail(alunos, academiaId) {
+export function acessosPorEmail(alunos, academiaId, bloqueado = () => false) {
   const grupos = new Map();
   for (const a of alunos || []) {
     const e = loginDoAluno(a);
@@ -33,7 +33,7 @@ export function acessosPorEmail(alunos, academiaId) {
   const ordem = (x, y) => (x.categoria === "kids") - (y.categoria === "kids") || String(x.nome).localeCompare(String(y.nome), "pt-BR");
   const acessos = new Map(), excedentes = [];
   for (const [email, lista] of grupos) {
-    const todos = [...lista].sort(ordem), ativos = todos.filter(a => a.status === "ativo");
+    const todos = [...lista].sort(ordem), ativos = todos.filter(a => a.status === "ativo" && !bloqueado(a));
     const dentro = ativos.slice(0, MAX_PERFIS);
     excedentes.push(...ativos.slice(MAX_PERFIS).map(a => a.nome));
     const principal = dentro[0] || todos[0];

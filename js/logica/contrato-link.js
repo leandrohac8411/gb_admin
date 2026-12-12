@@ -51,3 +51,10 @@ export function aplicarAssinatura(ct, aluno, link) {
 }
 
 
+
+// Modelos que servem para um contrato: o padrão primeiro (mesmo que a academia ainda não o tenha
+// adicionado em Modelos de documentos), depois os outros do tipo Contrato.
+export function modelosDeContrato(modelosDoc) {
+  const outros = (modelosDoc || []).filter(m => m.tipo === "Contrato" && m.id !== CONTRATO_PADRAO.id);
+  return [(modelosDoc || []).find(m => m.id === CONTRATO_PADRAO.id) || CONTRATO_PADRAO, ...outros];
+}

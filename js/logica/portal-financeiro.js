@@ -4,7 +4,8 @@
 import { statusMensalidade } from "./financeiro.js";
 import { mesesCobertos, somarMes } from "./lancamento.js";
 import { noCartaoRecorrente } from "./cobranca.js";
-import { somarDias } from "./datas.js";
+import { somarDias, diasEntre } from "./datas.js";
+import { loginDoAluno } from "./portal.js";
 
 export const DIAS_AVISO = 5;
 const numero = v => Math.round((Number(v) || 0) * 100) / 100;
@@ -39,6 +40,22 @@ export function situacaoDoPortal(fin, hojeISO) {
 export function avisoDoInicio(fin, hojeISO) {
   const s = situacaoDoPortal(fin, hojeISO);
   return s.tipo === "atrasado" || s.tipo === "vence" ? s : null;
+}
+
+// Regra da academia: 3 semanas de atraso numa mensalidade tiram o acesso ao portal (o aluno e, na família,
+// só aquele perfil). Volta sozinho quando a mensalidade é paga. Se o aluno avisou que pagou, espera a conferência.
+export const DIAS_BLOQUEIO = 21;
+export function atrasoQueBloqueia(d, aluno, hojeISO) {
+  const limite = somarDias(hojeISO, -DIAS_BLOQUEIO);
+  return (d.mensalidades || []).filter(m => m.alunoId === aluno.id && !m.pagoEm && !m.avisoPago && m.vencimento <= limite)
+    .sort((x, y) => x.vencimento.localeCompare(y.vencimento))[0] || null;
+}
+// Para o sino e a ficha: quem está sem portal por atraso, e há quantos dias.
+export function bloqueadosPorAtraso(d, hojeISO) {
+  return (d.alunos || []).filter(a => a.status === "ativo" && loginDoAluno(a)).flatMap(a => {
+    const m = atrasoQueBloqueia(d, a, hojeISO);
+    return m ? [{ id: a.id, nome: a.nome, vencimento: m.vencimento, dias: diasEntre(m.vencimento, hojeISO) }] : [];
+  });
 }
 
 export const abaInicial = fin => (fin?.aPagar?.length ? "aPagar" : "pagos");

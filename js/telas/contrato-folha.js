@@ -3,13 +3,14 @@
 // e pela ficha do aluno.
 import { esc, abrirFolha, toast, dataLonga } from "../ui/util.js";
 import { preencher } from "../logica/modelos.js";
-import { novoToken, textoParaAssinar, copiaPublica, varsDoModelo, DIAS_DO_LINK } from "../logica/contrato-link.js";
+import { novoToken, textoParaAssinar, copiaPublica, varsDoModelo, modelosDeContrato, DIAS_DO_LINK } from "../logica/contrato-link.js";
 import { receberAssinaturas, mensagemEnvio } from "../logica/contrato-recebe.js";
 import { rodapeAceite } from "../logica/contrato-aceite.js";
 import { contratanteDe } from "../logica/contratante.js";
 import { linkWhats } from "../logica/whatsapp.js";
 import { academiaAtual } from "../logica/academia.js";
 import { urlDaLogo, logoAcademia } from "../ui/logo.js";
+import { CONTRATO_PADRAO } from "../logica/contrato-padrao.js";
 
 const ENDERECO = "https://bjjcore.com.br/contrato/#";
 const nuvemLink = async () => {
@@ -41,13 +42,23 @@ export function verContrato(store, ct, aluno, pronto) {
     : aluno && modelo ? preencher(modelo.texto, varsDoModelo(modelo, aluno, d, ct.emissao)) : "Modelo ou aluno não encontrado.";
   const rodape = assinado && ct.assinatura ? `${rodapeAceite(ct.assinatura)}${ct.assinatura.aparelho ? ` · aparelho ${ct.assinatura.aparelho}` : ""}` : "";
   const podeEnviar = !assinado && aluno && modelo && store.modo === "painel";
+  // Pendente: escolhe o modelo (contratos criados antes do contrato padrão continuam no modelo antigo).
+  const escolha = !assinado && store.modo === "painel" ? modelosDeContrato(d.modelosDoc) : [];
   abrirFolha((el, fechar) => {
-    el.innerHTML = `<h3>${esc(ct.numero)}</h3><p class="muted" style="margin:0">${esc(modelo?.nome || "")} · emitido em ${dataLonga(ct.emissao)}${ct.enviadoEm && !assinado ? ` · link enviado em ${dataLonga(ct.enviadoEm)}` : ""}</p>
+    el.innerHTML = `<h3>${esc(ct.numero)}</h3>${escolha.length > 1 || (escolha.length && escolha[0].id !== modelo?.id) ? `<label class="forte" for="ct-modelo" style="font-size:13px">Modelo</label>
+      <select class="input" id="ct-modelo">${escolha.map(m => `<option value="${esc(m.id)}"${m.id === modelo?.id ? " selected" : ""}>${esc(m.nome)}${m.id === CONTRATO_PADRAO.id ? " (padrão)" : ""}</option>`).join("")}${escolha.some(m => m.id === modelo?.id) || !modelo ? "" : `<option value="${esc(modelo.id)}" selected>${esc(modelo.nome)}</option>`}</select>` : ""}<p class="muted" style="margin:0">${esc(modelo?.nome || "")} · emitido em ${dataLonga(ct.emissao)}${ct.enviadoEm && !assinado ? ` · link enviado em ${dataLonga(ct.enviadoEm)}` : ""}</p>
       ${rodape ? `<p class="ct-rodape" style="margin:0">${esc(rodape)}</p>` : ""}
       <pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;font-size:13px;max-height:45vh;overflow:auto">${esc(texto)}</pre>
       <div class="acoes">${assinado
         ? '<button class="btn ghost" id="ct-pdf">Imprimir / salvar PDF</button><button class="btn" id="ct-x">Fechar</button>'
         : `<button class="btn ghost" id="ct-copiar">Copiar texto</button><button class="btn ghost" id="ct-assinar">Marcar como assinado</button>${podeEnviar ? '<button class="btn" id="ct-enviar">Enviar para assinatura</button>' : ""}`}</div>`;
+    el.querySelector("#ct-modelo")?.addEventListener("change", e => {
+      const id = e.target.value;
+      // O contrato padrão entra em Modelos de documentos na primeira vez que for escolhido.
+      if (id === CONTRATO_PADRAO.id && !d.modelosDoc.some(m => m.id === id)) d.modelosDoc.unshift({ ...CONTRATO_PADRAO });
+      ct.modeloId = id;
+      store.salvar(); fechar(); verContrato(store, ct, aluno, pronto);
+    });
     el.querySelector("#ct-copiar")?.addEventListener("click", () => copiar(texto));
     el.querySelector("#ct-x")?.addEventListener("click", fechar);
     el.querySelector("#ct-pdf")?.addEventListener("click", () => imprimir(d, ct, texto, rodape));

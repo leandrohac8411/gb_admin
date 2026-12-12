@@ -10,6 +10,7 @@ import embreve from "./telas/embreve.js";
 import { lerRota } from "./rota.js";
 import { rotaDaTela } from "./logica/equipe.js";
 import { pendenciasEquipe } from "./logica/escala.js";
+import { bloqueadosPorAtraso } from "./logica/portal-financeiro.js";
 
 const TELAS = {};
 const ctx = { store: null, ir: rota => { location.hash = "#" + rota; }, redesenhar: () => desenhar() };
@@ -51,6 +52,11 @@ function pendencias() {
   if (eq.trocasRecentes) l.push(["escala", "agenda", `${eq.trocasRecentes} troca(s) de professor nos últimos 2 dias`]);
   const convidados = (ctx.store.dados.prospects || []).filter(p => p.origem === "Convidado" && p.etapa === "experimental").length;
   if (convidados) l.push(["prospects", "prospects", `${convidados} convidado(s) com 3 aulas: hora de fechar a matrícula`]);
+  // Regra: 3 semanas de atraso tiram o portal; fica aqui até pagar, dizendo quem e por quê.
+  const semPortal = bloqueadosPorAtraso(ctx.store.dados, hojeISO());
+  if (semPortal.length) l.push(["financeiro", "financeiro", semPortal.length === 1
+    ? `${esc(semPortal[0].nome.split(" ")[0])} sem portal: mensalidade com mais de 3 semanas de atraso (${semPortal[0].dias} dias)`
+    : `${semPortal.length} alunos sem portal: mensalidade com mais de 3 semanas de atraso`]);
   const fora = ctx.store.portal?.excedentes?.() || [];
   if (fora.length) l.push(["alunos", "alunos", `${fora.length} aluno(s) fora do portal: mais de 8 no mesmo e-mail`]);
   const hoje = hojeISO().slice(5);

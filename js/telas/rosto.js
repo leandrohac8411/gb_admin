@@ -33,7 +33,10 @@ export function cartaoRosto(a, d) {
     <div class="acoes" style="justify-content:flex-start;flex-wrap:wrap">
       ${n < MAX_FOTOS ? `<label class="btn sec peq" style="cursor:pointer">Adicionar foto do rosto<input type="file" accept="image/*" id="rosto-arq" hidden></label>${botaoCamera("rosto-arq")}` : ""}
       ${n ? '<button class="btn sec peq" id="rosto-apagar">Apagar dados do rosto</button>' : ""}
-      <button class="btn sec peq" id="aluno-excluir">Excluir aluno</button>
+    </div>
+    <div class="zona-perigo">
+      <p class="muted">Excluir apaga o aluno e tudo dele. Não dá para desfazer.</p>
+      <button class="btn perigo peq" id="aluno-excluir">Excluir aluno</button>
     </div></div>`;
 }
 

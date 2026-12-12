@@ -41,6 +41,7 @@ export default {
           : ctx.situacao === "atualizando" ? "O portal está sendo atualizado. Tente de novo em alguns minutos."
           : ctx.situacao === "semResposta" ? "Não consegui falar com o servidor. Confira a internet e toque em <em>Tentar de novo</em>."
           : ctx.situacao === "suspensa" ? "O acesso da sua academia ao portal está suspenso no momento. Fale com a recepção."
+          : ctx.acesso ? "Seu acesso ao portal está pausado. Fale com a recepção da academia."
           : `O e-mail <b>${esc(ctx.usuario.email)}</b> ainda não foi liberado pela academia. ${T.naoLiberado}`}</p>
         ${verificar ? '<button class="lp-entrar" id="ja"><span>JÁ CONFIRMEI</span></button><button class="lp-bio" id="reenviar" type="button"><span>Reenviar o e-mail</span></button>' : ""}
         ${ctx.situacao === "semResposta" ? '<button class="lp-entrar" id="denovo"><span>TENTAR DE NOVO</span></button>' : ""}

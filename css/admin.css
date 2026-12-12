@@ -1130,3 +1130,22 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
   body.imprimindo>*:not(#impressao){display:none!important}
   body.imprimindo #impressao{display:block!important;color:#000}
 }
+
+/* Ficha: excluir aluno fica longe dos outros botões, em vermelho. */
+.zona-perigo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px dashed #e6c9c9}
+.zona-perigo p{margin:0;font-size:12px;flex:1 1 220px}
+.btn.perigo{background:#fff;color:#c81e1e;border:1px solid #e9a3a3}
+.btn.perigo:hover{background:#c81e1e;color:#fff;border-color:#c81e1e}
+@media (max-width:600px){.zona-perigo .btn{width:100%}}
+/* Ficha do aluno no celular: botões na largura toda (2 por linha, o que sobra sozinho ocupa a linha) e a
+   autorização do rosto embaixo da foto. */
+@media (max-width:600px){
+  .ficha-topo .acoes-cab{display:grid !important;grid-template-columns:1fr 1fr;width:100%}
+  .ficha-topo .acoes-cab>.btn{width:100%;justify-content:center;min-height:44px}
+  #cartao-rosto .rosto-linha{flex-direction:column;align-items:flex-start;gap:10px}
+  #cartao-rosto .acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #cartao-rosto .acoes>*{width:100%;justify-content:center;text-align:center;min-height:42px;display:flex;align-items:center;margin:0}
+  #cartao-rosto .acoes>[hidden]{display:none}
+  #cartao-rosto .acoes>:last-child:nth-child(odd){grid-column:1/-1}
+  #portal-tirar,.portal-liberar .btn{width:100%;min-height:42px;justify-content:center}
+}

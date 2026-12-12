@@ -5,6 +5,7 @@ import { irmaos, mediaComportamento, CRITERIOS, NOMES_CRITERIOS } from "../logic
 import { reais, anelClaroSVG, competenciaTexto } from "../ui/util-admin.js";
 import { faixaSVG, nomeFaixa, faixasDe, corBase } from "../ui/faixa.js";
 import { hojeISO } from "../logica/datas.js";
+import { atrasoQueBloqueia } from "../logica/portal-financeiro.js";
 import { categoriaIdade, categoriaPeso } from "../logica/categorias.js";
 import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, ehKids, progressoGraduacao } from "../logica/graduacao.js";
 import { statusMensalidade, inadimplentes } from "../logica/financeiro.js";
@@ -67,7 +68,7 @@ export default {
         <div class="acoes-cab" style="display:flex;gap:8px"><button class="btn sec" id="editar">Editar</button>
           <button class="btn ${a.status === "ativo" ? "sec" : ""}" id="status">${a.status === "ativo" ? "Trancar matrícula" : "Reativar matrícula"}</button></div>
       </div>
-      ${store.modo === "painel" ? cartaoRosto(a, d) + cartaoPortal(a, !!loginDoAluno(a) && !!store.portal?.emailsEmUso?.().includes(loginDoAluno(a))) : ""}
+      ${store.modo === "painel" ? cartaoRosto(a, d) + cartaoPortal(a, !!loginDoAluno(a) && !!store.portal?.emailsEmUso?.().includes(loginDoAluno(a)), a.status === "ativo" ? atrasoQueBloqueia(d, a, hoje) : null) : ""}
       <div class="card dados">
         ${kids ? `<div><small>Idade · turma</small><b>${anos != null ? `${anos} anos` : "Sem data de nascimento"}${turmaKids ? ` · ${esc(turmaKids.publico)}` : ""}</b></div>
         <div><small>Peso</small><b>${a.peso ? `${String(a.peso).replace(".", ",")} kg` : "—"}</b></div>`

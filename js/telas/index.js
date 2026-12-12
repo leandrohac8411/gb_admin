@@ -190,7 +190,8 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
     throw e;
   };
   const ctl = ligarStoreAoBanco(store, {
-    usuario: { nome: membro?.nome || usuario.email.split("@")[0] }, avisar: toast,
+    // Academias criadas antes guardaram o dono como "Responsável": aparece como Administrador.
+    usuario: { nome: (membro?.nome === "Responsável" ? "Administrador" : membro?.nome) || usuario.email.split("@")[0] }, avisar: toast,
     gravar: (escritas, existentes) => salvarComAviso(gravarEscritas(escritas, existentes).catch(conferirSuspensa), null, msg => { if (!suspensa) toast(msg); })
   });
   // Redesenho vindo do banco (outra pessoa mudou algo): mantém a rolagem onde estava.
@@ -256,7 +257,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   definirPermissoes(() => {
     const d = store.dados, permitidas = telasPermitidas({ usuarios: d.usuarios, perfis: d.perfis, email: usuario.email, papel: membro?.papel, superadmin });
     const perfil = d.perfis?.find(p => p.id === perfilDoEmail(d.usuarios, usuario.email));
-    return { permitidas, papel: membro?.papel === "dono" ? "Responsável" : superadmin ? "BJJ Core" : perfil?.nome || "Equipe" };
+    return { permitidas, papel: membro?.papel === "dono" ? "Administrador" : superadmin ? "BJJ Core" : perfil?.nome || "Equipe" };
   });
   definirStore(store);
   quandoRestaurar(async () => {

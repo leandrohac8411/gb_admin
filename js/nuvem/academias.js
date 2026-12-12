@@ -55,7 +55,7 @@ export async function criarAcademia(id, { nome, cidade, plano, emailDono }, docs
   for (const [docId, conteudo] of Object.entries(docsIniciais)) {
     lote.set(doc(db, ...emAcademia(id, "painel", docId)), docId === "meta" ? { ...conteudo, semeadoEm: serverTimestamp() } : conteudo);
   }
-  lote.set(doc(db, "convites", limpo(emailDono)), { academiaId: id, papel: "dono", nome: "Responsável", criadoEm: serverTimestamp() });
+  lote.set(doc(db, "convites", limpo(emailDono)), { academiaId: id, papel: "dono", nome: "Administrador", criadoEm: serverTimestamp() });
   await lote.commit();
 }
 

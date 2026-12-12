@@ -6,7 +6,7 @@ import { normalizar, csv } from "../ui/util-admin.js";
 import { faixasDe, nomeFaixa, CORES_FAIXA, grausMax } from "../ui/faixa.js";
 import { hojeISO, somarDias, dataValida } from "../logica/datas.js";
 import { inadimplentes } from "../logica/financeiro.js";
-import { idadeEm } from "../logica/graduacao.js";
+import { idadeEm, corrigirFaixa } from "../logica/graduacao.js";
 import { irmaos, valorComDesconto } from "../logica/familia.js";
 import { telefoneValido, valorDoAluno } from "../logica/regras-cadastro.js";
 import { problemaNoEmail, emailValido } from "../logica/portal.js";
@@ -50,8 +50,9 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         <div class="field cheio"><label for="f-email">E-mail <small class="muted">(é o login dele no portal do aluno)</small></label><input class="input" type="email" id="f-email" name="email" value="${esc(a.emailPortal || "")}" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>
         <div class="field"><label for="f-cpf">CPF <small class="muted">(para o contrato)</small></label><input class="input" id="f-cpf" name="cpf" value="${esc(formatarCpf(a.cpf || ""))}" inputmode="numeric" autocomplete="off" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>
         <div class="field cheio"><label for="f-end">Endereço completo</label><input class="input" id="f-end" name="endereco" value="${esc(a.endereco || "")}" autocomplete="off" placeholder="Rua ou quadra, número, bairro, cidade/UF, CEP"></div>`}
-        ${novo ? `<div class="field"><label for="f-faixa">Faixa</label>${sel("f-faixa", "faixa", faixasDe(categoria).map(f => [f, nomeFaixa(f)]), a.faixa)}</div>
-        <div class="field"><label for="f-graus">Graus</label>${sel("f-graus", "graus", opcoesGraus(a.faixa || faixasDe(categoria)[0], kids), String(a.graus))}</div>` : ""}
+        <div class="field"><label for="f-faixa">Faixa</label>${sel("f-faixa", "faixa", faixasDe(categoria).map(f => [f, nomeFaixa(f)]), a.faixa)}</div>
+        <div class="field"><label for="f-graus">Graus</label>${sel("f-graus", "graus", opcoesGraus(a.faixa || faixasDe(categoria)[0], kids), String(a.graus))}</div>
+        ${novo ? "" : `<small class="muted cheio" style="margin-top:-6px">Faixa e graus aqui são para corrigir o cadastro. Graduação de verdade é em Graduações.</small>`}
         <div class="field"><label for="f-plano">Plano</label>${sel("f-plano", "plano", planos.map(p => [p.id, `${p.nome} · R$ ${p.valor}`]), a.plano)}</div>
         <div class="field"><label for="f-valor">Valor combinado (R$) <small class="muted">opcional</small></label><input class="input" type="text" inputmode="decimal" id="f-valor" name="valorAluno" value="${a.valorCombinado ? esc(String(a.valor).replace(".", ",")) : ""}" placeholder="Vazio = valor do plano"></div>
         <small class="muted cheio" style="margin-top:-6px">Para um valor diferente só deste aluno (ex.: família toda com desconto, de R$ 220 por R$ 170 cada). Reajuste do plano não muda esse valor.</small>
@@ -161,6 +162,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         d.contratos.push({ id: store.novoId("ct"), numero, alunoId: alvo.id, modeloId: d.modelosDoc.some(m => m.id === "contrato-padrao") ? "contrato-padrao" : "doc1", emissao: hoje, status: "pendente" });
       } else {
         Object.assign(alvo, campos);
+        corrigirFaixa(d, alvo, f.faixa, f.graus, hoje);
       }
       const arqFoto = novo ? foto?.files?.[0] : null;
       store.salvar();

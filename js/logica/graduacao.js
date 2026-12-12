@@ -7,7 +7,7 @@
 // Kids (sistema GBK): grau mensal; branca e cinza-branca têm 5 graus e pedem 6 meses na faixa, as demais têm
 // 11 graus e pedem 1 ano; mais a idade mínima da próxima cor. Aos 16 anos passa para Adultos.
 import { deISO, somarDias, diasEntre } from "./datas.js";
-import { FAIXAS, FAIXAS_KIDS, corBase, grausMax } from "../ui/faixa.js";
+import { FAIXAS, FAIXAS_KIDS, corBase, grausMax, faixasDe } from "../ui/faixa.js";
 
 export const REGRAS = { mesesFaixa: { branca: 12, azul: 24, roxa: 12, marrom: 12 }, treinosPorSemana: 2, folgaPct: 15 };
 
@@ -120,6 +120,21 @@ export function graduarAluno(d, aluno, escolha, hojeISO, extra = {}) {
   const reg = { alunoId: aluno.id, data: hojeISO, faixa: aluno.faixa, graus: aluno.graus, ...extra };
   d.graduacoes.push(reg);
   return reg;
+}
+
+// Correção de cadastro (faixa ou graus digitados errado): muda a ficha e o último registro de graduação
+// do aluno, sem criar graduação nova nem mexer nas datas. Sem registro, grava um com a data de hoje.
+// Devolve true se mudou algo.
+export function corrigirFaixa(d, aluno, faixa, graus, hojeISO) {
+  if (!faixasDe(aluno.categoria).includes(faixa)) return false;
+  const g = Math.max(0, Math.min(grausMax(faixa, ehKids(aluno)), Math.floor(Number(graus) || 0)));
+  if (aluno.faixa === faixa && (Number(aluno.graus) || 0) === g) return false;
+  aluno.faixa = faixa; aluno.graus = g;
+  let ultimo = null;
+  for (const r of d.graduacoes) if (r.alunoId === aluno.id && (!ultimo || r.data >= ultimo.data)) ultimo = r;
+  if (ultimo) Object.assign(ultimo, { faixa, graus: g });
+  else d.graduacoes.push({ alunoId: aluno.id, data: hojeISO, faixa, graus: g });
+  return true;
 }
 
 export function progressoGraduacao(aluno, apt) {

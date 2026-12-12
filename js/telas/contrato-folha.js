@@ -72,7 +72,7 @@ export function verContrato(store, ct, aluno, pronto) {
     el.querySelector("#ct-enviar")?.addEventListener("click", async e => {
       e.target.disabled = true;
       try { fechar(); await enviar(store, ct, aluno, modelo); pronto(); }
-      catch (err) { console.error(err); toast("Não deu para gerar o link agora. Confira a internet."); }
+      catch (err) { console.error(err); toast(err?.code === "permission-denied" ? "O banco recusou o link: publique as regras do Firebase (firebase deploy --only firestore:rules)." : "Não deu para gerar o link agora. Confira a internet."); }
     });
   });
 }

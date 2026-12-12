@@ -27,5 +27,5 @@ test("telas usam o HTML formatado (sem <pre>)", () => {
   assert.ok(!app.includes("<pre") && !folha.includes("<pre"));
   assert.ok(app.includes('caixa.querySelector("#ct-texto").innerHTML = htmlDoContrato(textoComImagem(link.texto, ler().imagem));'));
   assert.ok(folha.includes('<div class="ct-texto ct-doc" lang="pt-BR">${htmlDoContrato(texto)}</div>'));
-  assert.ok(readFileSync("contrato/index.html", "utf8").includes("contrato.css?v=20261212a"));
+  assert.ok(readFileSync("contrato/index.html", "utf8").includes("contrato.css?v=20261212b"));
 });

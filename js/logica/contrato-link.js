@@ -32,7 +32,7 @@ export function copiaPublica({ ct, aluno, d, hojeISO, modelo, academiaId, agoraM
   const ac = d.config?.academia || {};
   return {
     academiaId, academia: ac.nome || "", logo: logoValida(ac.logo) || "", numero: ct.numero,
-    texto: preencher(modelo?.texto || "", v), contratante: c.nome, status: "pendente",
+    texto: preencher(modelo?.texto || "", v), contratante: c.nome, cpf: mascararCpf(c.cpf), status: "pendente",
     expiraEmMs: agoraMs + DIAS_DO_LINK * 86400000
   };
 }
@@ -45,7 +45,8 @@ export function aplicarAssinatura(ct, aluno, link) {
   const a = link.assinatura || {}, em = emISO(a.em);
   ct.status = "assinado";
   ct.assinadoEm = dataBrasilia(em);
-  ct.assinatura = { nome: a.nome, imagem: a.imagem, em, carimboEm: a.carimboEm || "", ip: a.ip, aparelho: a.aparelho, selo: a.selo };
+  ct.assinatura = { nome: a.nome, imagem: a.imagem, em, carimboEm: a.carimboEm || "", ip: a.ip, aparelho: a.aparelho, selo: a.selo,
+    ...(a.codigo ? { codigo: a.codigo, cpf: a.cpf || "" } : {}) };
   ct.textoAssinado = textoComImagem(ct.textoAssinar, a.imagem);
   if (aluno) aluno.autorizaImagem = a.imagem === "autoriza";
 }

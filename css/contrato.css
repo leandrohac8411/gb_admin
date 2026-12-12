@@ -8,6 +8,8 @@
 .ct-cab small{color:#6b6b6b;font-size:13px}
 .ct-texto{font-family:inherit;font-size:14px;line-height:1.6;background:#fafaf8;border:1px solid #e6e6e3;border-radius:12px;padding:16px;max-height:55vh;overflow:auto;margin:0 0 18px}
 .ct-doc p{margin:0 0 8px;text-align:justify;hyphens:auto}.ct-doc .ct-titulo{text-align:center;font-size:1.05em;font-weight:700;margin:0 0 14px}.ct-doc .ct-clausula{font-weight:700;text-align:left;margin:14px 0 6px}.ct-doc .ct-item{padding-left:14px;text-align:left}
+.ct-selo{display:flex;flex-direction:column;gap:2px;border:1px solid #b9d9c8;border-left:5px solid #1f8a5b;border-radius:10px;background:#f3faf6;padding:10px 14px;margin:0 0 14px;font-size:13px;line-height:1.45;color:#1d2b24;break-inside:avoid}.ct-selo>b{font-size:14px;color:#1f8a5b;text-transform:uppercase;letter-spacing:.02em}.ct-selo .ct-codigo{font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#111}.ct-selo small{color:#5b6b62;font-size:12px}.ct-registro{font-size:11px;color:#777;margin:0 0 14px;word-break:break-word}
+.vl-res{margin-top:18px;padding-top:16px;border-top:1px solid #e6e6e3;text-align:center}.vl-res h2{margin:6px 0 10px}.vl-dados{display:grid;grid-template-columns:1fr;gap:2px;text-align:left;margin:0 0 12px}.vl-dados dt{font-size:12px;color:#6b6b6b;margin-top:8px}.vl-dados dd{margin:0;font-size:15px;overflow-wrap:anywhere}.vl-hash{font-family:ui-monospace,Consolas,monospace;font-size:12px!important;color:#555}
 .ct-rodape{font-size:13px;color:#1f8a5b;background:#e8f5ee;border-radius:10px;padding:10px 12px;margin:0 0 16px}
 .ct-escolha{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px}
 .ct-escolha label,.ct-aceite{display:flex;align-items:flex-start;gap:8px;font-weight:normal;font-size:14px;margin:0}

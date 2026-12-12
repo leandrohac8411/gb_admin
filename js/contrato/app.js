@@ -7,6 +7,7 @@ import { firebaseConfig } from "../nuvem/config.js";
 import { contratosLink } from "../nuvem/contratos-link.js";
 import { tokenDaUrl, situacaoDoLink, podeAceitar, rodapeAceite } from "../logica/contrato-aceite.js";
 import { htmlDoContrato } from "../logica/contrato-formato.js";
+import { htmlDoSelo, pedidoDeValidacao } from "../logica/validacao.js";
 import { emISO, textoComImagem } from "../logica/contrato-link.js";
 
 const caixa = document.getElementById("caixa");
@@ -24,8 +25,8 @@ function semLink() {
 function assinado(link) {
   const a = { ...link.assinatura, em: emISO(link.assinatura?.em) };
   caixa.innerHTML = `${cabecalho(link)}<div class="selo">✓</div><h1>Contrato aceito</h1>
-    <p class="ct-rodape">${esc(rodapeAceite(a))}</p>
     <div class="ct-texto ct-doc" lang="pt-BR">${htmlDoContrato(textoComImagem(link.texto, a.imagem))}</div>
+    ${a.codigo ? htmlDoSelo({ ...a, numero: link.numero, academia: link.academia }) : `<p class="ct-rodape">${esc(rodapeAceite(a))}</p>`}
     <div class="ct-acoes"><button class="btn" id="ct-pdf">Salvar PDF</button></div>`;
   caixa.querySelector("#ct-pdf").onclick = () => window.print();
 }
@@ -54,15 +55,19 @@ function pendente(link) {
     if (!podeAceitar(v)) return;
     ok.disabled = true; erro.textContent = "";
     try {
-      const r = await fetch("/api/carimbo.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      // O servidor carimba IP, aparelho e hora e devolve o código de verificação com o selo da /validar/,
+      // que leva a impressão digital (SHA-256) do texto aceito.
+      const textoFinal = textoComImagem(link.texto, v.imagem);
+      const pedido = { token, validacao: await pedidoDeValidacao(link, v.nome, textoFinal) };
+      const r = await fetch("/api/carimbo.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pedido) });
       if (!r.ok) throw new Error("carimbo " + r.status);
       // A hora do carimbo (em) entra no selo: fica guardada para o selo poder ser conferido depois.
-      const { ip, aparelho, em, selo } = await r.json();
-      await nuvem.assinarLink(token, { nome: v.nome, imagem: v.imagem, carimboEm: em, ip, aparelho, selo });
+      const { ip, aparelho, em, selo, codigo, validacao } = await r.json();
+      await nuvem.assinarComValidacao(token, { nome: v.nome, imagem: v.imagem, carimboEm: em, ip, aparelho, selo, cpf: link.cpf || "" }, codigo, validacao);
       abrir();
     } catch (falha) {
       console.error(falha);
-      erro.textContent = "Não deu para registrar agora. Tente de novo.";
+      erro.textContent = falha?.message === "carimbo 503" ? "A academia ainda não terminou de configurar a assinatura eletrônica. Avise a academia." : "Não deu para registrar agora. Tente de novo.";
       ok.disabled = false;
     }
   };

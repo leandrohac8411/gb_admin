@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BJJ Core · Conferir documento assinado</title>
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="../img/favicon.png"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/conta.css?v=20261211a">
+  <link rel="stylesheet" href="../css/contrato.css?v=20261212b">
+</head>
+<body>
+  <header><img class="logo" src="../img/bjjcore-logo.png" alt="BJJ Core" width="1200" height="405"></header>
+  <main id="caixa" class="caixa">
+    <h1>Conferir documento assinado</h1>
+    <p class="fraco">Digite o código de verificação que aparece no quadro "Documento assinado eletronicamente".</p>
+    <form id="vl-form" class="ct-form" novalidate>
+      <label for="vl-codigo">Código de verificação</label>
+      <input id="vl-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX">
+      <button class="btn" id="vl-ok">Conferir</button>
+    </form>
+    <div id="vl-resultado" aria-live="polite"></div>
+  </main>
+  <footer>BJJ Core · Gestão. Tecnologia. Evolução.</footer>
+  <script type="module" src="../js/validar/app.js"></script>
+</body>
+</html>

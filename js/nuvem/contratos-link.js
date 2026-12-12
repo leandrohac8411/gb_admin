@@ -1,7 +1,7 @@
 // Contrato por link único, lado do Firebase (contratosLink/{token}). Recebe o banco de quem chama:
 // o painel usa o dele (com login) e a página /contrato/ usa um banco próprio, sem login.
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, query, where, collection, serverTimestamp, Timestamp
+  doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, query, where, collection, serverTimestamp, Timestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const contratosLink = db => ({
@@ -19,5 +19,12 @@ export const contratosLink = db => ({
     return { token, ...x, expiraEmMs: x.expiraEm?.toMillis?.() ?? 0 };
   },
   assinarLink: (token, assinatura) =>
-    updateDoc(doc(db, "contratosLink", token), { status: "assinado", assinatura: { ...assinatura, em: serverTimestamp() } })
+    updateDoc(doc(db, "contratosLink", token), { status: "assinado", assinatura: { ...assinatura, em: serverTimestamp() } }),
+  // Aceite com código de verificação: o link assinado e o registro público da /validar/ juntos (tudo ou nada).
+  assinarComValidacao(token, assinatura, codigo, validacao) {
+    const lote = writeBatch(db);
+    lote.update(doc(db, "contratosLink", token), { status: "assinado", assinatura: { ...assinatura, codigo, em: serverTimestamp() } });
+    lote.set(doc(db, "validacoes", codigo), validacao);
+    return lote.commit();
+  }
 });

@@ -25,7 +25,7 @@ test("celular: matriz na largura do cartão", () => {
 });
 
 test("admin.css com versão nova", () => {
-  assert.ok(readFileSync("index.html", "utf8").includes("admin.css?v=20261212c"));
+  assert.ok(readFileSync("index.html", "utf8").includes("admin.css?v=20261212d"));
 });
 
 test("botões nas cores da Gracie Barra: Editar azul, Desativar vermelho, Ativar verde", () => {

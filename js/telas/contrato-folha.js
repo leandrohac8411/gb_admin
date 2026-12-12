@@ -7,6 +7,7 @@ import { htmlDoContrato } from "../logica/contrato-formato.js";
 import { novoToken, textoParaAssinar, copiaPublica, varsDoModelo, modelosDeContrato, DIAS_DO_LINK } from "../logica/contrato-link.js";
 import { receberAssinaturas, mensagemEnvio } from "../logica/contrato-recebe.js";
 import { rodapeAceite } from "../logica/contrato-aceite.js";
+import { htmlDoSelo } from "../logica/validacao.js";
 import { contratanteDe } from "../logica/contratante.js";
 import { linkWhats } from "../logica/whatsapp.js";
 import { academiaAtual } from "../logica/academia.js";
@@ -25,11 +26,11 @@ const modeloDo = (d, ct) => d.modelosDoc.find(m => m.id === ct.modeloId) || d.mo
 const cabecalhoDoc = d => `<div class="ct-cab"><img${logoAcademia(d.config) ? "" : ' class="padrao"'} src="${esc(urlDaLogo(d.config))}" alt=""><div><b>${esc(d.config?.academia?.nome || "")}</b></div></div>`;
 
 // Impressão: só o contrato vai para o papel/PDF (o resto do painel some pelo CSS de impressão).
-function imprimir(d, ct, texto, rodape) {
+function imprimir(d, ct, texto, fimHtml) {
   document.getElementById("impressao")?.remove();
   const div = document.createElement("div");
   div.id = "impressao";
-  div.innerHTML = `${cabecalhoDoc(d)}<p class="fraco">Contrato ${esc(ct.numero)}</p><div class="ct-texto ct-doc" lang="pt-BR">${htmlDoContrato(texto)}</div>${rodape ? `<p class="ct-rodape">${esc(rodape)}</p>` : ""}`;
+  div.innerHTML = `${cabecalhoDoc(d)}<p class="fraco">Contrato ${esc(ct.numero)}</p><div class="ct-texto ct-doc" lang="pt-BR">${htmlDoContrato(texto)}</div>${fimHtml}`;
   document.body.append(div);
   document.body.classList.add("imprimindo");
   const limpar = () => { document.body.classList.remove("imprimindo"); div.remove(); window.removeEventListener("afterprint", limpar); };
@@ -47,13 +48,18 @@ export function verContrato(store, ct, aluno, pronto) {
   // O que ainda está como {{campo}}: aparece em destaque e impede enviar o link.
   const faltam = assinado ? [] : camposQueFaltam(texto);
   const rodape = assinado && ct.assinatura ? `${rodapeAceite(ct.assinatura)}${ct.assinatura.aparelho ? ` · aparelho ${ct.assinatura.aparelho}` : ""}` : "";
+  // Aceite com código de verificação: quadro "Documento assinado eletronicamente" + registro técnico (IP e aparelho).
+  const registro = ct.assinatura ? [ct.assinatura.ip && `IP ${ct.assinatura.ip}`, ct.assinatura.aparelho && `aparelho ${ct.assinatura.aparelho}`].filter(Boolean).join(" · ") : "";
+  const fimHtml = !rodape ? "" : ct.assinatura.codigo
+    ? `${htmlDoSelo({ ...ct.assinatura, numero: ct.numero, academia: d.config?.academia?.nome || "" })}${registro ? `<p class="ct-registro">Registro técnico do aceite: ${esc(registro)}</p>` : ""}`
+    : `<p class="ct-rodape">${esc(rodape)}</p>`;
   const podeEnviar = !assinado && aluno && modelo && store.modo === "painel";
   // Pendente: escolhe o modelo (contratos criados antes do contrato padrão continuam no modelo antigo).
   const escolha = !assinado && store.modo === "painel" ? modelosDeContrato(d.modelosDoc) : [];
   abrirFolha((el, fechar) => {
     el.innerHTML = `<h3>${esc(ct.numero)}</h3>${escolha.length > 1 || (escolha.length && escolha[0].id !== modelo?.id) ? `<label class="forte" for="ct-modelo" style="font-size:13px">Modelo</label>
       <select class="input" id="ct-modelo">${escolha.map(m => `<option value="${esc(m.id)}"${m.id === modelo?.id ? " selected" : ""}>${esc(m.nome)}${m.id === CONTRATO_PADRAO.id ? " (padrão)" : ""}</option>`).join("")}${escolha.some(m => m.id === modelo?.id) || !modelo ? "" : `<option value="${esc(modelo.id)}" selected>${esc(modelo.nome)}</option>`}</select>` : ""}<p class="muted" style="margin:0">${esc(modelo?.nome || "")} · emitido em ${dataLonga(ct.emissao)}${ct.enviadoEm && !assinado ? ` · link enviado em ${dataLonga(ct.enviadoEm)}` : ""}</p>
-      ${rodape ? `<p class="ct-rodape" style="margin:0">${esc(rodape)}</p>` : ""}
+      ${fimHtml}
       ${faltam.length ? `<div class="ct-faltam" role="alert"><b>Falta preencher antes de enviar:</b><ul>${faltam.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>` : ""}
       <div class="ct-doc ct-previa" lang="pt-BR">${htmlDoContrato(texto)}</div>
       <div class="acoes">${assinado
@@ -68,7 +74,7 @@ export function verContrato(store, ct, aluno, pronto) {
     });
     el.querySelector("#ct-copiar")?.addEventListener("click", () => copiar(texto));
     el.querySelector("#ct-x")?.addEventListener("click", fechar);
-    el.querySelector("#ct-pdf")?.addEventListener("click", () => imprimir(d, ct, texto, rodape));
+    el.querySelector("#ct-pdf")?.addEventListener("click", () => imprimir(d, ct, texto, fimHtml));
     el.querySelector("#ct-assinar")?.addEventListener("click", () => {
       const link = ct.token;
       ct.status = "assinado"; ct.assinadoEm = new Date().toISOString().slice(0, 10); ct.textoAssinado = texto; delete ct.token;

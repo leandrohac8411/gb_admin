@@ -520,7 +520,7 @@ service cloud.firestore {
       allow list: if superadmin() || membro(resource.data.academiaId);
       allow create: if (superadmin() || membro(request.resource.data.academiaId))
         && token.matches('^[A-Za-z0-9]{32}$')
-        && request.resource.data.keys().hasOnly(['academiaId', 'academia', 'logo', 'numero', 'texto', 'contratante', 'status', 'expiraEm', 'criadoEm'])
+        && request.resource.data.keys().hasOnly(['academiaId', 'academia', 'logo', 'numero', 'texto', 'contratante', 'cpf', 'status', 'expiraEm', 'criadoEm'])
         && request.resource.data.status == 'pendente' && request.resource.data.expiraEm is timestamp
         && request.resource.data.texto is string && request.resource.data.texto.size() <= 60000
         && request.resource.data.logo is string && request.resource.data.logo.size() <= 400000;
@@ -528,15 +528,33 @@ service cloud.firestore {
         && request.time < resource.data.expiraEm
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assinatura'])
         && request.resource.data.status == 'assinado'
-        && request.resource.data.assinatura.keys().hasOnly(['nome', 'imagem', 'em', 'carimboEm', 'ip', 'aparelho', 'selo'])
+        && request.resource.data.assinatura.keys().hasOnly(['nome', 'imagem', 'em', 'carimboEm', 'ip', 'aparelho', 'selo', 'codigo', 'cpf'])
         && request.resource.data.assinatura.em == request.time
         && request.resource.data.assinatura.imagem in ['autoriza', 'nao']
         && request.resource.data.assinatura.nome is string && request.resource.data.assinatura.nome.size() >= 5 && request.resource.data.assinatura.nome.size() <= 120
         && request.resource.data.assinatura.ip is string && request.resource.data.assinatura.ip.size() <= 64
         && request.resource.data.assinatura.aparelho is string && request.resource.data.assinatura.aparelho.size() <= 300
         && request.resource.data.assinatura.selo is string && request.resource.data.assinatura.selo.size() == 64
-        && request.resource.data.assinatura.carimboEm is string && request.resource.data.assinatura.carimboEm.size() <= 30;
+        && request.resource.data.assinatura.carimboEm is string && request.resource.data.assinatura.carimboEm.size() <= 30
+        && (!('codigo' in request.resource.data.assinatura) || request.resource.data.assinatura.codigo.matches('^[A-HJ-NP-Z2-9]{12}$'))
+        && (!('cpf' in request.resource.data.assinatura) || (request.resource.data.assinatura.cpf is string && request.resource.data.assinatura.cpf.size() <= 20));
       allow delete: if superadmin() || membro(resource.data.academiaId);
+    }
+
+    // Registro público do aceite para a página /validar/: lido só por quem tem o código (sem listar),
+    // criado uma vez no aceite e nunca alterado. O selo é conferido pelo servidor (api/validar.php).
+    match /validacoes/{codigo} {
+      allow get: if codigo.matches('^[A-HJ-NP-Z2-9]{12}$');
+      allow create: if codigo.matches('^[A-HJ-NP-Z2-9]{12}$')
+        && request.resource.data.keys().hasOnly(['academia', 'numero', 'nome', 'cpf', 'em', 'hash', 'selo'])
+        && request.resource.data.keys().hasAll(['academia', 'numero', 'nome', 'cpf', 'em', 'hash', 'selo'])
+        && request.resource.data.academia is string && request.resource.data.academia.size() <= 120
+        && request.resource.data.numero is string && request.resource.data.numero.size() <= 40
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 120
+        && request.resource.data.cpf is string && request.resource.data.cpf.size() <= 20
+        && request.resource.data.em is string && request.resource.data.em.size() <= 30
+        && request.resource.data.hash is string && request.resource.data.hash.size() == 64
+        && request.resource.data.selo is string && request.resource.data.selo.size() == 64;
     }
 
     // Qualquer outro caminho: negado (é o padrão do Firestore, deixado explícito).

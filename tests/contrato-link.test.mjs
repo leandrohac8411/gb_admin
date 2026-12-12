@@ -66,7 +66,7 @@ test("revisão 1: a hora carimbada pelo servidor fica guardada (o selo pode ser 
   aplicarAssinatura(ct, a, { token: "T", status: "assinado", assinatura: { nome: "Leo Lima", imagem: "autoriza", em: "2026-12-11T17:32:01.000Z", carimboEm: "2026-12-11T17:32:00Z", ip: "1.1.1.1", aparelho: "x", selo: "s".repeat(64) } });
   assert.equal(ct.assinatura.carimboEm, "2026-12-11T17:32:00Z");
   const r = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
-  assert.match(r, /assinatura\.keys\(\)\.hasOnly\(\['nome', 'imagem', 'em', 'carimboEm', 'ip', 'aparelho', 'selo'\]\)/);
+  assert.match(r, /assinatura\.keys\(\)\.hasOnly\(\['nome', 'imagem', 'em', 'carimboEm', 'ip', 'aparelho', 'selo', 'codigo', 'cpf'\]\)/);
   assert.ok(readFileSync("js/contrato/app.js", "utf8").includes("carimboEm"));
 });
 

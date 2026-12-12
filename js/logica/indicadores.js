@@ -2,11 +2,12 @@
 import { segundaDaSemana, somarDias, diaSemana } from "./datas.js";
 import { aptidao, passaParaAdulto } from "./graduacao.js";
 import { inadimplentes } from "./financeiro.js";
+import { presencasQueContam } from "./aula-livre.js";
 
 const mesAnterior = comp => { let [a, m] = comp.split("-").map(Number); m--; if (m < 1) { m = 12; a--; } return `${a}-${String(m).padStart(2, "0")}`; };
 
 export function resumoDashboard(dados, hojeISO) {
-  const { alunos, checkins, mensalidades, turmas } = dados;
+  const { alunos, mensalidades, turmas } = dados, checkins = presencasQueContam(dados);
   const comp = hojeISO.slice(0, 7), compAnt = mesAnterior(comp), dia = hojeISO.slice(8);
   const ativos = alunos.filter(a => a.status === "ativo");
 

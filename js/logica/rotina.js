@@ -2,6 +2,7 @@
 // e linha do tempo (o que aconteceu na academia), tudo tirado dos próprios dados.
 import { diaSemana, diasEntre, segundaDaSemana, somarDias } from "./datas.js";
 import { nomeFaixa } from "../ui/faixa.js";
+import { presencasQueContam } from "./aula-livre.js";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const mesTexto = comp => MESES[Number(comp.slice(5, 7)) - 1] || comp;
@@ -21,7 +22,7 @@ export function rotina(dados, hojeISO) {
 
   // Semana: quem está há 14 dias ou mais sem treinar; conta como feito quem ganhou uma anotação nesta semana.
   const ultimo = {};
-  for (const c of dados.checkins) if (c.data <= hojeISO && (!ultimo[c.alunoId] || c.data > ultimo[c.alunoId])) ultimo[c.alunoId] = c.data;
+  for (const c of presencasQueContam(dados)) if (c.data <= hojeISO && (!ultimo[c.alunoId] || c.data > ultimo[c.alunoId])) ultimo[c.alunoId] = c.data;
   const sumidos = ativos.filter(a => diasEntre(ultimo[a.id] || a.desde, hojeISO) >= 14);
   const contatados = new Set((dados.acompanhamentos || []).filter(x => x.data >= seg && x.data <= hojeISO).map(x => x.alunoId));
 

@@ -7,6 +7,7 @@ import { cabecalho, nomeProfessor, DIAS_CURTOS, DIAS_LONGOS } from "./comum.js";
 import { publicoKids } from "../dados-ficticios.js";
 import { temaDaAula, diaDeReferencia } from "../logica/tema.js";
 import { pontaPrograma } from "../ui/faixa.js";
+import { ehAulaLivre } from "../logica/aula-livre.js";
 
 const estado = { semana: 0, filtro: "Todas" };
 
@@ -27,6 +28,7 @@ function abrirFormTurma(store, turma, aoSalvar) {
         <div class="field" id="t-idades2"${kids ? "" : " hidden"}><label for="t-imax">Idade máxima</label><input class="input" type="number" min="3" max="17" id="t-imax" value="${esc(t.idadeMax ?? 6)}"></div>
         <div class="field cheio"><label for="t-modelo">Modelo de aula (roteiro)</label><select class="input" id="t-modelo"><option value="">Sem modelo</option>${(d.modelosAula || []).map(m => `<option value="${esc(m.id)}"${t.modeloAulaId === m.id ? " selected" : ""}>${esc(m.nome)}</option>`).join("")}</select></div>
         <div class="field cheio"><label for="t-prof">Professor</label><select class="input" id="t-prof">${d.professores.map(p => `<option value="${p.id}"${t.professorId === p.id ? " selected" : ""}>${esc(p.nome)}</option>`).join("")}</select></div>
+        <label class="check cheio"><input type="checkbox" id="t-livre"${t.livre ? " checked" : ""}> Aula livre (ex.: sábado): o professor posta a foto e marca quem estava, mas a presença não conta</label>
         <p class="aviso cheio" id="t-erro" hidden></p>
         <div class="acoes cheio"><button type="button" class="btn ghost" id="t-cancelar">Cancelar</button><button class="btn" type="submit">${nova ? "Criar turma" : "Salvar"}</button></div>
         ${nova ? "" : `<button type="button" class="link cheio" id="t-excluir" style="justify-self:center">Excluir turma</button>`}
@@ -58,7 +60,7 @@ function abrirFormTurma(store, turma, aoSalvar) {
         : kids && !(Number.isInteger(imin) && Number.isInteger(imax) && imin >= 3 && imax <= 17 && imin <= imax) ? "Idades entre 3 e 17 anos, mínima menor ou igual à máxima."
         : d.turmas.some(x => x !== turma && x.diaSemana === diaSemana && x.horario === horario) ? "Já existe uma turma nesse dia e horário." : "";
       if (falha) { erro.textContent = falha; erro.hidden = false; return; }
-      const campos = { diaSemana, horario, programa, professorId: el.querySelector("#t-prof").value, modeloAulaId: el.querySelector("#t-modelo").value || undefined, categoria: kids ? "kids" : "adulto",
+      const campos = { diaSemana, horario, programa, professorId: el.querySelector("#t-prof").value, modeloAulaId: el.querySelector("#t-modelo").value || undefined, categoria: kids ? "kids" : "adulto", livre: el.querySelector("#t-livre").checked || undefined,
         ...(kids ? { idadeMin: imin, idadeMax: imax, publico: publicoKids(imin, imax) } : { idadeMin: undefined, idadeMax: undefined, publico: undefined }) };
       if (nova) d.turmas.push({ id: store.novoId("t"), ...campos, duracaoMin: kids ? 50 : 60 });
       else {
@@ -87,7 +89,7 @@ export default {
     const experimentais = (t, data) => d.prospects.filter(p => p.etapa === "experimental" && p.experimental?.turmaId === t.id && p.experimental?.data === data).length;
     const cartao = (t, data, comHora) => `<button class="turma${t.categoria === "kids" ? " kids" : ""}" data-id="${esc(t.id)}" data-data="${data}">
         <div class="turma-cab"><span>${comHora ? `<b class="hora">${horaTexto(t.horario)}</b> · ` : ""}${esc(nomeProfessor(d, t.professorId))}</span>${pontaPrograma(t.programa)}</div>
-        <div class="turma-corpo">${t.publico ? `<small>${esc(t.publico)}</small>` : ""}
+        <div class="turma-corpo">${ehAulaLivre(t) ? `<small class="tag-livre">Aula livre</small>` : ""}${t.publico ? `<small>${esc(t.publico)}</small>` : ""}
         ${(() => { const ts = temaDaAula(d, t, data), varias = ts.length > 1; return ts.map(x => `<small class="tema-aula" title="${esc(x.programa)} · semana ${esc(x.semana)} · Aula ${esc(x.aula)}: ${esc(x.tema)}">${varias ? `${t.programa === "GB1+GB2" ? esc(x.programa) + " " : ""}${esc(x.aula)}: ` : ""}${esc(x.tema)}</small>`).join(""); })()}
         <small>${data <= hoje ? `${contagem[t.id + data] || 0} check-ins` : "—"}${(d.fotosAula || []).some(f => f.turmaId === t.id && f.data === data) ? " · 📸 foto" : ""}</small>
         ${experimentais(t, data) ? `<span class="pill ok" style="align-self:flex-start">+${experimentais(t, data)} experimental</span>` : ""}</div></button>`;

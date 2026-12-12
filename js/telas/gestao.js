@@ -17,6 +17,7 @@ import { professorTreina } from "../logica/professor-aluno.js";
 import { valorReais } from "../logica/regras-cadastro.js";
 import { emailValido } from "../logica/portal.js";
 import { excluirProfessor } from "../logica/escala.js";
+import { presencasQueContam } from "../logica/aula-livre.js";
 
 const PROGRAMAS = ["GB1", "GB2", "Kids"];
 
@@ -200,7 +201,8 @@ export const acompanhamentos = {
   montar(el, params, ctx) {
     const { store } = ctx, d = store.dados, hoje = hojeISO(), alunos = porId(d.alunos);
     const ativos = d.alunos.filter(a => a.status === "ativo" && daAba(a));
-    const info = ativos.map(a => ({ a, ult: ultimoTreino(a.id, d.checkins), n30: aulas30(a.id, d.checkins, hoje), apt: aptidao(a, d.checkins, hoje) }));
+    const conta = presencasQueContam(d);
+    const info = ativos.map(a => ({ a, ult: ultimoTreino(a.id, conta), n30: aulas30(a.id, conta, hoje), apt: aptidao(a, conta, hoje) }));
     const grupos = {
       Sumidos: info.filter(x => (x.ult ? diasEntre(x.ult, hoje) : diasEntre(x.a.desde, hoje)) >= 14).sort((x, y) => (x.ult || "").localeCompare(y.ult || "")),
       "Frequência baixa": info.filter(x => x.n30 >= 1 && x.n30 <= 4 && x.ult && diasEntre(x.ult, hoje) < 14).sort((x, y) => x.n30 - y.n30),

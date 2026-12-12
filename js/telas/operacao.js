@@ -16,6 +16,7 @@ import { acaoAoSoltar } from "../logica/prospects.js";
 import { telWhats, botaoWhats } from "../ui/whats.js";
 import { valorReajustado } from "../logica/familia.js";
 import { COBRANCAS, cobrancaDoPlano } from "../logica/cobranca.js";
+import { presencasQueContam } from "../logica/aula-livre.js";
 
 const erroEm = (el, sel, msg) => { const e = el.querySelector(sel); e.textContent = msg; e.hidden = false; };
 const opcoes = (lista, atual) => lista.map(v => Array.isArray(v) ? v : [v, v]).map(([v, t]) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(t)}</option>`).join("");
@@ -379,7 +380,7 @@ export const relatorios = {
   montar(el, params, ctx) {
     const { store } = ctx, d = store.dados, hoje = hojeISO();
     const alunosAba = d.alunos.filter(daAba), ids = new Set(alunosAba.map(a => a.id));
-    const turmasAba = d.turmas.filter(t => (t.categoria || "adulto") === aba()), checkinsAba = d.checkins.filter(c => ids.has(c.alunoId));
+    const turmasAba = d.turmas.filter(t => (t.categoria || "adulto") === aba()), checkinsAba = presencasQueContam(d).filter(c => ids.has(c.alunoId));
     const porDia = presencaPorDia(checkinsAba, hoje, 30), porHora = presencaPorHorario(checkinsAba, turmasAba, hoje, 30);
     const top = ranking(checkinsAba, alunosAba, hoje, 10), receita = receitaPorPlano(alunosAba, d.planos).filter(r => r.alunos);
     const ativos = alunosAba.filter(a => a.status === "ativo");

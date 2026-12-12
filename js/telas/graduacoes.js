@@ -7,6 +7,7 @@ import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, REGRAS, REGRAS
 import { cabecalho, pessoa, faixaCelula, porId, aba, daAba, abasCategoria, ligarAbas, anosTexto, estrelas } from "./comum.js";
 import { mediaComportamento } from "../logica/familia.js";
 import { abrirFormAluno } from "./alunos.js";
+import { presencasQueContam } from "../logica/aula-livre.js";
 
 const estado = { aba: "Aptos", sel: new Set() };
 
@@ -35,7 +36,7 @@ export default {
   montar(el, params, ctx) {
     const { store } = ctx, d = store.dados, hoje = hojeISO(), kids = aba() === "kids", R = kids ? REGRAS_KIDS : REGRAS;
     const ativos = d.alunos.filter(a => a.status === "ativo" && daAba(a));
-    const lista = ativos.map(a => ({ a, apt: aptidao(a, d.checkins, hoje) }));
+    const lista = ativos.map(a => ({ a, apt: aptidao(a, presencasQueContam(d), hoje) }));
     const aptos = lista.filter(x => x.apt.tipo).sort((x, y) => (x.apt.tipo === "faixa" ? -1 : 0) - (y.apt.tipo === "faixa" ? -1 : 0) || y.apt.aulas - x.apt.aulas);
     const viramAdultos = kids ? ativos.filter(a => passaParaAdulto(a, hoje)) : [];
     const faixas = faixasDe(aba());
@@ -96,7 +97,7 @@ export default {
     el.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { estado.aba = b.dataset.sub; ctx.redesenhar(); });
     el.querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = () => ctx.ir(`aluno/${encodeURIComponent(tr.dataset.id)}`));
     el.querySelectorAll("[data-graduar]").forEach(b => b.onclick = async () => {
-      const a = d.alunos.find(x => x.id === b.dataset.graduar), apt = aptidao(a, d.checkins, hoje);
+      const a = d.alunos.find(x => x.id === b.dataset.graduar), apt = aptidao(a, presencasQueContam(d), hoje);
       if (!apt.tipo) return;
       const texto = apt.tipo === "faixa" ? `${a.nome} passa para a faixa ${nomeFaixa(apt.proximaFaixa).toLowerCase()}.` : `${a.nome} recebe o ${a.graus + 1}º grau na faixa ${nomeFaixa(a.faixa).toLowerCase()}.`;
       if (!await perguntar("Confirmar graduação?", texto, "Graduar", "Cancelar")) return;

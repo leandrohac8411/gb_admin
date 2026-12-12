@@ -32,7 +32,7 @@ export default {
           ${a.fotoId ? "" : `<input type="file" accept="image/*" hidden data-up="${a.id}">`}</label>
         <a href="#aula/${a.id}" style="color:inherit;text-decoration:none;min-width:0">
           <h5>${esc(tituloDaAula(a, e.curriculo, e.ancoras, { curto: true }))}</h5>
-          <small>${[dataCurta(a.data), semanaDaAula(a, e.ancoras)].filter(Boolean).map(esc).join(" · ")}</small>
+          <small>${[dataCurta(a.data), semanaDaAula(a, e.ancoras), a.livre ? "Aula livre" : ""].filter(Boolean).map(esc).join(" · ")}</small>
         </a>${notaDaAula(a) ? `<span class="dif nota-n${notaDaAula(a)}" title="Nota da aula: ${NOTAS[notaDaAula(a) - 1].nome}">${notaDaAula(a)}</span>` : ""}</div>`;
     }).join("");
 

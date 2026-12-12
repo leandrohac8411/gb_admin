@@ -4,6 +4,7 @@ import { inadimplentes } from "./financeiro.js";
 import { aptidao } from "./graduacao.js";
 import { varsParaContato } from "./modelos.js";
 import { dataLonga } from "../ui/util.js";
+import { presencasQueContam } from "./aula-livre.js";
 
 export const PUBLICOS = [
   ["ativos", "Todos os alunos ativos"], ["aniversariantes", "Aniversariantes do mês"], ["atrasados", "Mensalidade atrasada"],
@@ -31,9 +32,9 @@ export function publico(chave, d, hojeISO) {
   else if (chave === "responsaveis") lista = ativos.filter(a => a.categoria === "kids");
   else if (chave === "aniversariantes") lista = ativos.filter(a => a.nascimento && a.nascimento.slice(5, 7) === hojeISO.slice(5, 7));
   else if (chave === "atrasados") { const ids = new Set(inadimplentes(d.mensalidades, d.alunos, hojeISO)); lista = ativos.filter(a => ids.has(a.id)); }
-  else if (chave === "sumidos") lista = ativos.filter(a => { const u = ultimo(a.id, d.checkins); return u ? diasEntre(u, hojeISO) >= 14 : diasEntre(a.desde, hojeISO) >= 14; });
+  else if (chave === "sumidos") lista = ativos.filter(a => { const u = ultimo(a.id, presencasQueContam(d)); return u ? diasEntre(u, hojeISO) >= 14 : diasEntre(a.desde, hojeISO) >= 14; });
   else if (chave === "novos") lista = ativos.filter(a => diasEntre(a.desde, hojeISO) <= 30);
-  else if (chave === "aptos") lista = ativos.filter(a => aptidao(a, d.checkins, hojeISO).tipo);
+  else if (chave === "aptos") lista = ativos.filter(a => aptidao(a, presencasQueContam(d), hojeISO).tipo);
   else if (chave === "prospects") {
     const academia = d.config?.academia?.nome || "academia";
     return (d.prospects || []).filter(p => ["novo", "contato", "experimental"].includes(p.etapa))

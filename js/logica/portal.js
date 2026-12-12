@@ -6,6 +6,7 @@ import { medalhasDoAluno } from "./eventos.js";
 import { espelhoEventos, eventosDoAluno } from "./portal-eventos.js";
 import { hojeISO as hojeAgora } from "./datas.js";
 import { espelhoFinanceiro } from "./portal-financeiro.js";
+import { presencasQueContam } from "./aula-livre.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Logo da academia (Configurações): imagem PNG/JPEG/WebP em data URL, até ~200 KB.
@@ -64,7 +65,7 @@ export function espelhoAluno(d, aluno, hojeISO) {
     foto: fotoDoRosto(d.rostos?.get?.(aluno.id)?.mini),
     faixa: aluno.faixa, graus: Number(aluno.graus) || 0,
     desdeFaixa: aluno.desdeFaixa || "", ultimaGraduacao: aluno.ultimaGraduacao || "",
-    presencas, proximoPasso: aptidao(aluno, d.checkins || [], hojeISO),
+    presencas, proximoPasso: aptidao(aluno, presencasQueContam(d), hojeISO),
     // Aulas da faixa até a próxima, pela regra da academia (Configurações): 4 graus + a troca de faixa.
     metaFaixa: planoDaFaixa(aluno.faixa)?.aulasFaixa ?? null,
     // Medalhas dos campeonatos registrados na página do evento (ouro, prata e bronze).
@@ -97,7 +98,7 @@ export function espelhoGrade(d, hoje = hojeAgora()) {
   for (const t of d.turmas || []) {
     const kids = (t.categoria || "adulto") === "kids";
     if (!kids && (t.categoria || "adulto") !== "adulto") continue;
-    (kids ? turmasKids : turmas)[t.id] = { diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: profs[t.professorId] || "", modeloAulaId: t.modeloAulaId || "", aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60 };
+    (kids ? turmasKids : turmas)[t.id] = { diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: profs[t.professorId] || "", modeloAulaId: t.modeloAulaId || "", aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60, ...(t.livre === true ? { livre: true } : {}) };
   }
   return { turmas, turmasKids, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [], modelosAula: d.modelosAula || [],
     academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo), endereco: d.config?.academia?.endereco || "", pix: pixValido(d.config?.pix) },

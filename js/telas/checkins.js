@@ -12,6 +12,7 @@ import { fonteDoPainel } from "../logica/fonte-foto.js";
 import { temaDaAula } from "../logica/tema.js";
 import { secoesDaAula } from "../logica/folha.js";
 import { cabecalho, etiquetaPrograma, nomeProfessor, pessoa, faixaCelula, porId, DIAS_LONGOS, aba, daAba, abasCategoria, ligarAbas, definirAba } from "./comum.js";
+import { ehAulaLivre, ROTULO_AULA_LIVRE } from "../logica/aula-livre.js";
 
 const estado = { data: null, turmaId: null };
 // Painel logado: fotos da aula guardadas no banco (coleção "fotos"), buscadas por dia e lembradas aqui.
@@ -86,7 +87,7 @@ export default {
         <button class="btn sec peq" id="dia-prox" aria-label="Próximo dia"${data >= hoje ? " disabled" : ""}>›</button>
         ${data !== hoje ? '<button class="link" id="dia-hoje">Hoje</button>' : ""}</div></div>`) +
       abasCategoria(d) +
-      `<div class="card">${turmas.length || orfaos.length ? `<div class="k" style="margin-bottom:8px">Escolha a aula</div><div class="aulas-dia" id="turmas">${turmas.map(t => `<button class="aula-opcao${t.id === estado.turmaId ? " on" : ""}" data-id="${esc(t.id)}" aria-pressed="${t.id === estado.turmaId}"><span class="ao-topo"><b>${horaTexto(t.horario)}</b><span class="ao-prog">${esc(t.programa === "GB1+GB2" ? "GB1 + GB2" : t.programa || "")}</span></span><small>${esc(nomeProfessor(d, t.professorId))}${t.publico ? ` · ${esc(t.publico)}` : ""}</small><small class="ao-pres">${(n => `${n} ${n === 1 ? "presente" : "presentes"}`)(doDia.filter(c => c.turmaId === t.id).length)}${fotosDia.some(f => f.turmaId === t.id && f.data === data) ? " · foto" : ""}</small></button>`).join("")}${orfaos.length ? `<button class="aula-opcao${estado.turmaId === "outras" ? " on" : ""}" data-id="outras"><span class="ao-topo"><b>Turmas antigas</b></span><small>${orfaos.length} presenças</small></button>` : ""}</div>`
+      `<div class="card">${turmas.length || orfaos.length ? `<div class="k" style="margin-bottom:8px">Escolha a aula</div><div class="aulas-dia" id="turmas">${turmas.map(t => `<button class="aula-opcao${t.id === estado.turmaId ? " on" : ""}" data-id="${esc(t.id)}" aria-pressed="${t.id === estado.turmaId}"><span class="ao-topo"><b>${horaTexto(t.horario)}</b><span class="ao-prog">${esc(t.programa === "GB1+GB2" ? "GB1 + GB2" : t.programa || "")}</span></span><small>${esc(nomeProfessor(d, t.professorId))}${t.publico ? ` · ${esc(t.publico)}` : ""}</small>${ehAulaLivre(t) ? `<small class="tag-livre">Aula livre</small>` : ""}<small class="ao-pres">${(n => `${n} ${n === 1 ? "presente" : "presentes"}`)(doDia.filter(c => c.turmaId === t.id).length)}${fotosDia.some(f => f.turmaId === t.id && f.data === data) ? " · foto" : ""}</small></button>`).join("")}${orfaos.length ? `<button class="aula-opcao${estado.turmaId === "outras" ? " on" : ""}" data-id="outras"><span class="ao-topo"><b>Turmas antigas</b></span><small>${orfaos.length} presenças</small></button>` : ""}</div>`
         : `<div class="vazio">Sem aulas em ${DIAS_LONGOS[diaSemana(data)].toLowerCase()}.</div>`}</div>
       ${estado.turmaId === "outras" ? `<div class="card"><div class="card-cab"><div><h3>Turmas antigas</h3><small>presenças de turmas que mudaram de dia ou foram excluídas</small></div></div>${presentes.map(c => { const a = alunos[c.alunoId]; return `<div class="lista"><div>${a ? pessoa(a) : "Aluno removido"}<span class="hora" style="margin-left:auto">${horaTexto(c.hora)}</span></div></div>`; }).join("")}</div>` : ""}
       ${turma ? (() => { const vis = d.prospects.filter(p => p.etapa === "experimental" && p.experimental?.turmaId === turma.id && p.experimental?.data === data);
@@ -119,7 +120,7 @@ export default {
                 return `<li><span class="pa-hora">${hora(ini)}</span><span class="pa-bloco"><b>${esc(b.nome)}</b><span class="pa-barra"><i style="width:${Math.max(4, Math.round((Number(b.min) || 0) / totalMin * 100))}%"></i></span></span><span class="pa-min">${b.min} min</span></li>`; }).join("")}</ol></div>`;
           })() : ""}
         </div>` : ""; })() : ""}
-      ${turma ? `<div class="card"><div class="card-cab cab-presenca"><div><h3>${horaTexto(turma.horario)} · ${etiquetaPrograma(turma.programa)}</h3><small>Prof. ${esc(nomeProfessor(d, turma.professorId))} · ${presentes.length} presente${presentes.length === 1 ? "" : "s"}</small></div>
+      ${turma ? `<div class="card"><div class="card-cab cab-presenca"><div><h3>${horaTexto(turma.horario)} · ${etiquetaPrograma(turma.programa)}</h3><small>Prof. ${esc(nomeProfessor(d, turma.professorId))} · ${presentes.length} presente${presentes.length === 1 ? "" : "s"}</small>${ehAulaLivre(turma) ? `<p class="aviso-livre">${ROTULO_AULA_LIVRE}: a foto e a chamada ficam registradas, mas não contam para graduação, frequência e metas.</p>` : ""}</div>
           <button class="btn" id="registrar">${icone("checkins")}Registrar presença</button></div>
         ${presentes.length ? `<table class="tabela resp presentes"><thead><tr><th>Aluno</th><th>Faixa</th><th>Hora</th><th></th></tr></thead><tbody>${presentes.map(c => {
           const a = alunos[c.alunoId];

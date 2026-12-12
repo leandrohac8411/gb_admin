@@ -6,6 +6,7 @@ import { aulasNosUltimos } from "./relatorios.js";
 import { contratanteDe } from "./contratante.js";
 import { formatarCpf, formatarCnpj } from "./documentos-br.js";
 import { cobrancaDoPlano } from "./cobranca.js";
+import { presencasQueContam } from "./aula-livre.js";
 
 export const CAMPOS = ["nome", "primeiro", "crianca", "faixa", "plano", "valor", "desde", "data", "academia", "aulas30", "telefone",
   "contratante", "cpf", "endereco", "email", "aluno", "nascimento", "vencimento", "forma", "imagem", "cnpj", "enderecoAcademia", "responsavelAcademia", "cidade"];
@@ -19,7 +20,7 @@ export function varsDoAluno(a, d, hojeISO) {
   return {
     nome: a.nome, primeiro: a.nome.split(" ")[0], faixa: nomeFaixa(a.faixa).toLowerCase(), plano: plano?.nome || a.plano,
     valor: reais(a.valor), desde: dataLonga(a.desde), data: dataLonga(hojeISO), academia: d.config?.academia?.nome || "academia",
-    aulas30: String(aulasNosUltimos(a.id, d.checkins, hojeISO, 30)), telefone: a.telefone || "", crianca: ""
+    aulas30: String(aulasNosUltimos(a.id, presencasQueContam(d), hojeISO, 30)), telefone: a.telefone || "", crianca: ""
   };
 }
 

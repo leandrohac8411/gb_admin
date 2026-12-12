@@ -56,6 +56,7 @@ export default {
     const aluno = a => `<div class="pp-aluno"><span class="pp-av">${esc(iniciais(a.nome))}</span><div><b>${esc(a.nome)}</b><span class="pp-etqs">${etiquetasHTML(a.etiquetas)}</span></div></div>`;
     el.innerHTML = `<a class="pp-voltar" href="#inicio">‹ Voltar</a>
       <section class="card pp-prox">${cabAula(aula)}
+        ${aula.turma?.livre ? `<p class="pp-assunto"><b>Aula livre:</b> tire a foto e marque quem estava; fica registrado, mas não conta como presença.</p>` : ""}
         <small class="muted">${minha ? "Aula sua" : aula.professorId ? `Professor: ${esc(e.nomeProfessor(aula.professorId))}` : "Aula em aberto"}</small>
         ${temasHTML(e, aula)}
         ${assunto ? `<p class="pp-assunto"><b>Assunto extra:</b> ${esc(assunto)}</p>` : ""}

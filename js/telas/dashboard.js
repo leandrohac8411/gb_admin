@@ -9,6 +9,7 @@ import { icone } from "../menu.js";
 import { rotina, linhaDoTempo, TIPOS_TEMPO } from "../logica/rotina.js";
 import { cabecalho, nomeProfessor } from "./comum.js";
 import { limiteDoStore } from "../logica/academia.js";
+import { presencasQueContam } from "../logica/aula-livre.js";
 
 const estado = { semanas: 8, tipo: "", limite: 25 };
 const IC_TEMPO = { checkin: "checkins", pagamento: "financeiro", graduacao: "graduacoes", matricula: "alunos", outros: "relogio" };
@@ -54,7 +55,7 @@ export default {
     // Referência de lotação: o maior número de presentes que a turma já teve.
     const recorde = t => {
       const porDia = {};
-      for (const c of d.checkins) if (c.turmaId === t.id) porDia[c.data] = (porDia[c.data] || 0) + 1;
+      for (const c of presencasQueContam(d)) if (c.turmaId === t.id) porDia[c.data] = (porDia[c.data] || 0) + 1;
       return Math.max(1, ...Object.values(porDia));
     };
 

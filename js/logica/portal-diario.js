@@ -3,7 +3,7 @@
 import { aulaPrevista } from "./ciclo.js";
 
 export const LIMITE_AULA = 20000; // caracteres do texto de cada aula no banco (a regra confere)
-const CAMPOS_FIXOS = ["id", "turmaId", "data", "fotoId", "fotoMini", "criadoEm"];
+const CAMPOS_FIXOS = ["id", "turmaId", "data", "fotoId", "fotoMini", "criadoEm", "livre"];
 
 export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs, kids = false }) {
   // Perfil de criança (família): só as turmas kids; adulto: só as adultas.
@@ -41,7 +41,8 @@ export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs,
       tecnicas: [], rolaSofri: [], dificuldade: null, aprendi: "", revisar: "",
       local: { verificado: true }
     };
-    return { ...base, ...(escrito[id] || {}), id, turmaId: x.turmaId, data: x.data, fotoId: `aula:${id}` };
+    // Aula livre (ex.: sábado): fica no Diário, mas não conta nas metas (vem da turma, nunca do que o aluno gravou).
+    return { ...base, ...(escrito[id] || {}), id, turmaId: x.turmaId, data: x.data, fotoId: `aula:${id}`, livre: t?.livre === true };
   });
   const roteiros = Object.fromEntries((g?.modelosAula || []).map(m => [m.id, m.blocos || []]));
   return { perfil, aulas, grade, curriculo, ancoras, roteiros };

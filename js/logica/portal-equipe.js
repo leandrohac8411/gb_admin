@@ -9,6 +9,7 @@ import { nomesRecentes, registrarConvidados, prospectsDeConvidados } from "./con
 import { pagamentosDoProfessor } from "./fechamento.js";
 import { medalhasDoAluno } from "./eventos.js";
 import { feedbackDoProfessor } from "./feedback-aula.js";
+import { presencasQueContam } from "./aula-livre.js";
 
 export const DIAS_SUMIDO = 14, DIAS_AGENDA = 28, DIAS_ESCALA_ANTES = 90, DIAS_PRESENCAS = 90, DIAS_TROCAS = 60;
 
@@ -18,7 +19,8 @@ export const espelhoAcessoProfessor = (p, academiaId) => ({ professorId: p.id, n
 export function espelhoEquipe(d, hojeISO) {
   const professores = Object.fromEntries((d.professores || []).map(p => [p.id, { nome: p.nome, programas: Array.isArray(p.programas) ? [...p.programas] : [] }]));
   const turmas = Object.fromEntries((d.turmas || []).map(t => [t.id, { diaSemana: t.diaSemana, horario: t.horario, programa: t.programa,
-    categoria: t.categoria || "adulto", professorId: t.professorId || null, aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60 }]));
+    categoria: t.categoria || "adulto", professorId: t.professorId || null, aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60,
+    ...(t.livre === true ? { livre: true } : {}) }]));
   const de = somarDias(hojeISO, -DIAS_ESCALA_ANTES), ate = somarDias(hojeISO, DIAS_AGENDA), escala = {};
   for (const x of d.aulasDadas || []) {
     if (x.data < de || x.data > ate || (!x.aberta && !x.professorId)) continue;
@@ -93,12 +95,12 @@ function categoriasDo(d, p) {
 }
 
 export function espelhoProfessor(d, p, hojeISO) {
-  const cats = categoriasDo(d, p), checkins = d.checkins || [];
+  const cats = categoriasDo(d, p), checkins = d.checkins || [], contam = presencasQueContam(d);
   const alunos = {};
   for (const a of d.alunos || []) {
     if (a.status !== "ativo" || !cats.has(a.categoria || "adulto")) continue;
     alunos[a.id] = { nome: a.nome, faixa: a.faixa || "branca", graus: Number(a.graus) || 0, categoria: a.categoria || "adulto", status: a.status,
-      autorizaImagem: a.autorizaImagem === true, etiquetas: etiquetasDoAluno(a, checkins, hojeISO) };
+      autorizaImagem: a.autorizaImagem === true, etiquetas: etiquetasDoAluno(a, contam, hojeISO) };
   }
   const turmas = new Set((d.turmas || []).filter(t => cats.has(t.categoria || "adulto")).map(t => t.id));
   const desde = somarDias(hojeISO, -DIAS_PRESENCAS), presencas = {};

@@ -4,6 +4,8 @@ import { segundaDaSemana, somarDias, deISO, diasNoMes } from "./datas.js";
 import { notaDaAula } from "../../logica/feedback-aula.js";
 
 const fracaoDe = (feitas, meta) => (meta > 0 ? Math.min(1, feitas / meta) : 0);
+// Aula livre (ex.: sábado) não conta como presença nas metas; as horas de tatame contam.
+const contam = aulas => aulas.filter(a => !a.livre);
 
 export function ordenarAulas(aulas) {
   return [...aulas].sort((a, b) =>
@@ -15,20 +17,20 @@ export function numeroDaAula(aulas, id) {
 }
 
 export function progressoRoxa(aulas, metaAulasRoxa) {
-  const feitas = aulas.length;
+  const feitas = contam(aulas).length;
   return { feitas, meta: metaAulasRoxa, fracao: fracaoDe(feitas, metaAulasRoxa) };
 }
 
 export function progressoSemana(aulas, hojeISO, metaSemanal) {
   const ini = segundaDaSemana(hojeISO), fim = somarDias(ini, 6);
-  const feitas = aulas.filter(a => a.data >= ini && a.data <= fim).length;
+  const feitas = contam(aulas).filter(a => a.data >= ini && a.data <= fim).length;
   return { feitas, meta: metaSemanal, fracao: fracaoDe(feitas, metaSemanal) };
 }
 
 export function progressoMes(aulas, hojeISO, metaSemanal) {
   const { ano, mes } = deISO(hojeISO);
   const prefixo = hojeISO.slice(0, 7);
-  const feitas = aulas.filter(a => a.data.startsWith(prefixo)).length;
+  const feitas = contam(aulas).filter(a => a.data.startsWith(prefixo)).length;
   const meta = metaSemanal * Math.round(diasNoMes(ano, mes) / 7);
   return { feitas, meta, fracao: fracaoDe(feitas, meta) };
 }

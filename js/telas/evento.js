@@ -10,6 +10,7 @@ import { nomeFaixa } from "../ui/faixa.js";
 import { icone } from "../menu.js";
 import { cabecalho, pessoa, faixaCelula, porId, DIAS_LONGOS } from "./comum.js";
 import { formEvento, podeIr, pillPublico } from "./eventos.js";
+import { presencasQueContam } from "../logica/aula-livre.js";
 import {
   detalhe, gruposGraduacao, aplicarGraduacoes, categoriaSugerida, categoriaDe, MEDALHAS, EMOJI_MEDALHA,
   quadroMedalhas, gruposCampeonato, resumoPagamentos, precoAtual, textoLote, valorDoInscrito
@@ -22,7 +23,7 @@ const vazio = t => `<div class="vazio">${t}</div>`;
 
 // ---------- Conteúdo por tipo ----------
 function secaoGraduacao(ev, d, hoje) {
-  const g = gruposGraduacao(ev, d.alunos, d.checkins, hoje), liberado = ev.data <= hoje;
+  const g = gruposGraduacao(ev, d.alunos, presencasQueContam(d), hoje), liberado = ev.data <= hoje;
   const linha = (x, tipo, de, para, marcado) => `<tr><td class="cheia">${pessoa(x.aluno)}</td><td>${de}</td><td><b>${para}</b></td>
     <td class="num">${tipo ? `<label class="check"><input type="checkbox" data-grad="${esc(x.aluno.id)}" data-tipo="${tipo}"${x.proxima ? ` data-proxima="${esc(x.proxima)}"` : ""}${marcado ? " checked" : ""}${liberado ? "" : " disabled"}> Graduar</label>` : ""}</td></tr>`;
   const tabela = (titulo, sub, lista, montar) => `<div class="card"><div class="card-cab"><div><h3>${titulo}</h3><small>${sub}</small></div><span class="contador">${lista.length}</span></div>
@@ -88,7 +89,7 @@ function secaoInscricoes(ev, d, hoje, alunos) {
   const passado = ev.data < hoje, cheio = ev.inscritos.length >= ev.vagas, q = normalizar(estado.busca);
   const inscritos = ev.inscritos.map(id => alunos[id]).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const livres = d.alunos.filter(a => podeIr(ev, a) && !ev.inscritos.includes(a.id) && (!q || normalizar(a.nome).includes(q))).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).slice(0, 30);
-  const aptosFora = ev.tipo === "Graduação" ? d.alunos.filter(a => podeIr(ev, a) && !ev.inscritos.includes(a.id) && aptidao(a, d.checkins, hoje).tipo) : [];
+  const aptosFora = ev.tipo === "Graduação" ? d.alunos.filter(a => podeIr(ev, a) && !ev.inscritos.includes(a.id) && aptidao(a, presencasQueContam(d), hoje).tipo) : [];
   const espaco = ev.vagas - ev.inscritos.length;
   return `<aside class="card ev-inscricoes"><div class="card-cab"><h3>Inscritos</h3><span class="contador">${ev.inscritos.length}/${Number(ev.vagas)}</span></div>
     ${(ev.professores || []).length ? `<p class="muted" style="margin:0 0 8px;font-size:12.5px"><b>Professores que vão:</b> ${esc(ev.professores.map(id => d.professores.find(p => p.id === id)?.nome).filter(Boolean).map(n => "Prof. " + n).join(", "))} <small>(confirmaram pelo portal; não ocupam vaga)</small></p>` : ""}
@@ -106,7 +107,7 @@ function relatorio(ev, d, hoje, alunos) {
   const faixaTxt = a => `${nomeFaixa(a.faixa)}${a.graus ? ` · ${a.graus}º grau` : ""}`;
   let corpo = "";
   if (ev.tipo === "Graduação") {
-    const g = gruposGraduacao(ev, d.alunos, d.checkins, hoje);
+    const g = gruposGraduacao(ev, d.alunos, presencasQueContam(d), hoje);
     corpo = tabela("Troca de faixa", ["Nome", "Faixa atual", "Faixa nova", "Entregue"], g.faixa.map(x => [esc(x.aluno.nome), faixaTxt(x.aluno), nomeFaixa(x.proxima), caixa]))
       + tabela("Grau", ["Nome", "Faixa", "Grau novo", "Entregue"], g.grau.map(x => [esc(x.aluno.nome), faixaTxt(x.aluno), grauTexto(x.proximoGrau), caixa]))
       + (g.naoAptos.length ? tabela("Inscritos ainda não aptos", ["Nome", "Faixa", "Observação"], g.naoAptos.map(x => [esc(x.aluno.nome), faixaTxt(x.aluno), x.faltamAulas ? `faltam ${x.faltamAulas} aulas` : "aguardando o tempo"])) : "")
@@ -153,7 +154,7 @@ export default {
     let kpis = kpi("Inscritos", `${ev.inscritos.length}<small>/${Number(ev.vagas)}</small>`, ev.inscritos.length >= ev.vagas ? "vagas esgotadas" : `${ev.vagas - ev.inscritos.length} vagas livres`) + kpi("Quando", quando, `${DIAS_LONGOS[diaSemana(ev.data)]}, ${dataLonga(ev.data)}`);
     let secao;
     if (ev.tipo === "Graduação") {
-      const g = gruposGraduacao(ev, d.alunos, d.checkins, hoje);
+      const g = gruposGraduacao(ev, d.alunos, presencasQueContam(d), hoje);
       kpis += kpi("Troca de faixa", g.faixa.length, "aptos inscritos") + kpi("Grau", g.grau.length, `${g.graduados.length} já graduados`);
       secao = secaoGraduacao(ev, d, hoje);
     } else if (ev.tipo === "Campeonato") {
@@ -191,7 +192,7 @@ export default {
     if (busca) busca.oninput = () => { estado.busca = busca.value; const pos = busca.selectionStart; ctx.redesenhar(); const b = document.querySelector("#ev-busca"); b?.focus(); b?.setSelectionRange(pos, pos); };
     el.querySelector("#ev-aptos")?.addEventListener("click", () => {
       const espaco = ev.vagas - ev.inscritos.length;
-      const aptos = d.alunos.filter(a => podeIr(ev, a) && !ev.inscritos.includes(a.id) && aptidao(a, d.checkins, hoje).tipo);
+      const aptos = d.alunos.filter(a => podeIr(ev, a) && !ev.inscritos.includes(a.id) && aptidao(a, presencasQueContam(d), hoje).tipo);
       aptos.slice(0, espaco).forEach(a => inscrever(a.id)); salvar("Aptos inscritos");
     });
     el.querySelectorAll("[data-tirar]").forEach(b => b.onclick = async () => {

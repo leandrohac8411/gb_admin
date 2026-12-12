@@ -19,6 +19,7 @@ import { cartaoRosto, ligarCartaoRosto } from "./rosto.js";
 import { cartaoPortal, ligarCartaoPortal } from "./portal-cartao.js";
 import { verContrato } from "./contrato-folha.js";
 import { loginDoAluno } from "../logica/portal.js";
+import { presencasQueContam, ehAulaLivre } from "../logica/aula-livre.js";
 
 
 const MOTIVOS = ["Mudança", "Financeiro", "Lesão", "Horário", "Falta de tempo", "Insatisfação", "Outro"];
@@ -39,7 +40,7 @@ export default {
     const lista = faixasDe(a.categoria), proximaCor = lista[lista.indexOf(a.faixa) + 1];
     const minMeses = kids ? R.mesesMinFaixa : null;
     const turmaKids = kids ? d.turmas.filter(t => t.categoria === "kids" && anos >= t.idadeMin && Math.min(anos, 15) <= t.idadeMax && t.idadeMax - t.idadeMin < 11)[0] : null;
-    const n30 = aulas30(a.id, d.checkins, hoje), apt = aptidao(a, d.checkins, hoje), prog = progressoGraduacao(a, apt);
+    const n30 = aulas30(a.id, presencasQueContam(d), hoje), apt = aptidao(a, presencasQueContam(d), hoje), prog = progressoGraduacao(a, apt);
     const devendo = inadimplentes(d.mensalidades, d.alunos, hoje).includes(a.id);
     const turmas = porId(d.turmas);
     const mens = d.mensalidades.filter(m => m.alunoId === a.id).sort((x, y) => y.competencia.localeCompare(x.competencia)).slice(0, 4);
@@ -117,7 +118,7 @@ export default {
             ${c.status === "assinado" ? '<span class="pill ok">Assinado</span>' : '<span class="pill alerta">Pendente</span>'}<button class="btn sec peq" data-contrato="${esc(c.id)}">Ver</button></div>`).join("")}</div>`
             : '<div class="vazio">Nenhum contrato.</div>'}</div>`)((d.contratos || []).filter(c => c.alunoId === a.id).sort((x, y) => String(y.emissao).localeCompare(String(x.emissao))))}
         <div class="card"><div class="card-cab"><h3>Últimos check-ins</h3><small>${d.checkins.filter(c => c.alunoId === a.id).length} no total</small></div>
-          ${ultimos.length ? `<div class="lista">${ultimos.map(c => { const t = turmas[c.turmaId]; return `<div><span class="hora">${horaTexto(c.hora)}</span><div class="cresce"><b>${dataCurta(c.data)}</b><small>${t ? DIAS_CURTOS[t.diaSemana] : ""}</small></div>${t ? etiquetaPrograma(t.programa) : ""}</div>`; }).join("")}</div>`
+          ${ultimos.length ? `<div class="lista">${ultimos.map(c => { const t = turmas[c.turmaId]; return `<div><span class="hora">${horaTexto(c.hora)}</span><div class="cresce"><b>${dataCurta(c.data)}</b><small>${t ? DIAS_CURTOS[t.diaSemana] : ""}${ehAulaLivre(t) ? " · Aula livre" : ""}</small></div>${t ? etiquetaPrograma(t.programa) : ""}</div>`; }).join("")}</div>`
             : `<div class="vazio">Nenhum check-in ainda.</div>`}</div>
       </div>`;
 

@@ -15,6 +15,7 @@ import { cpfValido, formatarCpf } from "../logica/documentos-br.js";
 import { problemaNoContratante, problemaNoEmailResponsavel } from "../logica/contratante.js";
 import { icone } from "../menu.js";
 import { cabecalho, pessoa, faixaCelula, PILL_STATUS, aba, definirAba, daAba, abasCategoria, ligarAbas, anosTexto, chipsVencimento, ligarChipsVencimento } from "./comum.js";
+import { presencasQueContam } from "../logica/aula-livre.js";
 
 const estado = { busca: "", status: "Todos", faixa: null };
 
@@ -200,7 +201,7 @@ export default {
       lista.innerHTML = `<p class="muted" style="font-size:12px;margin:8px 0">${visiveis.length} de ${daCategoria.length} ${kids ? "crianças" : "alunos"}</p>` + (visiveis.length
         ? `<table class="tabela resp"><thead><tr><th>${kids ? "Criança" : "Aluno"}</th><th>Faixa</th><th class="num">Aulas 30 dias</th><th>Desde</th><th>Status</th></tr></thead><tbody>` +
           visiveis.map(a => `<tr class="clica" data-id="${esc(a.id)}" tabindex="0"><td class="cheia">${pessoa(a, sub(a))}</td>
-            <td>${faixaCelula(a)}</td><td class="num" data-l="Aulas 30d:">${aulas30(a.id, d.checkins, hoje)}</td>
+            <td>${faixaCelula(a)}</td><td class="num" data-l="Aulas 30d:">${aulas30(a.id, presencasQueContam(d), hoje)}</td>
             <td class="esconde-m">${dataLonga(a.desde)}</td><td>${devendo.has(a.id) ? PILL_STATUS.inadimplente : PILL_STATUS[a.status]}</td></tr>`).join("") + `</tbody></table>`
         : `<div class="vazio">Nenhum${kids ? "a criança encontrada" : " aluno encontrado"} com esses filtros.</div>`);
       lista.querySelectorAll("tr[data-id]").forEach(tr => {

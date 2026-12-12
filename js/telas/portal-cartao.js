@@ -1,14 +1,21 @@
 // Ficha do aluno (painel logado): cartão "Portal do aluno" para liberar ou tirar o acesso ao /aluno.
 // Só muda aluno.emailPortal e salva; o espelho (js/logica/portal-sincronia.js) grava ou apaga o acesso.
 import { esc, perguntar, toast } from "../ui/util.js";
-import { podeTerAcesso, emailValido, PORTAL_PUBLICADO } from "../logica/portal.js";
+import { loginDoAluno, emailValido, PORTAL_PUBLICADO } from "../logica/portal.js";
 
 const ENDERECO = PORTAL_PUBLICADO.replace(/^https?:\/\//, "");
 // E-mail que o banco recusou: já é aluno de outra academia do BJJ Core (não diz qual).
 const EM_USO = "Esse e-mail já está em uso no BJJ Core. Peça outro e-mail ao aluno.";
 
 export function cartaoPortal(a, emailEmUso = false) {
-  if (!podeTerAcesso(a)) return "";
+  // Criança: entra pelo login da família (e-mail do responsável, editado no cadastro).
+  if (a.categoria === "kids") {
+    const e = loginDoAluno(a);
+    return `<div class="card portal-cartao"><div class="card-cab"><div><h3>Portal do aluno</h3>
+      <small>${e ? `Entra pelo login da família: <b>${esc(e)}</b>. O responsável troca de perfil tocando na foto, no portal.${a.status === "ativo" ? "" : " · fora do portal enquanto a matrícula estiver trancada"}`
+        : "Sem acesso: cadastre o e-mail do responsável (Editar) para a família acompanhar e fazer o check-in."}</small></div></div>
+      ${e && emailEmUso ? `<p class="aviso">${EM_USO}</p>` : ""}</div>`;
+  }
   const email = a.emailPortal || "";
   return `<div class="card portal-cartao"><div class="card-cab"><div><h3>Portal do aluno</h3>
       <small>${email ? `Acesso liberado para <b>${esc(email)}</b>${a.status === "ativo" ? "" : " · suspenso enquanto a matrícula estiver trancada"}` : `O aluno vê as aulas, as fotos e escreve o diário dele em ${ENDERECO}.`}</small></div></div>

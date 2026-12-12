@@ -66,3 +66,11 @@ test("subdomínios (admin., aluno., professor.) alcançam o PHP: atalho api e ap
     assert.ok(readFileSync(`${p}/.htaccess`, "utf8").includes("RewriteRule ^api/_ - [F,L]"), `${p}/.htaccess`);
   }
 });
+
+test("/conta no celular: e-mail comprido quebra dentro da caixa (não empurra a tela)", () => {
+  const css = readFileSync("css/conta.css", "utf8");
+  assert.ok(css.includes("overflow-wrap:anywhere"));
+  assert.ok(css.includes("min-width:0"));
+  assert.ok(css.includes(".caixa{width:calc(100% - 32px);max-width:440px;") && !css.includes("width:min("));
+  assert.ok(readFileSync("conta/index.html", "utf8").includes("conta.css?v=20261211a"));
+});

@@ -2,7 +2,8 @@
 // Navegação por hash (#rota/param1/param2), igual ao Diário.
 import * as nuvem from "./nuvem.js";
 import { menuInferior } from "./ui/icones.js";
-import { esc } from "./ui/util.js";
+import { esc, toast } from "./ui/util.js";
+import { perfilInicial, acessoDoPerfil, chaveDoPerfil } from "./logica/perfis.js";
 import { hojeISO } from "./logica/datas.js";
 import { lembrarAcademia } from "../ui/logo.js";
 import { definirAcademiaAtual } from "../logica/academia.js";
@@ -105,12 +106,33 @@ export async function iniciar(user) {
   catch (e) { if (e?.message === PRAZO) { ctx.situacao = "semResposta"; return desenhar(); } academia = null; }
   if (academia?.status !== "ativa") { ctx.situacao = "suspensa"; return desenhar(); }
   ctx.situacao = "pronto";
-  const { iniciarEstado } = await import("./estado.js");
-  ctx.estado = iniciarEstado({ ...ctx.usuario, nome: ctx.acesso.nome }, ctx.acesso, dadosMudaram);
+  // Família: abre no perfil escolhido por último neste aparelho (se ainda está no login), senão no principal.
+  let guardado = null;
+  try { guardado = localStorage.getItem(chaveDoPerfil(ctx.usuario.email)); } catch { /* modo privado */ }
+  await abrirPerfil(perfilInicial(ctx.acesso, guardado));
   desenhar();
   // Diário antigo (de antes do BJJ Core multiacademia): o aluno leva para dentro da academia em segundo plano.
   // Quem tem muitos treinos levava minutos, com a entrada travada. O diário aparece aos poucos (a tela ouve as mudanças).
   import("./migrar-diario.js").then(m => m.migrarDiarioAntigo(ctx.acesso.alunoId)).catch(e => console.error(e));
+}
+
+// Abre (ou troca) o perfil do login: o estado do portal passa a ser o do aluno escolhido.
+async function abrirPerfil(id) {
+  const { iniciarEstado } = await import("./estado.js");
+  if (ctx.estado?.parar) ctx.estado.parar();
+  const acesso = acessoDoPerfil(ctx.acesso, id);
+  ctx.perfilAtual = acesso.alunoId;
+  ctx.estado = iniciarEstado({ ...ctx.usuario, nome: acesso.nome }, acesso, dadosMudaram);
+}
+
+// Menu da foto (família): troca de perfil, volta para o início e avisa de quem é o portal agora.
+export async function trocarPerfil(id) {
+  if (!ctx.acesso || id === ctx.perfilAtual) return;
+  try { localStorage.setItem(chaveDoPerfil(ctx.usuario.email), id); } catch { /* modo privado */ }
+  await abrirPerfil(id);
+  telaAtual = null;
+  if (location.hash && location.hash !== "#inicio") location.hash = ""; else desenhar();
+  toast(`Vendo o perfil de ${String(acessoDoPerfil(ctx.acesso, id).nome || "").split(" ")[0]}`);
 }
 
 // Leitura que não volta em 20 s (internet ruim, banco travado): avisa em vez de deixar a tela parada.

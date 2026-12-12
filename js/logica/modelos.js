@@ -3,8 +3,12 @@ import { dataLonga } from "../ui/util.js";
 import { reais } from "../ui/util-admin.js";
 import { nomeFaixa } from "../ui/faixa.js";
 import { aulasNosUltimos } from "./relatorios.js";
+import { contratanteDe } from "./contratante.js";
+import { formatarCpf, formatarCnpj } from "./documentos-br.js";
+import { cobrancaDoPlano } from "./cobranca.js";
 
-export const CAMPOS = ["nome", "primeiro", "crianca", "faixa", "plano", "valor", "desde", "data", "academia", "aulas30", "telefone"];
+export const CAMPOS = ["nome", "primeiro", "crianca", "faixa", "plano", "valor", "desde", "data", "academia", "aulas30", "telefone",
+  "contratante", "cpf", "endereco", "email", "aluno", "nascimento", "vencimento", "forma", "imagem", "cnpj", "enderecoAcademia", "responsavelAcademia", "cidade"];
 
 export function preencher(texto, vars) {
   return String(texto ?? "").replace(/\{\{\s*(\w+)\s*\}\}/g, (todo, k) => (vars[k] ?? todo));
@@ -24,4 +28,23 @@ export function varsParaContato(a, d, hojeISO) {
   const v = varsDoAluno(a, d, hojeISO);
   if (a.categoria !== "kids" || !a.responsavel) return v;
   return { ...v, nome: a.responsavel.nome, primeiro: a.responsavel.nome.split(" ")[0], crianca: a.nome.split(" ")[0], telefone: a.responsavel.telefone || v.telefone };
+}
+
+// Contrato: quem contrata (o aluno adulto ou o responsável da criança), o aluno e os dados da academia.
+export function varsDoContrato(a, d, hojeISO) {
+  const base = varsDoAluno(a, d, hojeISO), c = contratanteDe(a), ac = d.config?.academia || {};
+  const plano = d.planos?.find(p => p.id === a.plano);
+  const v = {
+    ...base, telefone: c.telefone,
+    contratante: c.nome, cpf: formatarCpf(c.cpf), endereco: c.endereco, email: c.email,
+    aluno: a.categoria === "kids" ? a.nome : "o próprio CONTRATANTE",
+    nascimento: a.nascimento ? dataLonga(a.nascimento) : "",
+    vencimento: String(a.vencimentoDia || d.config?.vencimentoPadrao || 10),
+    forma: cobrancaDoPlano(plano) === "cartao" ? "cartão de crédito recorrente" : "Pix, dinheiro ou cartão na hora",
+    imagem: a.autorizaImagem === false ? "não autoriza" : "autoriza",
+    cnpj: formatarCnpj(ac.cnpj || ""), enderecoAcademia: ac.endereco || "", responsavelAcademia: ac.responsavelLegal || "", cidade: ac.cidade || ""
+  };
+  // Dado que falta não some do texto: o {{campo}} continua visível para a recepção completar.
+  for (const k of Object.keys(v)) if (v[k] === "" || v[k] == null) delete v[k];
+  return v;
 }

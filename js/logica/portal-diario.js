@@ -5,8 +5,9 @@ import { aulaPrevista } from "./ciclo.js";
 export const LIMITE_AULA = 20000; // caracteres do texto de cada aula no banco (a regra confere)
 const CAMPOS_FIXOS = ["id", "turmaId", "data", "fotoId", "fotoMini", "criadoEm"];
 
-export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs }) {
-  const turmas = g?.turmas || {}, ancoras = g?.ancoras || [];
+export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs, kids = false }) {
+  // Perfil de criança (família): só as turmas kids; adulto: só as adultas.
+  const turmas = (kids ? g?.turmasKids : g?.turmas) || {}, ancoras = g?.ancoras || [];
   const grade = Object.entries(turmas).map(([id, t]) => ({ id, diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: t.professor || "", aula: t.aula || null, duracaoMin: Number(t.duracaoMin) || 60, modeloAulaId: t.modeloAulaId || "" }))
     .sort((a, b) => a.diaSemana - b.diaSemana || a.horario.localeCompare(b.horario));
   const curriculo = Object.fromEntries((g?.cronograma || []).map(s => [`${s.programa}-${s.semana}`, s]));

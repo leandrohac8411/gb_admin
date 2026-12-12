@@ -84,6 +84,11 @@ service cloud.firestore {
         && (!('academiaId' in get(/databases/$(database)/documents/acessos/$(request.auth.token.email)).data) || get(/databases/$(database)/documents/acessos/$(request.auth.token.email)).data.academiaId == 'gb-sobradinho');
     }
     function meuAlunoId() { return get(/databases/$(database)/documents/acessos/$(request.auth.token.email)).data.alunoId; }
+    // Família: um login vale para o aluno principal e para os perfis da lista dele (adulto e filhos).
+    function acessoMeu() { return get(/databases/$(database)/documents/acessos/$(request.auth.token.email)).data; }
+    function meuPerfil(id) { return id == meuAlunoId() || id in acessoMeu().get('perfis', {}); }
+    function perfilKids(id) { return meuPerfil(id) && id in acessoMeu().get('kids', []); }
+    function temPerfilKids() { return acessoMeu().get('kids', []).size() > 0; }
 
     match /acessos/{email} {
       allow read: if permitido() || (request.auth != null && request.auth.token.email == email && request.auth.token.email_verified == true)
@@ -92,7 +97,8 @@ service cloud.firestore {
       // Multiacademia: um e-mail de aluno pertence a uma academia. A academia cria se ainda não existe
       // e altera ou apaga só os da própria academia (o e-mail de aluno de outra academia é recusado).
       allow create: if (membro(request.resource.data.academiaId) || superadmin())
-        && request.resource.data.keys().hasOnly(['alunoId', 'nome', 'ativo', 'academiaId'])
+        && request.resource.data.keys().hasOnly(['alunoId', 'nome', 'ativo', 'academiaId', 'perfis', 'kids'])
+        && request.resource.data.get('perfis', {}).size() <= 8 && request.resource.data.get('kids', []).size() <= 8
         && request.resource.data.ativo is bool;
       allow update: if superadmin() || (membro(resource.data.academiaId) && request.resource.data.academiaId == resource.data.academiaId);
       allow delete: if superadmin() || membro(resource.data.academiaId);
@@ -279,7 +285,8 @@ service cloud.firestore {
     }
     match /academias/{a}/fotos/{fotoId} {
       allow read: if membro(a) || superadmin() || professorDa(a)
-        || (alunoDa(a) && (resource == null || resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.turmas));
+        || (alunoDa(a) && (resource == null || resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.turmas
+          || (temPerfilKids() && resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.get('turmasKids', {}))));
       allow delete: if membro(a) || superadmin();
       allow create, update: if (membro(a) || superadmin() || professorDa(a)) && fotoOk(request.resource.data)
         && fotoId == request.resource.data.turmaId + '_' + request.resource.data.data
@@ -288,7 +295,7 @@ service cloud.firestore {
 
     // Portal do aluno dentro da academia: o painel mantém o espelho; o aluno lê o dele.
     match /academias/{a}/portal/{alunoId} {
-      allow read: if membro(a) || superadmin() || (alunoDa(a) && alunoId == meuAlunoId());
+      allow read: if membro(a) || superadmin() || (alunoDa(a) && meuPerfil(alunoId));
       allow write: if membro(a) || superadmin();
     }
     match /academias/{a}/portalGrade/{id} {
@@ -301,53 +308,55 @@ service cloud.firestore {
     }
     // Diário: só o próprio aluno (nem a equipe nem o superadmin leem).
     match /academias/{a}/diarios/{alunoId} {
-      allow read: if alunoDa(a) && alunoId == meuAlunoId();
-      allow create, update: if alunoDa(a) && alunoId == meuAlunoId() && prefsOk(request.resource.data);
+      allow read: if alunoDa(a) && meuPerfil(alunoId);
+      allow create, update: if alunoDa(a) && meuPerfil(alunoId) && prefsOk(request.resource.data);
     }
     match /academias/{a}/diarios/{alunoId}/pesos/{id} {
-      allow read, delete: if alunoDa(a) && alunoId == meuAlunoId();
-      allow create: if alunoDa(a) && alunoId == meuAlunoId() && pesoOk(request.resource.data);
+      allow read, delete: if alunoDa(a) && meuPerfil(alunoId);
+      allow create: if alunoDa(a) && meuPerfil(alunoId) && pesoOk(request.resource.data);
     }
     match /academias/{a}/diarios/{alunoId}/aulas/{aulaId} {
-      allow read, delete: if alunoDa(a) && alunoId == meuAlunoId();
-      allow create, update: if alunoDa(a) && alunoId == meuAlunoId() && diarioOk(request.resource.data)
-        && request.resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.turmas
+      allow read, delete: if alunoDa(a) && meuPerfil(alunoId);
+      allow create, update: if alunoDa(a) && meuPerfil(alunoId) && diarioOk(request.resource.data)
+        && (request.resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.turmas
+          || (perfilKids(alunoId) && request.resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.get('turmasKids', {})))
         && aulaId == request.resource.data.turmaId + '_' + request.resource.data.data;
     }
     match /academias/{a}/checkinsAluno/{id} {
       // Migração (só na fase 1): o dono do BJJ Core copia os pedidos pendentes do espaço antigo.
       allow create, update: if superadmin();
-      allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId());
+      allow read: if membro(a) || superadmin() || (alunoDa(a) && meuPerfil(resource.data.alunoId));
       allow delete: if membro(a) || superadmin();
-      allow create: if alunoDa(a) && request.resource.data.alunoId == meuAlunoId()
+      allow create: if alunoDa(a) && meuPerfil(request.resource.data.alunoId)
         && id == request.resource.data.alunoId + '_' + request.resource.data.turmaId + '_' + request.resource.data.data
-        && request.resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.turmas
+        && (request.resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.turmas
+          || (perfilKids(request.resource.data.alunoId) && request.resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.get('turmasKids', {})))
         && checkinOk(request.resource.data);
     }
     match /academias/{a}/inscricoesAluno/{id} {
       // Migração (só na fase 1): o dono do BJJ Core copia os pedidos pendentes do espaço antigo.
       allow create, update: if superadmin();
-      allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId());
+      allow read: if membro(a) || superadmin() || (alunoDa(a) && meuPerfil(resource.data.alunoId));
       allow delete: if membro(a) || superadmin();
       allow create, update: if alunoDa(a) && inscricaoOkEm(a, id, request.resource.data);
     }
     // "Já paguei" pelo portal: o aluno avisa que pagou uma mensalidade dele; o painel marca a mensalidade
     // (a recepção confere no extrato e dá baixa) e apaga o pedido.
     match /academias/{a}/pagamentosAluno/{id} {
-      allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId());
+      allow read: if membro(a) || superadmin() || (alunoDa(a) && meuPerfil(resource.data.alunoId));
       allow delete: if membro(a) || superadmin();
       allow create, update: if alunoDa(a) && pagamentoOk(id, request.resource.data);
     }
     function pagamentoOk(id, d) {
       return d.keys().hasOnly(['alunoId', 'mensalidadeId', 'criadoEm'])
-        && d.alunoId == meuAlunoId()
+        && meuPerfil(d.alunoId)
         && d.mensalidadeId is string && d.mensalidadeId.size() > 0 && d.mensalidadeId.size() <= 80
         && id == d.alunoId + '_' + d.mensalidadeId
         && d.criadoEm == request.time;
     }
     function inscricaoOkEm(a, id, d) {
       return d.keys().hasOnly(['alunoId', 'eventoId', 'quer', 'acompanhantes', 'criadoEm'])
-        && d.alunoId == meuAlunoId()
+        && meuPerfil(d.alunoId)
         && d.eventoId is string && d.eventoId.size() <= 60
         && id == d.alunoId + '_' + d.eventoId
         && d.eventoId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.eventosAbertos
@@ -411,11 +420,11 @@ service cloud.firestore {
     // Avaliação da aula (feedback para o professor): o aluno grava só a dele, de uma turma da grade;
     // o painel soma, apaga o pedido e manda ao professor só os totais (sem nome). O professor não lê aqui.
     match /academias/{a}/avaliacoesAula/{id} {
-      allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId());
+      allow read: if membro(a) || superadmin() || (alunoDa(a) && meuPerfil(resource.data.alunoId));
       allow delete: if membro(a) || superadmin();
       allow create, update: if alunoDa(a)
         && request.resource.data.keys().hasOnly(['alunoId', 'turmaId', 'data', 'tecnicas', 'nota', 'dificil', 'comentario', 'criadoEm'])
-        && request.resource.data.alunoId == meuAlunoId()
+        && meuPerfil(request.resource.data.alunoId)
         && request.resource.data.turmaId is string && request.resource.data.data is string
         && id == request.resource.data.alunoId + '_' + request.resource.data.turmaId + '_' + request.resource.data.data
         && request.resource.data.turmaId in get(/databases/$(database)/documents/academias/$(a)/portalGrade/atual).data.turmas
@@ -502,6 +511,32 @@ service cloud.firestore {
         && request.resource.data.papel in ['dono', 'equipe'];
       allow delete: if superadmin() || (request.auth != null && request.auth.token.email == email)
         || dono(resource.data.academiaId);
+    }
+
+    // Contrato por link único: quem tem o token (32 letras) lê a cópia, que traz o CPF mascarado; ninguém
+    // de fora lista. O cliente, sem login, só pode aceitar uma vez, dentro do prazo, gravando o aceite.
+    match /contratosLink/{token} {
+      allow get: if resource == null || request.time < resource.data.expiraEm;
+      allow list: if superadmin() || membro(resource.data.academiaId);
+      allow create: if (superadmin() || membro(request.resource.data.academiaId))
+        && token.matches('^[A-Za-z0-9]{32}$')
+        && request.resource.data.keys().hasOnly(['academiaId', 'academia', 'logo', 'numero', 'texto', 'contratante', 'status', 'expiraEm', 'criadoEm'])
+        && request.resource.data.status == 'pendente' && request.resource.data.expiraEm is timestamp
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 60000
+        && request.resource.data.logo is string && request.resource.data.logo.size() <= 400000;
+      allow update: if resource.data.status == 'pendente'
+        && request.time < resource.data.expiraEm
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assinatura'])
+        && request.resource.data.status == 'assinado'
+        && request.resource.data.assinatura.keys().hasOnly(['nome', 'imagem', 'em', 'carimboEm', 'ip', 'aparelho', 'selo'])
+        && request.resource.data.assinatura.em == request.time
+        && request.resource.data.assinatura.imagem in ['autoriza', 'nao']
+        && request.resource.data.assinatura.nome is string && request.resource.data.assinatura.nome.size() >= 5 && request.resource.data.assinatura.nome.size() <= 120
+        && request.resource.data.assinatura.ip is string && request.resource.data.assinatura.ip.size() <= 64
+        && request.resource.data.assinatura.aparelho is string && request.resource.data.assinatura.aparelho.size() <= 300
+        && request.resource.data.assinatura.selo is string && request.resource.data.assinatura.selo.size() == 64
+        && request.resource.data.assinatura.carimboEm is string && request.resource.data.assinatura.carimboEm.size() <= 30;
+      allow delete: if superadmin() || membro(resource.data.academiaId);
     }
 
     // Qualquer outro caminho: negado (é o padrão do Firestore, deixado explícito).

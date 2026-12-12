@@ -8,11 +8,11 @@ import { hojeISO } from "./logica/datas.js";
 
 export function iniciarEstado(usuario, acesso, onMudar) {
   const fontes = { portal: undefined, grade: undefined, diario: [], pendentes: [], prefs: {}, inscricoes: [], avisos: [] };
-  const e = { uid: usuario.uid, email: usuario.email, nome: acesso.nome, alunoId: acesso.alunoId, perfil: null, aulas: null, grade: null, curriculo: null, ancoras: null, pronto: false, erro: null };
+  const e = { uid: usuario.uid, email: usuario.email, nome: acesso.nome, alunoId: acesso.alunoId, perfilKids: !!acesso.perfis?.[acesso.alunoId]?.kids, perfil: null, aulas: null, grade: null, curriculo: null, ancoras: null, pronto: false, erro: null };
   definirAluno({ alunoId: acesso.alunoId, presente: (turmaId, data) => (e.aulas || []).some(a => a.turmaId === turmaId && a.data === data) });
   const montar = () => {
     if (fontes.portal === undefined || fontes.grade === undefined) return;
-    Object.assign(e, montarEstadoDiario(fontes), { pronto: true, academia: fontes.grade?.academia || null,
+    Object.assign(e, montarEstadoDiario({ ...fontes, kids: e.perfilKids }), { pronto: true, academia: fontes.grade?.academia || null,
       eventos: eventosDoPortal(fontes.grade, fontes.portal?.eventos, fontes.inscricoes, hojeISO()),
       // Pagamentos: as mensalidades do aluno (espelho) + os "já paguei" que o painel ainda não juntou.
       financeiro: fontes.portal?.financeiro || null, avisosPagamento: fontes.avisos.map(x => x.mensalidadeId) });

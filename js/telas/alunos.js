@@ -11,6 +11,8 @@ import { irmaos, valorComDesconto } from "../logica/familia.js";
 import { telefoneValido, valorDoAluno } from "../logica/regras-cadastro.js";
 import { problemaNoEmail, emailValido } from "../logica/portal.js";
 import { limiteDoStore } from "../logica/academia.js";
+import { cpfValido, formatarCpf } from "../logica/documentos-br.js";
+import { problemaNoContratante, problemaNoEmailResponsavel } from "../logica/contratante.js";
 import { icone } from "../menu.js";
 import { cabecalho, pessoa, faixaCelula, PILL_STATUS, aba, definirAba, daAba, abasCategoria, ligarAbas, anosTexto, chipsVencimento, ligarChipsVencimento } from "./comum.js";
 
@@ -22,6 +24,9 @@ export function aulas30(alunoId, checkins, hoje) {
 }
 
 // Folha de cadastro/edição. aluno = null cria um novo (na categoria da aba aberta, ou inicial.categoria).
+// Tira as chaves opcionais vazias (o responsável sem e-mail/CPF/endereço não grava "").
+const semVazios = (o, chaves) => { for (const k of chaves) if (!o[k]) delete o[k]; return o; };
+
 export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
   const hoje = hojeISO(), novo = !aluno;
   // Plano da academia (BJJ Core): no limite de alunos ativos, não cadastra aluno novo.
@@ -40,7 +45,9 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         <div class="field"><label for="f-nasc">Nascimento</label><input class="input" type="date" id="f-nasc" name="nascimento" value="${esc(a.nascimento || "")}" max="${hoje}"></div>
         <div class="field"><label for="f-peso">Peso (kg)</label><input class="input" type="number" inputmode="decimal" step="0.1" min="${kids ? 10 : 20}" max="250" id="f-peso" name="peso" value="${esc(a.peso ?? "")}"></div>
         ${kids ? "" : `<div class="field"><label for="f-tel">Telefone</label><input class="input" id="f-tel" name="telefone" value="${esc(a.telefone || "")}" inputmode="tel"></div>
-        <div class="field cheio"><label for="f-email">E-mail <small class="muted">(é o login dele no portal do aluno)</small></label><input class="input" type="email" id="f-email" name="email" value="${esc(a.emailPortal || "")}" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>`}
+        <div class="field cheio"><label for="f-email">E-mail <small class="muted">(é o login dele no portal do aluno)</small></label><input class="input" type="email" id="f-email" name="email" value="${esc(a.emailPortal || "")}" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>
+        <div class="field"><label for="f-cpf">CPF <small class="muted">(para o contrato)</small></label><input class="input" id="f-cpf" name="cpf" value="${esc(formatarCpf(a.cpf || ""))}" inputmode="numeric" autocomplete="off" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>
+        <div class="field cheio"><label for="f-end">Endereço completo</label><input class="input" id="f-end" name="endereco" value="${esc(a.endereco || "")}" autocomplete="off" placeholder="Rua ou quadra, número, bairro, cidade/UF, CEP"></div>`}
         ${novo ? `<div class="field"><label for="f-faixa">Faixa</label>${sel("f-faixa", "faixa", faixasDe(categoria).map(f => [f, nomeFaixa(f)]), a.faixa)}</div>
         <div class="field"><label for="f-graus">Graus</label>${sel("f-graus", "graus", [0, 1, 2, 3, 4].map(g => [String(g), String(g)]), String(a.graus))}</div>` : ""}
         <div class="field"><label for="f-plano">Plano</label>${sel("f-plano", "plano", planos.map(p => [p.id, `${p.nome} · R$ ${p.valor}`]), a.plano)}</div>
@@ -51,6 +58,9 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         <div class="field"><label for="f-rnome">Nome do responsável</label><input class="input" id="f-rnome" name="rnome" value="${esc(r.nome || "")}" autocomplete="off"></div>
         <div class="field"><label for="f-rpar">Parentesco</label>${sel("f-rpar", "rparentesco", ["mãe", "pai", "avó", "avô", "tia", "tio", "outro"].map(x => [x, x[0].toUpperCase() + x.slice(1)]), r.parentesco || "mãe")}</div>
         <div class="field"><label for="f-rtel">Telefone do responsável</label><input class="input" id="f-rtel" name="rtelefone" value="${esc(r.telefone || "")}" inputmode="tel"></div>
+        <div class="field cheio"><label for="f-remail">E-mail do responsável <small class="muted">(é o login da família no portal)</small></label><input class="input" type="email" id="f-remail" name="remail" value="${esc(r.email || "")}" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>
+        <div class="field"><label for="f-rcpf">CPF do responsável</label><input class="input" id="f-rcpf" name="rcpf" value="${esc(formatarCpf(r.cpf || ""))}" inputmode="numeric" autocomplete="off" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>
+        <div class="field cheio"><label for="f-rend">Endereço do responsável</label><input class="input" id="f-rend" name="rendereco" value="${esc(r.endereco || "")}" autocomplete="off" placeholder="Rua ou quadra, número, bairro, cidade/UF, CEP"></div>
         <div class="field"><label for="f-rbusca">Quem pode buscar</label><input class="input" id="f-rbusca" name="rbuscam" value="${esc(r.buscam || "")}" placeholder="Ex.: pai, mãe e avó"></div>
         <div class="secao">Saúde e autorizações</div>
         <div class="field cheio"><label for="f-saude">Alergias e observações</label><input class="input" id="f-saude" name="saude" value="${esc(a.saude || "")}" placeholder="Ex.: alergia a amendoim"></div>
@@ -95,6 +105,8 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         : kids && (f.rnome || "").trim().length < 3 ? "Escreva o nome do responsável."
         : kids && (f.rtelefone || "").replace(/\D/g, "").length < 8 ? "Informe o telefone do responsável."
         : !telefoneValido(kids ? f.rtelefone : f.telefone) ? "Confira o telefone: só números, com DDD (8 a 13 dígitos)."
+        : kids && problemaNoEmailResponsavel(f.remail, { novo }) ? problemaNoEmailResponsavel(f.remail, { novo })
+        : problemaNoContratante(kids ? { cpf: f.rcpf, endereco: f.rendereco } : { cpf: f.cpf, endereco: f.endereco }, { novo }) ? problemaNoContratante(kids ? { cpf: f.rcpf, endereco: f.rendereco } : { cpf: f.cpf, endereco: f.endereco }, { novo })
         : !kids && problemaNoEmail(f.email, aluno?.id || null, store.dados.alunos, { obrigatorio: novo }) ? problemaNoEmail(f.email, aluno?.id || null, store.dados.alunos, { obrigatorio: novo })
         : foto ? problemaNaFoto(foto.files?.[0]) : "";
       if (falha) { erro.textContent = falha; erro.hidden = false; return; }
@@ -105,13 +117,18 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         valor: vAluno.valor, valorCombinado: vAluno.combinado, vencimentoDia: Number(f.vencimentoDia) || store.dados.config.vencimentoPadrao || 10 };
       if (kids) Object.assign(campos, {
         telefone: f.rtelefone.trim(), saude: f.saude.trim(), autorizaImagem: !!f.autorizaImagem,
-        responsavel: { nome: f.rnome.trim(), parentesco: f.rparentesco, telefone: f.rtelefone.trim(), buscam: f.rbuscam.trim() }
+        responsavel: semVazios({ nome: f.rnome.trim(), parentesco: f.rparentesco, telefone: f.rtelefone.trim(), buscam: f.rbuscam.trim(),
+          email: emailValido(f.remail), cpf: cpfValido(f.rcpf), endereco: (f.rendereco || "").trim() }, ["email", "cpf", "endereco"])
       });
       else {
         campos.telefone = (f.telefone || "").trim();
         // E-mail = login no portal do aluno: preenchido, o acesso é liberado (o espelho grava acessos/{email}).
         const email = emailValido(f.email);
         if (email) campos.emailPortal = email; else if (aluno) delete aluno.emailPortal;
+        // Contrato: CPF (só dígitos) e endereço do próprio aluno; vazio numa edição apaga.
+        const cpf = cpfValido(f.cpf), endereco = (f.endereco || "").trim();
+        if (cpf) campos.cpf = cpf; else if (aluno) delete aluno.cpf;
+        if (endereco) campos.endereco = endereco; else if (aluno) delete aluno.endereco;
       }
       const d = store.dados;
       let alvo = aluno;
@@ -127,7 +144,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         const comp = hoje.slice(0, 7), dv = String(alvo.vencimentoDia).padStart(2, "0"), venc = `${comp}-${dv}` < hoje ? hoje : `${comp}-${dv}`;
         d.mensalidades.push({ id: store.novoId("m"), alunoId: alvo.id, competencia: comp, vencimento: venc, valor: alvo.valor, pagoEm: null, forma: null });
         const numero = `CTR-${hoje.slice(0, 4)}-${String(100 + d.contratos.length).padStart(3, "0")}`;
-        d.contratos.push({ id: store.novoId("ct"), numero, alunoId: alvo.id, modeloId: "doc1", emissao: hoje, status: "pendente" });
+        d.contratos.push({ id: store.novoId("ct"), numero, alunoId: alvo.id, modeloId: d.modelosDoc.some(m => m.id === "contrato-padrao") ? "contrato-padrao" : "doc1", emissao: hoje, status: "pendente" });
       } else {
         Object.assign(alvo, campos);
       }

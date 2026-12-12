@@ -4,6 +4,7 @@ import { reais, csv, competenciaTexto } from "../ui/util-admin.js";
 import { nomeFaixa, faixasDe, CORES_FAIXA } from "../ui/faixa.js";
 import { hojeISO, diasEntre, diaSemana, dataValida } from "../logica/datas.js";
 import { preencher, varsParaContato } from "../logica/modelos.js";
+import { verContrato, buscarAssinaturas } from "./contrato-folha.js";
 import { PUBLICOS, publico } from "../logica/publicos.js";
 import { presencaPorDia, presencaPorHorario, ranking, receitaPorPlano } from "../logica/relatorios.js";
 import { resumoFinanceiro } from "../logica/financeiro.js";
@@ -152,19 +153,6 @@ export const produtos = {
 // ---------- Contratos ----------
 const estadoCt = { filtro: "Todos" };
 
-function verContrato(store, ct, aluno, pronto) {
-  const d = store.dados, modelo = d.modelosDoc.find(m => m.id === ct.modeloId) || d.modelosDoc[0];
-  const texto = aluno && modelo ? preencher(modelo.texto, varsParaContato(aluno, d, ct.emissao)) : "Modelo ou aluno não encontrado.";
-  abrirFolha((el, fechar) => {
-    el.innerHTML = `<h3>${esc(ct.numero)}</h3><p class="muted" style="margin:0">${esc(modelo?.nome || "")} · emitido em ${dataLonga(ct.emissao)}</p>
-      <pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;font-size:13px;max-height:45vh;overflow:auto">${esc(texto)}</pre>
-      <div class="acoes"><button class="btn ghost" id="ct-copiar">Copiar texto</button>${ct.status === "assinado" ? '<button class="btn" id="ct-x">Fechar</button>' : '<button class="btn" id="ct-assinar">Marcar como assinado</button>'}</div>`;
-    el.querySelector("#ct-copiar").onclick = () => copiar(texto);
-    el.querySelector("#ct-x")?.addEventListener("click", fechar);
-    el.querySelector("#ct-assinar")?.addEventListener("click", () => { ct.status = "assinado"; store.salvar(); fechar(); toast("Contrato assinado"); pronto(); });
-  });
-}
-
 export const contratos = {
   titulo: "Contratos",
   montar(el, params, ctx) {
@@ -181,6 +169,11 @@ export const contratos = {
       }).join("")}</tbody></table>` : `<div class="vazio">Nenhum contrato com esse filtro.</div>`}</div>`;
     el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { estadoCt.filtro = b.dataset.f; ctx.redesenhar(); });
     el.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { const c = d.contratos.find(x => x.id === b.dataset.ver); verContrato(store, c, alunos[c.alunoId], ctx.redesenhar); });
+    // Aceites feitos pelo link: confere ao abrir a tela (no máximo uma vez por minuto).
+    if (Date.now() - (estadoCt.buscouEm || 0) > 60000) {
+      estadoCt.buscouEm = Date.now();
+      buscarAssinaturas(store).then(n => { if (n) ctx.redesenhar(); }).catch(e => console.error(e));
+    }
   }
 };
 

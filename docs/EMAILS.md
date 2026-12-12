@@ -63,3 +63,13 @@ O botão do e-mail abre `https://bjjcore.com.br/conta/` (arquivos `conta/index.h
 - avisa em português quando o link venceu ou já foi usado;
 - mostra o botão de volta para o app de onde o e-mail saiu (painel, portal do aluno ou do professor). Os apps mandam esse endereço junto com o e-mail; a página só aceita endereços do próprio sistema.
 
+
+## Carimbo do contrato (aceite por link)
+
+A página `bjjcore.com.br/contrato/` registra o aceite do cliente com o IP, o aparelho e a hora, carimbados pelo `api/carimbo.php` com um selo (HMAC). O selo usa um segredo que fica só na Hostinger:
+
+1. No Gerenciador de Arquivos da Hostinger, abra a pasta `segredos` (ao lado do `public_html`, a mesma da chave dos e-mails).
+2. Crie o arquivo `carimbo.key` e cole nele **64 letras e números aleatórios** (por exemplo, gerados por um gerador de senhas). Salve.
+3. Confira em `https://bjjcore.com.br/api/carimbo.php`: deve aparecer `{"instalado":true}`.
+
+Não mande esse conteúdo para ninguém (nem para o Claude) e não o coloque no repositório. Sem o arquivo, a página avisa que não deu para registrar o aceite.

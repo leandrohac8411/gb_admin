@@ -1,0 +1,20 @@
+/* Contrato por link (/contrato/ e a impressão na ficha do aluno). */
+.caixa.larga{max-width:760px}
+.ct-cab{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #e6e6e3}
+.ct-cab img{width:56px;height:56px;object-fit:contain;flex:none}
+/* Logo padrão do BJJ Core é clara: precisa do fundo escuro. */
+.ct-cab img.padrao{background:#111;border-radius:12px;padding:8px}
+.ct-cab b{display:block;font-size:18px;line-height:1.2}
+.ct-cab small{color:#6b6b6b;font-size:13px}
+.ct-texto{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;background:#fafaf8;border:1px solid #e6e6e3;border-radius:12px;padding:16px;max-height:55vh;overflow:auto;margin:0 0 18px}
+.ct-rodape{font-size:13px;color:#1f8a5b;background:#e8f5ee;border-radius:10px;padding:10px 12px;margin:0 0 16px}
+.ct-escolha{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px}
+.ct-escolha label,.ct-aceite{display:flex;align-items:flex-start;gap:8px;font-weight:normal;font-size:14px;margin:0}
+.ct-escolha input,.ct-aceite input{width:auto;margin:3px 0 0}
+.ct-aceite{margin:0 0 14px}
+@media print{
+  header,footer,.ct-acoes,.ct-form{display:none!important}
+  body{background:#fff}
+  .caixa,.caixa.larga{box-shadow:none;margin:0;padding:0;max-width:none;width:100%}
+  .ct-texto{max-height:none;overflow:visible;border:0;background:#fff;padding:0;font-size:11pt}
+}

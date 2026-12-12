@@ -41,10 +41,11 @@ test("espelhoAcesso: trancado perde o acesso (ativo false) e volta ao reativar",
   assert.equal(espelhoAcesso({ ...ana, status: "trancado" }, "gb").ativo, false);
 });
 
-test("podeTerAcesso: só adulto (kids fica para depois)", () => {
+test("podeTerAcesso: adulto com e-mail; criança com o e-mail do responsável", () => {
   assert.equal(podeTerAcesso({ categoria: "kids" }), false);
-  assert.equal(podeTerAcesso({ categoria: "adulto" }), true);
-  assert.equal(podeTerAcesso({}), true);
+  assert.equal(podeTerAcesso({ categoria: "kids", responsavel: { email: "mae@x.com" } }), true);
+  assert.equal(podeTerAcesso({ categoria: "adulto", emailPortal: "a@x.com" }), true);
+  assert.equal(podeTerAcesso({ categoria: "adulto" }), false);
 });
 
 test("emailValido: minúsculas e sem espaços; inválido dá null", () => {

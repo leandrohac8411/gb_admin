@@ -12,12 +12,37 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const logoValida = l => (typeof l === "string" && l.length < 280000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(l) ? l : null);
 const fotoDoRosto = mini => (typeof mini === "string" && mini.length < 20000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mini) ? mini : null);
 
-// Kids fica para depois: só adulto pode ter acesso ao portal.
 // Pix da academia (Configurações): chave, nome de quem recebe e cidade, para o "copia e cola" do portal.
 export const pixValido = p => (p && typeof p.chave === "string" && p.chave.trim() && p.chave.length <= 77 && String(p.nome || "").trim() && String(p.cidade || "").trim()
   ? { chave: p.chave.trim(), nome: String(p.nome).trim().slice(0, 60), cidade: String(p.cidade).trim().slice(0, 40) } : null);
 
-export const podeTerAcesso = aluno => (aluno?.categoria || "adulto") === "adulto";
+// Login do portal: o adulto entra com o próprio e-mail; a criança, pelo e-mail do responsável (família).
+export const loginDoAluno = aluno => (aluno?.categoria === "kids" ? emailValido(aluno?.responsavel?.email) : emailValido(aluno?.emailPortal)) || "";
+export const podeTerAcesso = aluno => !!loginDoAluno(aluno);
+export const MAX_PERFIS = 8;
+
+// Acessos do portal por e-mail: cada login reúne os alunos ativos daquele e-mail (o adulto e as crianças
+// de quem ele é o responsável). O principal é o adulto; sem adulto, o primeiro filho em ordem alfabética.
+// Chaves em ordem (id), para a comparação com o que já está no banco não regravar à toa.
+export function acessosPorEmail(alunos, academiaId) {
+  const grupos = new Map();
+  for (const a of alunos || []) {
+    const e = loginDoAluno(a);
+    if (e) grupos.set(e, [...(grupos.get(e) || []), a]);
+  }
+  const ordem = (x, y) => (x.categoria === "kids") - (y.categoria === "kids") || String(x.nome).localeCompare(String(y.nome), "pt-BR");
+  const acessos = new Map(), excedentes = [];
+  for (const [email, lista] of grupos) {
+    const todos = [...lista].sort(ordem), ativos = todos.filter(a => a.status === "ativo");
+    const dentro = ativos.slice(0, MAX_PERFIS);
+    excedentes.push(...ativos.slice(MAX_PERFIS).map(a => a.nome));
+    const principal = dentro[0] || todos[0];
+    const perfis = Object.fromEntries([...dentro].sort((x, y) => (x.id < y.id ? -1 : 1)).map(a => [a.id, { nome: a.nome, kids: a.categoria === "kids" }]));
+    acessos.set(email, { alunoId: principal.id, nome: principal.nome, ativo: dentro.length > 0, academiaId, perfis,
+      kids: dentro.filter(a => a.categoria === "kids").map(a => a.id).sort() });
+  }
+  return { acessos, excedentes };
+}
 
 export function emailValido(texto) {
   const e = String(texto ?? "").trim().toLowerCase();
@@ -66,12 +91,15 @@ export const espelhoAcesso = (aluno, academiaId) => ({ alunoId: aluno.id, nome: 
 // Grade do portal: só turmas adultas e só o que a tela do aluno usa (sem dado pessoal).
 export function espelhoGrade(d, hoje = hojeAgora()) {
   const profs = Object.fromEntries((d.professores || []).map(p => [p.id, p.nome]));
-  const turmas = {};
+  // Turmas adultas em "turmas" e kids em "turmasKids": as regras só deixam o login com perfil de
+  // criança usar as kids (check-in, diário e fotos das crianças).
+  const turmas = {}, turmasKids = {};
   for (const t of d.turmas || []) {
-    if ((t.categoria || "adulto") !== "adulto") continue;
-    turmas[t.id] = { diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: profs[t.professorId] || "", modeloAulaId: t.modeloAulaId || "", aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60 };
+    const kids = (t.categoria || "adulto") === "kids";
+    if (!kids && (t.categoria || "adulto") !== "adulto") continue;
+    (kids ? turmasKids : turmas)[t.id] = { diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: profs[t.professorId] || "", modeloAulaId: t.modeloAulaId || "", aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60 };
   }
-  return { turmas, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [], modelosAula: d.modelosAula || [],
+  return { turmas, turmasKids, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [], modelosAula: d.modelosAula || [],
     academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo), endereco: d.config?.academia?.endereco || "", pix: pixValido(d.config?.pix) },
     // Próximos eventos (sem nomes nem pagamentos) e quais aceitam inscrição pelo aluno (a regra do banco confere).
     ...espelhoEventos(d, hoje) };

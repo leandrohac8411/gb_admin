@@ -33,7 +33,7 @@ test("aoAbrir grava a grade e o espelho só de quem tem e-mail (e é adulto)", a
   await c.s.aoAbrir();
   assert.deepEqual(da(c.gravados, "portalGrade")[0].gravar.map(([id]) => id), ["atual"]);
   assert.deepEqual(da(c.gravados, "portal")[0].gravar.map(([id]) => id), ["a1"]);
-  assert.deepEqual(da(c.gravados, "acessos")[0].gravar, [["ana@x.com", { alunoId: "a1", nome: "Ana", ativo: true, academiaId: "gb" }]]);
+  assert.deepEqual(da(c.gravados, "acessos")[0].gravar, [["ana@x.com", { alunoId: "a1", nome: "Ana", ativo: true, academiaId: "gb", perfis: { a1: { nome: "Ana", kids: false } }, kids: [] }]]);
 });
 
 test("salvar de novo sem mudança não grava nada", async () => {
@@ -49,7 +49,7 @@ test("trancar regrava o acesso com ativo false", async () => {
   await c.s.aoAbrir();
   c.store.dados.alunos[0].status = "trancado";
   await c.s.aposSalvar();
-  assert.deepEqual(da(c.gravados, "acessos").at(-1).gravar, [["ana@x.com", { alunoId: "a1", nome: "Ana", ativo: false, academiaId: "gb" }]]);
+  assert.deepEqual(da(c.gravados, "acessos").at(-1).gravar, [["ana@x.com", { alunoId: "a1", nome: "Ana", ativo: false, academiaId: "gb", perfis: {}, kids: [] }]]);
 });
 
 test("acesso que está no banco mas ninguém mais tem é apagado", async () => {

@@ -5,7 +5,8 @@ import { esc, abrirFolha, perguntar, toast, dataLonga, horaTexto, iniciais, saud
 import { reais, competenciaTexto } from "../ui/util-admin.js";
 import { faixaSVG, nomeFaixa, faixasDe } from "../ui/faixa.js";
 import { hojeISO, diaSemana, dataValida } from "../logica/datas.js";
-import { preencher, varsParaContato, CAMPOS } from "../logica/modelos.js";
+import { preencher, varsParaContato, varsDoContrato, CAMPOS } from "../logica/modelos.js";
+import { CONTRATO_PADRAO } from "../logica/contrato-padrao.js";
 import { aptidao, aplicarRegras, regrasDe, REGRAS, planoDaFaixa } from "../logica/graduacao.js";
 import { statusMensalidade } from "../logica/financeiro.js";
 import { aulasNosUltimos } from "../logica/relatorios.js";
@@ -14,6 +15,7 @@ import { logoAcademia, reduzirLogo, LOGO_PADRAO } from "../ui/logo.js";
 import { mensagemConvite } from "../logica/academia.js";
 import { papelDoPerfil } from "../logica/equipe.js";
 import { enderecoPortal } from "../logica/portal.js";
+import { cnpjValido, formatarCnpj } from "../logica/documentos-br.js";
 import { validarDados, limparImportado } from "../store.js";
 import { aplicarGrade, temExemplos } from "../logica/baldes.js";
 import { irmaos, mediaComportamento } from "../logica/familia.js";
@@ -67,23 +69,28 @@ function telaModelos(tipo) {
     titulo: tipo.titulo,
     montar(el, params, ctx) {
       const { store } = ctx, d = store.dados, hoje = hojeISO(), ativos = ativosOrdenados(d);
+      const temPadrao = tipo.colecao === "modelosDoc" && d.modelosDoc.some(m => m.id === CONTRATO_PADRAO.id);
       if (!ativos.some(a => a.id === estado.alunoId)) estado.alunoId = ativos[0]?.id || null;
       const aluno = ativos.find(a => a.id === estado.alunoId), vars = aluno ? varsParaContato(aluno, d, hoje) : {};
+      const varsDoc = aluno ? varsDoContrato(aluno, d, hoje) : {}, varsDe = m => (m.id === CONTRATO_PADRAO.id ? varsDoc : vars);
       const lista = d[tipo.colecao];
-      el.innerHTML = cabecalho(tipo.titulo, tipo.descricao, `<button class="btn" id="novo">${icone(tipo.icone)}Novo modelo</button>`) +
+      el.innerHTML = cabecalho(tipo.titulo, tipo.descricao, `${tipo.colecao === "modelosDoc" && !temPadrao ? '<button class="btn sec" id="md-padrao">Adicionar contrato padrão</button>' : ""}<button class="btn" id="novo">${icone(tipo.icone)}Novo modelo</button>`) +
         `<div class="card filtros"><label for="md-aluno" class="forte" style="font-size:13px">Pré-visualizar com</label>
           <select class="input" id="md-aluno" style="max-width:320px">${opcoes(ativos.map(a => [a.id, a.nome]), estado.alunoId)}</select></div>
         ${lista.length ? `<div class="grade2">${lista.map(m => `<div class="card" style="display:flex;flex-direction:column;gap:10px">
           <div class="card-cab" style="margin:0"><div><h3>${esc(m.nome)}</h3><small>${esc(m[tipo.extra[1]] || "")}${m.atualizadoEm ? ` · atualizado em ${dataLonga(m.atualizadoEm)}` : ""}</small></div></div>
-          <div class="${tipo.colecao === "modelosMsg" ? "balao" : "doc"}">${esc(preencher(m.texto, vars))}</div>
+          <div class="${tipo.colecao === "modelosMsg" ? "balao" : "doc"}">${esc(preencher(m.texto, varsDe(m)))}</div>
           <div style="display:flex;gap:8px"><button class="btn sec peq" data-editar="${esc(m.id)}">Editar</button><button class="btn sec peq" data-copiar="${esc(m.id)}">Copiar preenchido</button></div></div>`).join("")}</div>`
           : `<div class="card vazio">Nenhum modelo ainda.</div>`}`;
+      el.querySelector("#md-padrao")?.addEventListener("click", () => {
+        d.modelosDoc.push({ ...CONTRATO_PADRAO, atualizadoEm: hoje }); store.salvar(); toast("Contrato padrão adicionado: complete os campos entre colchetes"); ctx.redesenhar();
+      });
       el.querySelector("#md-aluno").onchange = e => { estado.alunoId = e.target.value; ctx.redesenhar(); };
       el.querySelector("#novo").onclick = () => formModelo(store, tipo, null, ctx.redesenhar);
       el.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => formModelo(store, tipo, lista.find(m => m.id === b.dataset.editar), ctx.redesenhar));
       el.querySelectorAll("[data-copiar]").forEach(b => b.onclick = async () => {
         const m = lista.find(x => x.id === b.dataset.copiar);
-        try { await navigator.clipboard.writeText(preencher(m.texto, vars)); toast("Copiado!"); } catch { toast("Não deu para copiar neste navegador"); }
+        try { await navigator.clipboard.writeText(preencher(m.texto, varsDe(m))); toast("Copiado!"); } catch { toast("Não deu para copiar neste navegador"); }
       });
     }
   };
@@ -204,6 +211,9 @@ export const config = {
             <div class="campos cfg-dados">
               <div class="field cheio"><label for="cf-nome">Nome</label><input class="input" id="cf-nome" value="${esc(c.academia.nome)}"></div>
               <div class="field cheio"><label for="cf-end">Endereço</label><input class="input" id="cf-end" value="${esc(c.academia.endereco)}"></div>
+              <div class="field"><label for="cf-cidade">Cidade</label><input class="input" id="cf-cidade" value="${esc(c.academia.cidade || "")}" placeholder="Ex.: Brasília - DF"></div>
+              <div class="field"><label for="cf-cnpj">CNPJ <small class="muted">(contrato)</small></label><input class="input" id="cf-cnpj" inputmode="numeric" value="${esc(formatarCnpj(c.academia.cnpj || ""))}"></div>
+              <div class="field cheio"><label for="cf-resp">Responsável legal <small class="muted">(assina o contrato pela academia)</small></label><input class="input" id="cf-resp" value="${esc(c.academia.responsavelLegal || "")}"></div>
               <div class="field"><label for="cf-tel">Telefone</label><input class="input" id="cf-tel" value="${esc(c.academia.telefone)}"></div>
               <div class="field"><label for="cf-email">E-mail</label><input class="input" type="email" id="cf-email" value="${esc(c.academia.email)}"></div>
               <div class="field"><label>Dia de vencimento padrão</label>${chipsVencimento("cf-venc", "", c.vencimentoPadrao || 10)}</div>${num("cf-meta", "Meta de treinos em 30 dias", c.metaAulas30, 1, 60)}
@@ -338,7 +348,10 @@ export const config = {
       const pix = { chave: v("#cf-pix-chave"), nome: v("#cf-pix-nome"), cidade: v("#cf-pix-cidade") };
       if (pix.chave && (!pix.nome || !pix.cidade)) return erroEm(el, "#cf-erro", "Para o Pix, informe também o nome de quem recebe e a cidade.");
       c.pix = pix.chave ? pix : null;
-      c.academia = { nome: v("#cf-nome"), endereco: v("#cf-end"), telefone: v("#cf-tel"), email: v("#cf-email"), logo: logoNova !== undefined ? logoNova : (c.academia.logo || null) };
+      const cnpj = cnpjValido(v("#cf-cnpj"));
+      if (v("#cf-cnpj") && !cnpj) return erroEm(el, "#cf-erro", "Confira o CNPJ.");
+      // A cidade vem do cadastro da academia (BJJ Core) e vai para o contrato: não pode se perder ao salvar.
+      c.academia = { ...c.academia, nome: v("#cf-nome"), cidade: v("#cf-cidade"), cnpj, responsavelLegal: v("#cf-resp"), endereco: v("#cf-end"), telefone: v("#cf-tel"), email: v("#cf-email"), logo: logoNova !== undefined ? logoNova : (c.academia.logo || null) };
       c.vencimentoPadrao = n("#cf-venc"); c.metaAulas30 = n("#cf-meta"); c.gerarMensalidades = el.querySelector("#cf-gerar").checked;
       c.regras = { mesesFaixa: Object.fromEntries(["branca", "azul", "roxa", "marrom"].map(f => [f, n(`#cf-fx-${f}`)])), treinosPorSemana: n("#cf-treinos"), folgaPct: n("#cf-folga") };
       c.regrasKids = { aulasPorGrau: n("#cf-k-aulas"), mesesPorGrau: n("#cf-k-meses"), mesesMinFaixa: n("#cf-k-faixa"),

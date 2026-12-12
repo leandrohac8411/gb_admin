@@ -1,7 +1,7 @@
 // Portal do aluno, lado do painel: depois de salvar e ao abrir, mantém o espelho (acessos, portal,
 // portalGrade e portalAulas = quem participou de cada aula) e junta na lista de presença os check-ins que os alunos fizeram pelo celular.
 // "nuvem" é o js/nuvem/portal.js (injetado para o teste usar um falso).
-import { espelhoAluno, espelhoAcesso, espelhoGrade, espelhoAulas, mudancasEspelho, podeTerAcesso, emailValido } from "./portal.js";
+import { espelhoAluno, espelhoGrade, espelhoAulas, mudancasEspelho, podeTerAcesso, acessosPorEmail, emailValido } from "./portal.js";
 import { juntarCheckinsAluno } from "./portal-checkin.js";
 import { juntarInscricoesAluno } from "./portal-eventos.js";
 import { juntarAvisosPagamento } from "./portal-financeiro.js";
@@ -9,17 +9,31 @@ import { somarDias } from "./datas.js";
 import { espelhoAcessoProfessor, espelhoEquipe, espelhoProfessor, podeTerAcessoProfessor, juntarTrocas, juntarPresencasProfessor, juntarEventosProfessor, juntarParticipacaoProfessor } from "./portal-equipe.js";
 import { juntarAvaliacoesAula } from "./feedback-aula.js";
 
+// O acesso como o painel o calcula (mesma ordem de chaves), para comparar com o que veio do banco.
+const acessoComparavel = a => {
+  const o = { alunoId: a.alunoId, nome: a.nome, ativo: a.ativo, academiaId: a.academiaId };
+  if (a.perfis) {
+    o.perfis = Object.fromEntries(Object.keys(a.perfis).sort().map(k => [k, { nome: a.perfis[k]?.nome, kids: a.perfis[k]?.kids }]));
+    o.kids = [...(a.kids || [])].sort();
+  }
+  return o;
+};
+
 export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
   const memoria = { acessos: new Map(), portal: new Map(), portalGrade: new Map(), portalAulas: new Map(), acessosEquipe: new Map(), portalEquipe: new Map(), portalProfessor: new Map() };
   // E-mails de aluno que o banco recusou (já são de outra academia do BJJ Core): não tenta de novo.
   const recusados = new Set();
+  let excedentes = [];
   let fila = Promise.resolve();
 
   const calcular = () => {
-    const d = store.dados, comAcesso = (d.alunos || []).filter(a => podeTerAcesso(a) && emailValido(a.emailPortal));
+    const d = store.dados, comAcesso = (d.alunos || []).filter(podeTerAcesso);
+    // Família: um e-mail reúne o adulto e as crianças de quem ele é o responsável (até 8 perfis).
+    const familia = acessosPorEmail(d.alunos, academiaId);
+    excedentes = familia.excedentes;
     const profs = (d.professores || []).filter(podeTerAcessoProfessor);
     return {
-      acessos: new Map(comAcesso.map(a => [emailValido(a.emailPortal), espelhoAcesso(a, academiaId)])),
+      acessos: familia.acessos,
       portal: new Map(comAcesso.map(a => [a.id, espelhoAluno(d, a, hoje)])),
       portalGrade: new Map([["atual", espelhoGrade(d, hoje)]]),
       portalAulas: espelhoAulas(d, hoje),
@@ -93,6 +107,8 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
   const ouvir = (fn, tipo, aoMudar) => (fn ? fn(lista => juntarEquipe(tipo, lista).then(mudou => { if (mudou) aoMudar?.(); }).catch(e => console.error(e))) : () => {});
 
   return {
+    // Nomes que ficaram fora do portal (mais de 8 alunos no mesmo e-mail): o painel avisa.
+    excedentes: () => excedentes,
     aposSalvar: sincronizar,
     ouvirTrocas: aoMudar => ouvir(nuvem.ouvirTrocas, "trocas", aoMudar),
     ouvirPresencasProfessor: aoMudar => ouvir(nuvem.ouvirPresencasProfessor, "presencas", aoMudar),
@@ -136,8 +152,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       }
       // O que já está no banco entra na memória: assim um acesso que ninguém mais tem é apagado.
       for (const a of await nuvem.lerAcessos()) {
-        const { id, alunoId, nome, ativo } = a;
-        memoria.acessos.set(id, JSON.stringify({ alunoId, nome, ativo, academiaId: a.academiaId }));
+        memoria.acessos.set(a.id, JSON.stringify(acessoComparavel(a)));
       }
       // Aulas já no banco: as que não mudaram não são regravadas, e as antigas (mais de 30 dias) são apagadas.
       for (const { id, turmaId, data, presentes } of await nuvem.lerAulas()) memoria.portalAulas.set(id, JSON.stringify({ turmaId, data, presentes }));

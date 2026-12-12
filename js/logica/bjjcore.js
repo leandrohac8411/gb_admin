@@ -1,5 +1,6 @@
 // Painel do dono do BJJ Core: academia nova (dados iniciais e validação) e a linha de cada academia
 // na lista (ativos do resumo, alerta do plano). Sem Firebase: só lógica.
+import { CONTRATO_PADRAO } from "./contrato-padrao.js";
 import { COLECOES } from "../dados-ficticios.js";
 import { idDaAcademia, situacaoDoLimite } from "./academia.js";
 
@@ -19,6 +20,7 @@ export function dadosIniciaisAcademia(gerar, { nome, cidade }) {
   for (const c of COLECOES) {
     d[c] = PRONTOS.has(c) ? (d[c] || []).map(x => { const { exemplo, ...resto } = x || {}; return resto; }) : [];
   }
+  if (!d.modelosDoc.some(m => m.id === CONTRATO_PADRAO.id)) d.modelosDoc.unshift({ ...CONTRATO_PADRAO });
   d.config = { ...d.config, ancoras: [], academia: { nome: String(nome || "").trim(), cidade: String(cidade || "").trim(), endereco: "", telefone: "", email: "" } };
   return d;
 }

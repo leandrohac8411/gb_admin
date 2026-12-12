@@ -51,6 +51,8 @@ function pendencias() {
   if (eq.trocasRecentes) l.push(["escala", "agenda", `${eq.trocasRecentes} troca(s) de professor nos últimos 2 dias`]);
   const convidados = (ctx.store.dados.prospects || []).filter(p => p.origem === "Convidado" && p.etapa === "experimental").length;
   if (convidados) l.push(["prospects", "prospects", `${convidados} convidado(s) com 3 aulas: hora de fechar a matrícula`]);
+  const fora = ctx.store.portal?.excedentes?.() || [];
+  if (fora.length) l.push(["alunos", "alunos", `${fora.length} aluno(s) fora do portal: mais de 8 no mesmo e-mail`]);
   const hoje = hojeISO().slice(5);
   const niver = r.aniversariantes.filter(a => a.nascimento.slice(5) === hoje).length;
   if (niver) l.push(["dashboard", "presente", `${niver} aniversariante(s) hoje 🎉`]);

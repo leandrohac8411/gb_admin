@@ -1,0 +1,97 @@
+// Contrato de um aluno no painel: ver, enviar o link único para o cliente aceitar pelo celular, imprimir
+// (PDF) o contrato assinado e trazer os aceites feitos pela página /contrato/. Usado pela tela Contratos
+// e pela ficha do aluno.
+import { esc, abrirFolha, toast, dataLonga } from "../ui/util.js";
+import { preencher } from "../logica/modelos.js";
+import { novoToken, textoParaAssinar, copiaPublica, varsDoModelo, DIAS_DO_LINK } from "../logica/contrato-link.js";
+import { receberAssinaturas, mensagemEnvio } from "../logica/contrato-recebe.js";
+import { rodapeAceite } from "../logica/contrato-aceite.js";
+import { contratanteDe } from "../logica/contratante.js";
+import { linkWhats } from "../logica/whatsapp.js";
+import { academiaAtual } from "../logica/academia.js";
+import { urlDaLogo, logoAcademia } from "../ui/logo.js";
+
+const ENDERECO = "https://bjjcore.com.br/contrato/#";
+const nuvemLink = async () => {
+  const [{ db }, { contratosLink }] = await Promise.all([import("../nuvem/firebase.js"), import("../nuvem/contratos-link.js")]);
+  return contratosLink(db);
+};
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); toast("Copiado!"); } catch { toast("Não deu para copiar neste navegador"); }
+}
+const modeloDo = (d, ct) => d.modelosDoc.find(m => m.id === ct.modeloId) || d.modelosDoc[0];
+const cabecalhoDoc = d => `<div class="ct-cab"><img${logoAcademia(d.config) ? "" : ' class="padrao"'} src="${esc(urlDaLogo(d.config))}" alt=""><div><b>${esc(d.config?.academia?.nome || "")}</b></div></div>`;
+
+// Impressão: só o contrato vai para o papel/PDF (o resto do painel some pelo CSS de impressão).
+function imprimir(d, ct, texto, rodape) {
+  document.getElementById("impressao")?.remove();
+  const div = document.createElement("div");
+  div.id = "impressao";
+  div.innerHTML = `${cabecalhoDoc(d)}<p class="fraco">Contrato ${esc(ct.numero)}</p><pre class="ct-texto">${esc(texto)}</pre>${rodape ? `<p class="ct-rodape">${esc(rodape)}</p>` : ""}`;
+  document.body.append(div);
+  document.body.classList.add("imprimindo");
+  const limpar = () => { document.body.classList.remove("imprimindo"); div.remove(); window.removeEventListener("afterprint", limpar); };
+  window.addEventListener("afterprint", limpar);
+  window.print();
+}
+
+export function verContrato(store, ct, aluno, pronto) {
+  const d = store.dados, modelo = modeloDo(d, ct), assinado = ct.status === "assinado";
+  const texto = assinado && ct.textoAssinado ? ct.textoAssinado
+    : aluno && modelo ? preencher(modelo.texto, varsDoModelo(modelo, aluno, d, ct.emissao)) : "Modelo ou aluno não encontrado.";
+  const rodape = assinado && ct.assinatura ? `${rodapeAceite(ct.assinatura)}${ct.assinatura.aparelho ? ` · aparelho ${ct.assinatura.aparelho}` : ""}` : "";
+  const podeEnviar = !assinado && aluno && modelo && store.modo === "painel";
+  abrirFolha((el, fechar) => {
+    el.innerHTML = `<h3>${esc(ct.numero)}</h3><p class="muted" style="margin:0">${esc(modelo?.nome || "")} · emitido em ${dataLonga(ct.emissao)}${ct.enviadoEm && !assinado ? ` · link enviado em ${dataLonga(ct.enviadoEm)}` : ""}</p>
+      ${rodape ? `<p class="ct-rodape" style="margin:0">${esc(rodape)}</p>` : ""}
+      <pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;font-size:13px;max-height:45vh;overflow:auto">${esc(texto)}</pre>
+      <div class="acoes">${assinado
+        ? '<button class="btn ghost" id="ct-pdf">Imprimir / salvar PDF</button><button class="btn" id="ct-x">Fechar</button>'
+        : `<button class="btn ghost" id="ct-copiar">Copiar texto</button><button class="btn ghost" id="ct-assinar">Marcar como assinado</button>${podeEnviar ? '<button class="btn" id="ct-enviar">Enviar para assinatura</button>' : ""}`}</div>`;
+    el.querySelector("#ct-copiar")?.addEventListener("click", () => copiar(texto));
+    el.querySelector("#ct-x")?.addEventListener("click", fechar);
+    el.querySelector("#ct-pdf")?.addEventListener("click", () => imprimir(d, ct, texto, rodape));
+    el.querySelector("#ct-assinar")?.addEventListener("click", () => {
+      const link = ct.token;
+      ct.status = "assinado"; ct.assinadoEm = new Date().toISOString().slice(0, 10); ct.textoAssinado = texto; delete ct.token;
+      store.salvar(); fechar(); toast("Contrato assinado"); pronto();
+      // Assinado no papel: o link enviado deixa de valer (o cliente não aceita depois).
+      if (link) nuvemLink().then(n => n.apagarLink(link)).catch(e => console.error(e));
+    });
+    el.querySelector("#ct-enviar")?.addEventListener("click", async e => {
+      e.target.disabled = true;
+      try { fechar(); await enviar(store, ct, aluno, modelo); pronto(); }
+      catch (err) { console.error(err); toast("Não deu para gerar o link agora. Confira a internet."); }
+    });
+  });
+}
+
+async function enviar(store, ct, aluno, modelo) {
+  const d = store.dados, hoje = new Date().toISOString().slice(0, 10), nuvem = await nuvemLink();
+  const token = novoToken(), antigo = ct.token;
+  await nuvem.criarLink(token, copiaPublica({ ct, aluno, d, hojeISO: hoje, modelo, academiaId: academiaAtual(), agoraMs: Date.now() }));
+  Object.assign(ct, { token, enviadoEm: hoje, textoAssinar: textoParaAssinar(aluno, d, hoje, modelo) });
+  store.salvar();
+  if (antigo) nuvem.apagarLink(antigo).catch(e => console.error(e));
+  const c = contratanteDe(aluno), link = ENDERECO + token;
+  const msg = mensagemEnvio({ academia: d.config?.academia?.nome || "academia", contratante: c.nome, link });
+  abrirFolha((el, fechar) => {
+    el.innerHTML = `<h3>Link do contrato pronto</h3><p class="muted" style="margin:0">Vale por ${DIAS_DO_LINK} dias. Quando ${esc(c.nome.split(" ")[0] || "o cliente")} aceitar, o contrato fica assinado aqui sozinho.</p>
+      <textarea class="input" rows="4" readonly style="width:100%;resize:none">${esc(msg)}</textarea>
+      <div class="acoes"><button class="btn ghost" id="lk-copiar">Copiar link</button>${linkWhats(c.telefone, msg) ? `<a class="btn" id="lk-whats" href="${esc(linkWhats(c.telefone, msg))}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : ""}<button class="btn ghost" id="lk-x">Fechar</button></div>`;
+    el.querySelector("#lk-copiar").onclick = () => copiar(link);
+    el.querySelector("#lk-x").onclick = fechar;
+  });
+}
+
+// Ao abrir o painel e a tela Contratos: os aceites feitos pelo link viram contratos assinados.
+export async function buscarAssinaturas(store) {
+  if (store.modo !== "painel" || !academiaAtual()) return 0;
+  const nuvem = await nuvemLink();
+  const antes = store.dados.contratos.filter(c => c.status === "assinado").length;
+  const { mudou, apagar } = receberAssinaturas(store.dados, await nuvem.linksDaAcademia(academiaAtual()));
+  const n = store.dados.contratos.filter(c => c.status === "assinado").length - antes;
+  if (mudou) { store.salvar(); toast(`${n} contrato(s) assinado(s) pelo link`); }
+  for (const t of apagar) nuvem.apagarLink(t).catch(e => console.error(e));
+  return mudou ? n : 0;
+}

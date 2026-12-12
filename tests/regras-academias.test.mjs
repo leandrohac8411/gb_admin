@@ -72,8 +72,8 @@ for (const [fase, regras] of [["fase 1", fase1], ["fase 2", fase2]]) {
   });
 
   test(`${fase}: portal dentro da academia: aluno só da própria academia`, () => {
-    assert.match(bloco(regras, "academias/{a}/portal/{alunoId}"), /alunoDa\(a\) && alunoId == meuAlunoId\(\)/);
-    assert.match(bloco(regras, "academias/{a}/diarios/{alunoId} "), /alunoDa\(a\) && alunoId == meuAlunoId\(\)/);
+    assert.match(bloco(regras, "academias/{a}/portal/{alunoId}"), /alunoDa\(a\) && meuPerfil\(alunoId\)/);
+    assert.match(bloco(regras, "academias/{a}/diarios/{alunoId} "), /alunoDa\(a\) && meuPerfil\(alunoId\)/);
     assert.match(bloco(regras, "academias/{a}/checkinsAluno/{id}"), /academias\/\$\(a\)\/portalGrade\/atual/);
     assert.match(bloco(regras, "academias/{a}/inscricoesAluno/{id}"), /inscricaoOkEm\(a, id, request\.resource\.data\)/);
   });
@@ -81,12 +81,12 @@ for (const [fase, regras] of [["fase 1", fase1], ["fase 2", fase2]]) {
   test(`${fase}: "já paguei" do portal: o aluno grava só o dele; a equipe lê e apaga`, () => {
     const b = bloco(regras, "academias/{a}/pagamentosAluno/{id}");
     const tem = (texto, trecho) => assert.ok(texto.includes(trecho), trecho);
-    tem(b, "allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId());");
+    tem(b, "allow read: if membro(a) || superadmin() || (alunoDa(a) && meuPerfil(resource.data.alunoId));");
     tem(b, "allow delete: if membro(a) || superadmin();");
     tem(b, "allow create, update: if alunoDa(a) && pagamentoOk(id, request.resource.data);");
     const p = funcao(regras, "pagamentoOk");
     tem(p, "d.keys().hasOnly(['alunoId', 'mensalidadeId', 'criadoEm'])");
-    tem(p, "d.alunoId == meuAlunoId()");
+    tem(p, "meuPerfil(d.alunoId)");
     tem(p, "id == d.alunoId + '_' + d.mensalidadeId");
     tem(p, "d.criadoEm == request.time");
   });
@@ -235,11 +235,11 @@ for (const [fase, arq] of [["fase 1", "firestore.rules"], ["fase 2", "firestore.
     const r = readFileSync(arq, "utf8");
     assert.match(funcao(r, "nomeOk"), /avaliacoesAula-\[0-9\]\{4\}-\[0-9\]\{2\}/);
     const b = bloco(r, "academias/{a}/avaliacoesAula/{id}");
-    assert.ok(b.includes("allow read: if membro(a) || superadmin() || (alunoDa(a) && resource.data.alunoId == meuAlunoId())"));
+    assert.ok(b.includes("allow read: if membro(a) || superadmin() || (alunoDa(a) && meuPerfil(resource.data.alunoId))"));
     assert.ok(b.includes("allow delete: if membro(a) || superadmin()"));
     assert.ok(b.includes("allow create, update: if alunoDa(a)"));
     assert.ok(b.includes("hasOnly(['alunoId', 'turmaId', 'data', 'tecnicas', 'nota', 'dificil', 'comentario', 'criadoEm'])"));
-    assert.ok(b.includes("request.resource.data.alunoId == meuAlunoId()"));
+    assert.ok(b.includes("meuPerfil(request.resource.data.alunoId)"));
     assert.ok(b.includes("id == request.resource.data.alunoId + '_' + request.resource.data.turmaId + '_' + request.resource.data.data"));
     assert.ok(b.includes("academias/$(a)/portalGrade/atual).data.turmas"));
     assert.ok(b.includes("request.resource.data.tecnicas is map && request.resource.data.tecnicas.size() <= 20"));

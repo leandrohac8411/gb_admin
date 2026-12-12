@@ -7,6 +7,8 @@ import { esc, temaCurto, saudacao, iniciais, horaTexto, numero, fotoSegura, data
 import { turmasDoDia, conteudoPrevisto, pintarFoto, minutosAgora, minutosDe } from "./comum.js";
 import { resumoBotaoEventos } from "../../logica/portal-eventos.js";
 import { avisoDoInicio } from "../../logica/portal-financeiro.js";
+import { ctx, trocarPerfil } from "../app.js";
+import { listaDePerfis } from "../logica/perfis.js";
 
 const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h3M13.5 14h3M7.5 17.5h3"/></svg>';
 const KIMONO = '<svg class="kimono" viewBox="0 0 64 48" aria-hidden="true"><path d="M24 5h16l4 2 14 9-6 11-6-3v19H18V24l-6 3-6-11 14-9z"/><path d="m24 5 8 13 8-13M32 18v25"/><path d="M26 6.5 32 18l-8 10M38 6.5 32 18"/><path d="M18 30h28"/><path d="m29 30-3 8M35 30l3 8"/><path d="M14 18.5 18 24M50 18.5 46 24"/></svg>';
@@ -14,6 +16,33 @@ const TROFEU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const dataExtenso = iso => { const [a, m, d] = iso.split("-").map(Number); return `${DIAS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]}, ${d} de ${MESES[m - 1]}`; };
+
+// Família: com mais de um perfil no login, tocar na foto abre logo abaixo dela os outros perfis.
+function ligarMenuPerfis(el) {
+  const perfis = listaDePerfis(ctx.acesso), foto = el.querySelector("#foto");
+  if (!foto || perfis.length < 2) return;
+  const hrow = foto.closest(".hrow");
+  foto.setAttribute("aria-haspopup", "menu");
+  foto.setAttribute("aria-expanded", "false");
+  const fechar = () => { hrow.querySelector(".menu-perfis")?.remove(); hrow.closest(".topo-ini")?.classList.remove("menu-aberto"); foto.setAttribute("aria-expanded", "false"); document.removeEventListener("click", fora, true); document.removeEventListener("keydown", tecla); };
+  const fora = ev => { if (!ev.target.closest(".menu-perfis") && ev.target !== foto && !foto.contains(ev.target)) fechar(); };
+  const tecla = ev => { if (ev.key === "Escape") fechar(); };
+  foto.addEventListener("click", ev => {
+    ev.preventDefault();
+    if (hrow.querySelector(".menu-perfis")) return fechar();
+    const m = document.createElement("div");
+    m.className = "menu-perfis"; m.setAttribute("role", "menu");
+    m.innerHTML = perfis.map(p => `<button type="button" role="menuitem" data-perfil="${esc(p.id)}"${p.id === ctx.perfilAtual ? ' class="atual" aria-current="true"' : ""}>
+        <span class="mp-ini">${esc(iniciais(p.nome))}</span><span class="mp-nome">${esc(String(p.nome).split(" ")[0])}${p.kids ? " <small>Kids</small>" : ""}</span>${p.id === ctx.perfilAtual ? '<span class="mp-ok">✓</span>' : ""}</button>`).join("")
+      + '<a role="menuitem" class="mp-ver" href="#perfil">Ver perfil</a>';
+    m.querySelectorAll("[data-perfil]").forEach(b => b.onclick = () => { fechar(); trocarPerfil(b.dataset.perfil); });
+    m.querySelector(".mp-ver").onclick = fechar;
+    hrow.append(m);
+    hrow.closest(".topo-ini")?.classList.add("menu-aberto");
+    foto.setAttribute("aria-expanded", "true");
+    setTimeout(() => { document.addEventListener("click", fora, true); document.addEventListener("keydown", tecla); });
+  });
+}
 
 export default {
   menu: "inicio",
@@ -69,7 +98,7 @@ export default {
       <header class="topo-ini">
         <div class="hrow">
           <div class="logo" role="img" aria-label="${esc(e.academia?.nome || "BJJ Core")}"></div>
-          <div class="who"><small>${saudacao()}</small><b>${esc(String(perfil.nome || "").split(" ")[0])}</b></div>
+          <div class="who"><small>${saudacao()}</small><b>${esc(String(perfil.nome || "").split(" ")[0])}${e.perfilKids ? ' <span class="tag-kids">Kids</span>' : ""}</b></div>
           <a href="#perfil" class="foto" id="foto" aria-label="Perfil"${fotoSegura(perfil.foto) ? ` style="background-image:url(${fotoSegura(perfil.foto)});background-size:cover;background-position:center"` : ""}>${fotoSegura(perfil.foto) ? "" : `<span class="ini">${esc(iniciais(perfil.nome))}</span>`}</a>
         </div>
       </header>
@@ -94,5 +123,6 @@ export default {
         <div class="cg-cab"><span class="cg-ic">${CAL}</span><div class="cg-tit"><b>Grade de hoje</b><small>${dataExtenso(hoje)}</small></div>${semGB1 ? `<span class="selo-sem">${CAL}Semana ${semGB1}</span>` : ""}</div>
         ${linhas ? `<div class="cls">${linhas}</div>` : `<div class="cg-vazio">${KIMONO}<p><b>Sem treino hoje.</b>Bom descanso!</p></div>`}
       </section>`;
+    ligarMenuPerfis(el);
   }
 };

@@ -16,6 +16,8 @@ import { etiquetaPrograma, porId, PILL_STATUS, DIAS_CURTOS, estrelas, marcaAluno
 import { aulas30, abrirFormAluno } from "./alunos.js";
 import { cartaoRosto, ligarCartaoRosto } from "./rosto.js";
 import { cartaoPortal, ligarCartaoPortal } from "./portal-cartao.js";
+import { verContrato } from "./contrato-folha.js";
+import { loginDoAluno } from "../logica/portal.js";
 
 
 const MOTIVOS = ["Mudança", "Financeiro", "Lesão", "Horário", "Falta de tempo", "Insatisfação", "Outro"];
@@ -65,7 +67,7 @@ export default {
         <div class="acoes-cab" style="display:flex;gap:8px"><button class="btn sec" id="editar">Editar</button>
           <button class="btn ${a.status === "ativo" ? "sec" : ""}" id="status">${a.status === "ativo" ? "Trancar matrícula" : "Reativar matrícula"}</button></div>
       </div>
-      ${store.modo === "painel" ? cartaoRosto(a, d) + cartaoPortal(a, !!a.emailPortal && !!store.portal?.emailsEmUso?.().includes(a.emailPortal)) : ""}
+      ${store.modo === "painel" ? cartaoRosto(a, d) + cartaoPortal(a, !!loginDoAluno(a) && !!store.portal?.emailsEmUso?.().includes(loginDoAluno(a))) : ""}
       <div class="card dados">
         ${kids ? `<div><small>Idade · turma</small><b>${anos != null ? `${anos} anos` : "Sem data de nascimento"}${turmaKids ? ` · ${esc(turmaKids.publico)}` : ""}</b></div>
         <div><small>Peso</small><b>${a.peso ? `${String(a.peso).replace(".", ",")} kg` : "—"}</b></div>`
@@ -109,12 +111,17 @@ export default {
             : `<div class="vazio">Ainda sem graduações registradas.</div>`}</div>
         ${(med => med.length ? `<div class="card"><div class="card-cab"><h3>Medalhas</h3><small>🥇 ${med.filter(m => m.medalha === "ouro").length} · 🥈 ${med.filter(m => m.medalha === "prata").length} · 🥉 ${med.filter(m => m.medalha === "bronze").length}</small></div>
           <div class="lista">${med.map(m => `<a href="#evento/${encodeURIComponent(m.eventoId)}" style="color:inherit;text-decoration:none"><span class="medalha-ic" aria-hidden="true">${EMOJI_MEDALHA[m.medalha]}</span><div class="cresce"><b>${MEDALHAS[m.medalha]} · ${esc(m.titulo)}</b><small>${dataLonga(m.data)}${m.categoria ? ` · ${esc(m.categoria)}` : ""}</small></div></a>`).join("")}</div></div>` : "")(medalhasDoAluno(d.eventos, a.id))}
+        ${(cts => `<div class="card"><div class="card-cab"><h3>Contratos</h3><small>${cts.length}</small></div>
+          ${cts.length ? `<div class="lista">${cts.map(c => `<div><div class="cresce"><b>${esc(c.numero)}</b><small>${c.status === "assinado" ? `assinado${c.assinadoEm ? ` em ${dataLonga(c.assinadoEm)}` : ""}${c.assinatura ? " pelo link" : ""}` : c.enviadoEm ? `link enviado em ${dataLonga(c.enviadoEm)}` : `emitido em ${dataLonga(c.emissao)}`}</small></div>
+            ${c.status === "assinado" ? '<span class="pill ok">Assinado</span>' : '<span class="pill alerta">Pendente</span>'}<button class="btn sec peq" data-contrato="${esc(c.id)}">Ver</button></div>`).join("")}</div>`
+            : '<div class="vazio">Nenhum contrato.</div>'}</div>`)((d.contratos || []).filter(c => c.alunoId === a.id).sort((x, y) => String(y.emissao).localeCompare(String(x.emissao))))}
         <div class="card"><div class="card-cab"><h3>Últimos check-ins</h3><small>${d.checkins.filter(c => c.alunoId === a.id).length} no total</small></div>
           ${ultimos.length ? `<div class="lista">${ultimos.map(c => { const t = turmas[c.turmaId]; return `<div><span class="hora">${horaTexto(c.hora)}</span><div class="cresce"><b>${dataCurta(c.data)}</b><small>${t ? DIAS_CURTOS[t.diaSemana] : ""}</small></div>${t ? etiquetaPrograma(t.programa) : ""}</div>`; }).join("")}</div>`
             : `<div class="vazio">Nenhum check-in ainda.</div>`}</div>
       </div>`;
 
     el.querySelector("#editar").onclick = () => abrirFormAluno(store, a, () => ctx.redesenhar());
+    el.querySelectorAll("[data-contrato]").forEach(b => b.onclick = () => verContrato(store, d.contratos.find(c => c.id === b.dataset.contrato), a, () => ctx.redesenhar()));
     if (store.modo === "painel") { ligarCartaoRosto(el, store, a, ctx); ligarCartaoPortal(el, store, a, ctx); }
     const salvarStatus = msg => { store.salvar(); toast(msg); };
     el.querySelector("#status").onclick = async () => {

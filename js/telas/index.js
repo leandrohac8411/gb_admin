@@ -228,6 +228,8 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
         store.pararAvaliacoesAula = portal.ouvirAvaliacoesAula();
       });
   } catch (e) { console.error(e); }
+  // Contratos aceitos pelo link único enquanto o painel estava fechado.
+  import("./contrato-folha.js").then(m => m.buscarAssinaturas(store)).then(n => { if (n && store.pronto) desenhar(); }).catch(e => console.error(e));
   // Resumo para o dono do BJJ Core (limite do plano): grava ao abrir e sempre que o número de ativos muda.
   const { gravarResumo } = await import("../nuvem/academias.js");
   let ativosGravados = -1;

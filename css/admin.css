@@ -1135,6 +1135,17 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 .zona-perigo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px dashed #e6c9c9}
 .zona-perigo p{margin:0;font-size:12px;flex:1 1 220px}
 .btn.perigo{background:#fff;color:#c81e1e;border:1px solid #e9a3a3}
+/* Cores da Gracie Barra nos botões de ação */
+.btn.gb-azul{background:var(--blue);color:#fff;border:0}
+.btn.gb-vermelho{background:var(--red);color:#fff;border:0}
+.btn.gb-verde{background:var(--good);color:#fff;border:0}
+/* Usuário inativo: os dados ficam apagados, os botões não (o Ativar precisa aparecer). */
+#tab-usuarios tr.inativo td:not(.us-acoes){opacity:.55}
+/* Perfil do usuário: etiqueta em caixa alta com filete nas cores da GB (vermelho no Administrador). */
+.perfil-tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--fg);padding:2px 0 2px 8px;border-left:3px solid var(--blue)}
+.perfil-tag.admin{border-left-color:var(--red)}
+/* Nome do usuário sempre inteiro (quem é quem não pode ficar em dúvida). */
+#tab-usuarios .pessoa b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
 .btn.perigo:hover{background:#c81e1e;color:#fff;border-color:#c81e1e}
 @media (max-width:600px){.zona-perigo .btn{width:100%}}
 /* Ficha do aluno no celular: botões na largura toda (2 por linha, o que sobra sozinho ocupa a linha) e a
@@ -1150,4 +1161,21 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
   #cartao-rosto .acoes>[hidden]{display:none}
   #cartao-rosto .acoes>:last-child:nth-child(odd){grid-column:1/-1}
   #portal-tirar,.portal-liberar .btn{width:100%;min-height:42px;justify-content:center}
+}
+
+/* Permissões no celular */
+@media (max-width:600px){
+  #tab-usuarios tr{grid-template-columns:1fr auto;grid-template-areas:"nome nome" "email email" "status perfil" "acoes acoes";gap:8px 10px;padding:14px 0}
+  #tab-usuarios td.us-nome{grid-area:nome;min-width:0}
+  #tab-usuarios td.us-perfil{grid-area:perfil;align-self:center;text-align:right}
+  #tab-usuarios td.us-email{grid-area:email;overflow-wrap:anywhere;color:var(--muted)}
+  #tab-usuarios td.us-status{grid-area:status;align-self:center}
+  #tab-usuarios td.us-acoes{grid-area:acoes;display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin-top:2px}
+  #tab-usuarios td.us-acoes .btn{width:100%;min-height:42px;justify-content:center;margin:0}
+  .tabela.matriz{table-layout:fixed;width:100%}
+  .tabela.matriz th,.tabela.matriz td{padding:8px 3px;text-align:center}
+  .tabela.matriz th:first-child,.tabela.matriz td:first-child{width:34%;text-align:left;padding-left:0;hyphens:auto;-webkit-hyphens:auto}
+  .tabela.matriz th{font-size:10px;letter-spacing:.04em;line-height:1.2;vertical-align:bottom}
+  .tabela.matriz th span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;text-align:left}
+  .card-matriz .card-cab{flex-direction:column;align-items:flex-start;gap:2px}
 }

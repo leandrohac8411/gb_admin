@@ -11,5 +11,5 @@ test("academia nova: o convite do dono vem com o nome Administrador", () => {
 test("painel: o dono aparece como Administrador, inclusive em academia já criada como Responsável", () => {
   const s = readFileSync("js/telas/index.js", "utf8");
   assert.ok(s.includes('membro?.papel === "dono" ? "Administrador"'));
-  assert.ok(s.includes('membro?.nome === "Responsável" ? "Administrador"'));
+  assert.ok(s.includes("nomeDoMembro(membro, usuario.email)"));
 });

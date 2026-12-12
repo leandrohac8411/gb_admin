@@ -6,9 +6,10 @@ import { aplicarRegras } from "../logica/graduacao.js";
 import { modoInicial } from "../logica/validar-nuvem.js";
 import { decidirEntrada, definirAcademiaAtual, membroDoConvite, SUPERADMIN_UID, contarAtivos } from "../logica/academia.js";
 import { telasPermitidas, perfilDoEmail } from "../logica/equipe.js";
-import { perguntar, toast, esc, haFolhaAberta } from "../ui/util.js";
+import { perguntar, toast, esc, haFolhaAberta, abrirFolha } from "../ui/util.js";
 import { criarSincronia } from "../logica/sincronia.js";
 import { ligarStoreAoBanco } from "../logica/painel-store.js";
+import { nomeDoMembro, precisaPerguntarNome, usuarioDoDono } from "../logica/usuarios.js";
 import { semExemplos, temExemplos } from "../logica/baldes.js";
 import { dadosIniciaisAcademia } from "../logica/bjjcore.js";
 import { salvarComAviso } from "../logica/mesclar.js";
@@ -190,8 +191,8 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
     throw e;
   };
   const ctl = ligarStoreAoBanco(store, {
-    // Academias criadas antes guardaram o dono como "Responsável": aparece como Administrador.
-    usuario: { nome: (membro?.nome === "Responsável" ? "Administrador" : membro?.nome) || usuario.email.split("@")[0] }, avisar: toast,
+    // Sem nome de verdade (vazio, "Responsável" antigo ou começo do e-mail): aparece como Administrador.
+    usuario: { nome: nomeDoMembro(membro, usuario.email) }, avisar: toast,
     gravar: (escritas, existentes) => salvarComAviso(gravarEscritas(escritas, existentes).catch(conferirSuspensa), null, msg => { if (!suspensa) toast(msg); })
   });
   // Redesenho vindo do banco (outra pessoa mudou algo): mantém a rolagem onde estava.
@@ -271,7 +272,37 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   gerarMensalidadesDoMes(store);
   registrarTelas();
   desenhar();
+  perguntarNomeDoDono(store, usuario.email, membro, suporte);
   return store;
+}
+
+// Dono sem nome de verdade: pergunta uma vez como quer ser chamado (vira o cadastro dele em Permissões › Usuários).
+// "Agora não" fica guardado neste aparelho; o nome pode ser posto depois em Permissões.
+function perguntarNomeDoDono(store, email, membro, suporte) {
+  const chave = `gb-nome-dispensado:${String(email).toLowerCase()}`;
+  let dispensado = false;
+  try { dispensado = localStorage.getItem(chave) === "1"; } catch { /* sem localStorage: pergunta */ }
+  if (!precisaPerguntarNome({ usuarios: store.dados.usuarios, email, membro, suporte, dispensado })) return;
+  const dispensar = () => { try { localStorage.setItem(chave, "1"); } catch { /* ignora */ } };
+  abrirFolha((el, fechar) => {
+    el.innerHTML = `<h3>Como você quer ser chamado?</h3>
+      <p class="muted" style="margin:0">Seu nome aparece no topo do painel e em Permissões › Usuários, como Administrador.</p>
+      <form class="campos" novalidate>
+        <div class="field cheio"><label for="nd-nome">Seu nome</label><input class="input" id="nd-nome" autocomplete="name"></div>
+        <div class="field cheio"><label for="nd-sexo">Saudação</label><select class="input" id="nd-sexo"><option value="M">Bem-vindo</option><option value="F">Bem-vinda</option></select></div>
+        <p class="aviso cheio" id="nd-erro" hidden></p>
+        <div class="acoes cheio"><button type="button" class="btn ghost" id="nd-x">Agora não</button><button class="btn">Salvar</button></div>
+      </form>`;
+    el.querySelector("#nd-x").onclick = () => { dispensar(); fechar(); };
+    el.querySelector("form").onsubmit = e => {
+      e.preventDefault();
+      const nome = el.querySelector("#nd-nome").value.trim(), erro = el.querySelector("#nd-erro");
+      if (nome.length < 2) { erro.textContent = "Escreva seu nome."; erro.hidden = false; return; }
+      (store.dados.usuarios ||= []).push(usuarioDoDono({ id: store.novoId("u"), nome, sexo: el.querySelector("#nd-sexo").value, email }));
+      store.salvar(); fechar(); desenhar(); toast(`Prazer, ${nome.split(/\s+/)[0]}!`);
+    };
+    setTimeout(() => el.querySelector("#nd-nome")?.focus(), 50);
+  }, dispensar);
 }
 
 // Ao abrir o painel: cria as mensalidades do mês que ainda faltam (Configurações › Gerar sozinho).

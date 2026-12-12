@@ -165,12 +165,12 @@ export const permissoes = {
     const { store } = ctx, d = store.dados, perfis = porIdLocal(d.perfis);
     el.innerHTML = cabecalho("Permissões", store.modo === "painel" ? "Quem tem acesso ao painel e o que cada perfil vê. Cadastrar alguém gera o convite." : "O que cada perfil pode ver. Ilustrativo: a demonstração não tem login.", `<button class="btn" id="novo">${icone("permissoes")}Novo usuário</button>`) +
       `<div class="card"><div class="card-cab"><h3>Usuários</h3><small>${d.usuarios.length}</small></div>
-        <table class="tabela resp"><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th></th></tr></thead><tbody>${d.usuarios.map(u => `<tr${u.ativo ? "" : ' style="opacity:.55"'}>
-          <td class="cheia"><div class="pessoa"><span class="av">${esc(iniciais(u.nome))}</span><b>${esc(u.nome)}</b></div></td><td>${esc(u.email)}</td><td><span class="pill info">${esc(perfis[u.perfilId]?.nome || "—")}</span></td>
-          <td>${u.ativo ? '<span class="pill ok">Ativo</span>' : '<span class="pill">Inativo</span>'}</td>
-          <td class="num"><button class="btn sec peq" data-editar="${esc(u.id)}">Editar</button> <button class="btn sec peq" data-ativo="${esc(u.id)}">${u.ativo ? "Desativar" : "Ativar"}</button></td></tr>`).join("")}</tbody></table></div>
-      <div class="card" style="overflow-x:auto"><div class="card-cab"><h3>O que cada perfil acessa</h3><small>Administrador tem acesso total</small></div>
-        <table class="tabela matriz"><thead><tr><th>Tela</th>${d.perfis.map(p => `<th style="text-align:center">${esc(p.nome)}</th>`).join("")}</tr></thead><tbody>${MODULOS.map(([id, nome]) => `<tr><td>${esc(nome)}</td>${d.perfis.map(p =>
+        <table class="tabela resp" id="tab-usuarios"><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th></th></tr></thead><tbody>${d.usuarios.map(u => `<tr${u.ativo ? "" : ' class="inativo"'}>
+          <td class="cheia us-nome"><div class="pessoa"><span class="av">${esc(iniciais(u.nome))}</span><b>${esc(u.nome)}</b></div></td><td class="us-email">${esc(u.email)}</td><td class="us-perfil"><span class="perfil-tag${u.perfilId === "admin" ? " admin" : ""}">${esc(perfis[u.perfilId]?.nome || "—")}</span></td>
+          <td class="us-status">${u.ativo ? '<span class="pill ok">Ativo</span>' : '<span class="pill">Inativo</span>'}</td>
+          <td class="num us-acoes"><button class="btn gb-azul peq" data-editar="${esc(u.id)}">Editar</button> <button class="${`btn ${u.ativo ? "gb-vermelho" : "gb-verde"} peq`}" data-ativo="${esc(u.id)}">${u.ativo ? "Desativar" : "Ativar"}</button></td></tr>`).join("")}</tbody></table></div>
+      <div class="card card-matriz" style="overflow-x:auto"><div class="card-cab"><h3>O que cada perfil acessa</h3><small>* Administrador tem acesso total</small></div>
+        <table class="tabela matriz"><thead><tr><th>Tela</th>${d.perfis.map(p => `<th style="text-align:center"><span>${esc(p.nome)}${p.id === "admin" ? "*" : ""}</span></th>`).join("")}</tr></thead><tbody>${MODULOS.map(([id, nome]) => `<tr><td>${esc(nome)}</td>${d.perfis.map(p =>
           `<td style="text-align:center"><input type="checkbox" data-perfil="${esc(p.id)}" data-mod="${id}" aria-label="${esc(p.nome)} acessa ${esc(nome)}"${p.modulos.includes(id) ? " checked" : ""}${p.id === "admin" ? " disabled" : ""}></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     el.querySelector("#novo").onclick = () => formUsuario(store, null, ctx.redesenhar);
     el.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => formUsuario(store, d.usuarios.find(u => u.id === b.dataset.editar), ctx.redesenhar));

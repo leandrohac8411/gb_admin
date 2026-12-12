@@ -1,7 +1,7 @@
 import { hojeISO } from "../logica/datas.js";
 import { aulaPrevista, semanaDoCiclo } from "../logica/ciclo.js";
 import { progressoRoxa, progressoSemana, progressoMes, horasTatame } from "../logica/metas.js";
-import { faixaSVG, CORES, NOMES, corDaFaixa, proximaFaixa } from "../ui/faixa.js";
+import { faixaSVG, NOMES, corDaFaixa, proximaFaixa, miniFaixa } from "../ui/faixa.js";
 import { anelSVG } from "../ui/graficos.js";
 import { esc, temaCurto, saudacao, iniciais, horaTexto, numero, fotoSegura, dataLonga } from "../ui/util.js";
 import { turmasDoDia, conteudoPrevisto, pintarFoto, minutosAgora, minutosDe } from "./comum.js";
@@ -107,7 +107,7 @@ export default {
         <div class="ptop">
           <div class="ring">${anelSVG(roxa.fracao)}<b>${roxa.feitas}<small>de ${roxa.meta}</small></b></div>
           <div><h3>Aulas na faixa</h3>
-            <div class="journey" aria-label="${prox ? `Da ${NOMES[cor]} para a ${NOMES[prox]}` : `Faixa ${NOMES[cor]}`}"><span class="mb" style="background:${CORES[cor]}"></span><span class="jt"><span style="width:${(roxa.fracao * 100).toFixed(1)}%"></span></span><span class="mb" style="background:${CORES[prox || cor]}"></span></div></div>
+            <div class="journey" aria-label="${prox ? `Da ${NOMES[cor]} para a ${NOMES[prox]}` : `Faixa ${NOMES[cor]}`}">${miniFaixa(cor, kids)}<span class="jt"><span style="width:${(roxa.fracao * 100).toFixed(1)}%"></span></span>${miniFaixa(prox || cor, kids)}</div></div>
         </div>
         <div class="stats">
           <div><b>${sem.feitas}/${sem.meta}</b><small>Semana</small></div>

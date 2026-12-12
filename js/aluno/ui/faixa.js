@@ -10,6 +10,15 @@ export function proximaFaixa(cor, kids) {
   return lista[lista.indexOf(c) + 1] || null;
 }
 
+// Faixinha das pontas da barra "Aulas na faixa": cor da faixa, listra branca ou preta no meio
+// (cinza e branca, cinza e preta...) e, na criança, sem a ponta preta (como na tabela GBK).
+export function miniFaixa(faixa, kids) {
+  const f = corDaFaixa(faixa), [base, listra] = f.split("-"), cor = CORES_FAIXA[base];
+  const fundo = listra ? `linear-gradient(${cor} 0 35%, ${listra === "branca" ? "#ffffff" : "#111111"} 35% 65%, ${cor} 65%)` : cor;
+  const borda = base === "branca" || listra === "branca" ? ";box-shadow:inset 0 0 0 1px #d9d4cf" : "";
+  return `<span class="mb${ehFaixaKids(f, kids) ? " kids" : ""}" style="background:${fundo}${borda}"></span>`;
+}
+
 export function faixaSVG(graus = 0, { apagada = false, cor = "azul", kids } = {}) {
   const s = desenho(corDaFaixa(cor), graus, { kids });
   return apagada ? s.replace("<svg ", '<svg style="opacity:.45" ') : s;

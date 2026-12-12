@@ -84,6 +84,7 @@ export default {
       ${kids ? `<div class="grade2">
         <div class="card"><div class="card-cab"><h3>Responsável</h3></div><div class="lista">
           <div><div class="cresce"><b>${esc(a.responsavel?.nome || "—")}</b><small>${esc(a.responsavel?.parentesco || "")} · ${telWhats(a.responsavel?.telefone) || "sem telefone"}</small></div></div>
+          ${a.outroContato ? `<div><div class="cresce"><b>Outro contato${a.outroContato.nome ? `: ${esc(a.outroContato.nome)}` : ""}</b><small>${a.outroContato.parentesco ? `${esc(a.outroContato.parentesco)} · ` : ""}${telWhats(a.outroContato.telefone)}</small></div></div>` : ""}
           <div><div class="cresce"><b>Quem pode buscar</b><small>${esc(a.responsavel?.buscam || "não informado")}</small></div></div>
           ${irmaos(a, d.alunos).length ? `<div><div class="cresce"><b>Irmãos na academia</b><small>${irmaos(a, d.alunos).map(i => `<a class="link" href="#aluno/${encodeURIComponent(i.id)}">${esc(i.nome.split(" ")[0])}</a>`).join(", ")} · desconto de ${d.config.descontoIrmaos ?? 10}% a partir do 2º filho</small></div></div>` : ""}</div></div>
         <div class="card"><div class="card-cab"><h3>Saúde e autorizações</h3></div><div class="lista">

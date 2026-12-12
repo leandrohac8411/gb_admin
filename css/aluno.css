@@ -88,6 +88,7 @@ textarea.input{min-height:72px;resize:vertical}
 .journey{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;background:#fff;border-radius:99px;padding:6px 10px}
 .mb{display:block;width:34px;height:9px;border-radius:2px;position:relative}
 .mb::after{content:"";position:absolute;right:4px;top:0;bottom:0;width:8px;background:#111}
+.mb.kids::after{display:none}
 .mb.az{background:var(--blue)}.mb.rx{background:var(--purple)}
 .jt{height:4px;border-radius:2px;background:#ece8e7;position:relative;overflow:hidden}
 .jt span{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--blue),var(--purple))}

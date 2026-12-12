@@ -8,7 +8,7 @@ import { hojeISO, somarDias, dataValida } from "../logica/datas.js";
 import { inadimplentes } from "../logica/financeiro.js";
 import { idadeEm, corrigirFaixa } from "../logica/graduacao.js";
 import { irmaos, valorComDesconto } from "../logica/familia.js";
-import { telefoneValido, valorDoAluno } from "../logica/regras-cadastro.js";
+import { telefoneValido, valorDoAluno, outroContato } from "../logica/regras-cadastro.js";
 import { problemaNoEmail, emailValido } from "../logica/portal.js";
 import { limiteDoStore } from "../logica/academia.js";
 import { cpfValido, formatarCpf } from "../logica/documentos-br.js";
@@ -67,6 +67,10 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         <div class="field"><label for="f-rcpf">CPF do responsável</label><input class="input" id="f-rcpf" name="rcpf" value="${esc(formatarCpf(r.cpf || ""))}" inputmode="numeric" autocomplete="off" placeholder="${novo ? "Obrigatório" : "Opcional"}"></div>
         <div class="field cheio"><label for="f-rend">Endereço do responsável</label><input class="input" id="f-rend" name="rendereco" value="${esc(r.endereco || "")}" autocomplete="off" placeholder="Rua ou quadra, número, bairro, cidade/UF, CEP"></div>
         <div class="field"><label for="f-rbusca">Quem pode buscar</label><input class="input" id="f-rbusca" name="rbuscam" value="${esc(r.buscam || "")}" placeholder="Ex.: pai, mãe e avó"></div>
+        <div class="secao">Outro contato <small class="muted">(opcional, se não conseguir falar com o responsável)</small></div>
+        <div class="field"><label for="f-cnome">Nome</label><input class="input" id="f-cnome" name="cnome" value="${esc(a.outroContato?.nome || "")}" autocomplete="off"></div>
+        <div class="field"><label for="f-cpar">Parentesco</label>${sel("f-cpar", "cparentesco", ["mãe", "pai", "avó", "avô", "tia", "tio", "outro"].map(x => [x, x[0].toUpperCase() + x.slice(1)]), a.outroContato?.parentesco || "pai")}</div>
+        <div class="field"><label for="f-ctel">Telefone</label><input class="input" id="f-ctel" name="ctelefone" value="${esc(a.outroContato?.telefone || "")}" inputmode="tel"></div>
         <div class="secao">Saúde e autorizações</div>
         <div class="field cheio"><label for="f-saude">Alergias e observações</label><input class="input" id="f-saude" name="saude" value="${esc(a.saude || "")}" placeholder="Ex.: alergia a amendoim"></div>
         <label class="check cheio"><input type="checkbox" name="autorizaImagem"${a.autorizaImagem ? " checked" : ""}> Autoriza uso de imagem em fotos e vídeos da academia</label>` : ""}
@@ -118,6 +122,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         : kids && (f.rnome || "").trim().length < 3 ? "Escreva o nome do responsável."
         : kids && (f.rtelefone || "").replace(/\D/g, "").length < 8 ? "Informe o telefone do responsável."
         : !telefoneValido(kids ? f.rtelefone : f.telefone) ? "Confira o telefone: só números, com DDD (8 a 13 dígitos)."
+        : kids && !telefoneValido(f.ctelefone) ? "Confira o telefone do outro contato: só números, com DDD (8 a 13 dígitos)."
         : kids && problemaNoEmailResponsavel(f.remail, { novo }) ? problemaNoEmailResponsavel(f.remail, { novo })
         : problemaNoContratante(kids ? { cpf: f.rcpf, endereco: f.rendereco } : { cpf: f.cpf, endereco: f.endereco }, { novo }) ? problemaNoContratante(kids ? { cpf: f.rcpf, endereco: f.rendereco } : { cpf: f.cpf, endereco: f.endereco }, { novo })
         : !kids && problemaNoEmail(f.email, aluno?.id || null, store.dados.alunos, { obrigatorio: novo }) ? problemaNoEmail(f.email, aluno?.id || null, store.dados.alunos, { obrigatorio: novo })
@@ -129,6 +134,9 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
       if (!vAluno) { erro.textContent = "Confira o valor combinado: entre R$ 0,01 e R$ 100.000, com até 2 casas para os centavos."; erro.hidden = false; return; }
       const campos = { nome, sexo: f.sexo, nascimento: f.nascimento || "", peso: f.peso ? Number(f.peso) : null, plano: f.plano,
         valor: vAluno.valor, valorCombinado: vAluno.combinado, vencimentoDia: Number(f.vencimentoDia) || store.dados.config.vencimentoPadrao || 10 };
+      // Criança: outro contato para emergência; vazio numa edição apaga.
+      const contato = kids ? outroContato(f) : null;
+      if (contato) campos.outroContato = contato; else if (aluno) delete aluno.outroContato;
       if (kids) Object.assign(campos, {
         telefone: f.rtelefone.trim(), saude: f.saude.trim(), autorizaImagem: !!f.autorizaImagem,
         responsavel: semVazios({ nome: f.rnome.trim(), parentesco: f.rparentesco, telefone: f.rtelefone.trim(), buscam: f.rbuscam.trim(),

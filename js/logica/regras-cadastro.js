@@ -16,6 +16,16 @@ export function telefoneValido(texto) {
   return n >= 8 && n <= 13 && !/[a-z]/i.test(t);
 }
 
+// Criança: outro contato para emergência (se não conseguir falar com o responsável). Sem telefone, não há.
+export function outroContato(f) {
+  const telefone = String(f?.ctelefone ?? "").trim();
+  if (!telefone) return null;
+  const c = { nome: String(f.cnome ?? "").trim(), parentesco: f.cparentesco || "", telefone };
+  if (!c.nome) delete c.nome;
+  if (!c.parentesco) delete c.parentesco;
+  return c;
+}
+
 // Prospect vira aluno na categoria da turma onde fez a aula experimental.
 export function categoriaDoProspect(p, turmas) {
   const t = (turmas || []).find(x => x.id === p?.experimental?.turmaId);

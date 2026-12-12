@@ -91,3 +91,20 @@ test("telas do portal não fixam 4 graus", async () => {
     assert.doesNotMatch(s, /de 4 graus|n < 4/, f);
   }
 });
+
+test("faixinha da barra do portal: listra no meio e, na criança, sem ponta preta", () => {
+  const cp = portalFaixa.miniFaixa("cinza-preta", true);
+  assert.match(cp, /class="mb kids"/);
+  assert.match(cp, /linear-gradient\(#8e8e93 0 35%, #111111 35% 65%, #8e8e93 65%\)/);
+  assert.match(portalFaixa.miniFaixa("cinza-branca", true), /#ffffff 35% 65%/);
+  assert.match(portalFaixa.miniFaixa("cinza", true), /background:#8e8e93"/);
+  assert.match(portalFaixa.miniFaixa("azul", false), /class="mb"/);
+  assert.match(portalFaixa.miniFaixa("<x>"), /background:#f4f2ee/);
+});
+
+test("barra Aulas na faixa usa a faixinha", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const s = await readFile(new URL("../js/aluno/telas/inicio.js", import.meta.url), "utf8");
+  assert.match(s, /miniFaixa\(cor, kids\)/);
+  assert.match(s, /miniFaixa\(prox \|\| cor, kids\)/);
+});

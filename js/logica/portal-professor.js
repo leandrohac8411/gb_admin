@@ -1,6 +1,6 @@
 // Portal do professor (/professor): monta o que as telas mostram a partir dos espelhos do painel
 // (portalEquipe/atual e portalProfessor/{id}) + as trocas de aula (valem na hora) + o que ele mesmo mandou.
-import { diaSemana, somarDias } from "./datas.js";
+import { diaSemana, somarDias, segundaDaSemana } from "./datas.js";
 import { habilitado } from "./escala.js";
 
 export const DIAS_AGENDA = 28, DIAS_HISTORICO = 90;
@@ -59,4 +59,44 @@ export function montarEstadoProfessor({ equipe, espelho, trocas = [], assuntos =
       return [...s];
     }
   };
+}
+
+// Início do professor: aulas de hoje (com a que já passou marcada), a próxima, a semana (segunda a domingo)
+// em números, aulas dos últimos 7 dias sem nenhuma presença (até 3) e avaliações novas da turma (até 2).
+export function resumoDoInicio(e, hojeISO, agoraHHMM = "00:00") {
+  const hoje = e.minhasAulas.filter(a => a.data === hojeISO).map(aula => ({ aula, passou: String(aula.horario) < agoraHHMM }));
+  const proxima = hoje.find(x => !x.passou)?.aula || e.minhasAulas.find(a => a.data > hojeISO) || hoje[hoje.length - 1]?.aula || null;
+  const seg = segundaDaSemana(hojeISO), dom = somarDias(seg, 6);
+  const passadasSemana = e.aulasPassadas.filter(a => a.data >= seg).length;
+  const futurasSemana = e.minhasAulas.filter(a => a.data > hojeISO && a.data <= dom).length;
+  const dadasHoje = hoje.filter(x => x.passou).length;
+  const semana = { total: passadasSemana + hoje.length + futurasSemana, dadas: passadasSemana + dadasHoje, aDar: hoje.length - dadasHoje + futurasSemana };
+  const desde = somarDias(hojeISO, -7);
+  const recentes = [...hoje.filter(x => x.passou).map(x => x.aula).reverse(), ...e.aulasPassadas.filter(a => a.data >= desde)];
+  const pendencias = recentes.filter(a => !e.presentes(a.turmaId, a.data).length).slice(0, 3).map(aula => ({ tipo: "presenca", aula }));
+  const fb = e.espelho?.feedback || {};
+  const avaliacoes = e.aulasPassadas.filter(a => a.data >= desde && fb[a.id]).slice(0, 2).map(aula => ({ aula, respostas: fb[aula.id].respostas, media: fb[aula.id].media }));
+  return { hoje, proxima, semana, pendencias, avaliacoes };
+}
+
+// "Iniciar aula" no lugar de "Abrir aula": de 15 min antes do horário até o fim (duração da turma; 60 min se não tiver).
+export function naHoraDaAula(aula, hojeISO, agoraHHMM, antesMin = 15) {
+  if (aula.data !== hojeISO) return false;
+  const min = hm => { const [h, m] = String(hm).split(":").map(Number); return h * 60 + (m || 0); };
+  const ini = min(aula.horario), agora = min(agoraHHMM), dur = Number(aula.turma?.duracaoMin) || 60;
+  return agora >= ini - antesMin && agora < ini + dur;
+}
+
+// Agenda: a faixa da semana (segunda a domingo) com quantas aulas minhas há em cada dia, e se dá para
+// ir para a semana anterior (até 90 dias atrás) ou a seguinte (até 28 dias à frente).
+export function faixaDaSemana(e, hojeISO, segunda) {
+  const conta = new Map();
+  for (const a of [...e.aulasPassadas, ...e.minhasAulas]) conta.set(a.data, (conta.get(a.data) || 0) + 1);
+  const dias = Array.from({ length: 7 }, (_, i) => { const data = somarDias(segunda, i); return { data, aulas: conta.get(data) || 0, hoje: data === hojeISO }; });
+  return { dias, antes: somarDias(segunda, -1) >= somarDias(hojeISO, -DIAS_HISTORICO), depois: somarDias(segunda, 7) <= somarDias(hojeISO, DIAS_AGENDA) };
+}
+
+export function aulasDoDia(e, data) {
+  const porHora = (x, y) => String(x.horario).localeCompare(String(y.horario));
+  return { minhas: [...e.aulasPassadas, ...e.minhasAulas].filter(a => a.data === data).sort(porHora), abertas: e.abertas.filter(a => a.data === data).sort(porHora) };
 }

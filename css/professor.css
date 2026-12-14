@@ -82,20 +82,6 @@ a.btn{text-decoration:none}
 .pp-acoes .btn.peq{padding:8px 6px}
 /* Agenda por semana (recolhível) e aulas anteriores. */
 .pp-semana{display:flex;flex-direction:column}
-.pp-semana>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--white);border:1px solid var(--line);font-weight:800;font-size:14.5px}
-.pp-semana>summary::-webkit-details-marker{display:none}
-.pp-semana>summary small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
-.pp-semana>summary em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px}
-.pp-semana>summary em::after{content:"›";font-size:20px;line-height:1;transition:transform .15s}
-.pp-semana[open]>summary em::after{transform:rotate(90deg)}
-.pp-semana-aulas{display:flex;flex-direction:column;gap:10px;padding-top:10px}
-.pp-passadas{padding:4px 14px}
-.pp-passada{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
-.pp-passada:last-child{border-bottom:0}
-.pp-passada>span{min-width:0;font-size:14px}
-.pp-passada small{color:var(--muted);font-size:12px}
-.pp-passada-tema{display:block}
-.pp-passada em{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
 /* Ganhos: mês atual em destaque, previsão e meses anteriores. */
 .pp-ganho{display:flex;flex-direction:column;gap:6px}
 .pp-ganho-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}
@@ -141,22 +127,7 @@ a.btn{text-decoration:none}
 .pp-dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pp-prog+.pp-prog{margin-left:4px}
 /* Semanas da agenda em vermelho translúcido; "Aulas anteriores" fica neutro. */
-.pp-semana:not(.pp-anteriores)>summary{background:rgba(200,32,27,.75);border-color:rgba(200,32,27,.8);color:#fff}
-.pp-semana:not(.pp-anteriores)>summary small,.pp-semana:not(.pp-anteriores)>summary em{color:rgba(255,255,255,.9)}
 /* Calendário das aulas anteriores. */
-.pp-cal{display:flex;flex-direction:column;gap:10px}
-.pp-cal-cab{display:flex;align-items:center;justify-content:space-between}
-.pp-cal-cab b{font-size:15px}
-.pp-cal-nav{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--white);font-size:20px;font-weight:800;color:var(--fg);cursor:pointer}
-.pp-cal-nav:disabled{opacity:.3;cursor:default}
-.pp-cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.pp-cal-sem{font-size:11px;font-weight:800;color:var(--muted);padding-bottom:2px}
-.pp-cal-dia{position:relative;height:38px;display:grid;place-items:center;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--muted);border:0;background:none;font-family:inherit}
-.pp-cal-dia.hoje{outline:1px dashed var(--line)}
-.pp-cal-dia.tem{color:var(--fg);font-weight:800;background:var(--soft);cursor:pointer}
-.pp-cal-dia.tem i{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--red)}
-.pp-cal-dia.on{background:rgba(200,32,27,.75);color:#fff}
-.pp-cal-dia.on i{background:#fff}
 .pp-ev-part{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .pp-ev-part .btn{width:auto;padding:8px 14px}
 .pp-ev-part small{flex:1;min-width:120px;font-size:12px;color:var(--muted2)}
@@ -194,3 +165,209 @@ a.btn{text-decoration:none}
 .pp-fb-coments .pp-fb-bloco{padding:0 10px 10px}
 .pp-fb-coments .pp-fb-coment{background:var(--card,#fff)}
 .pp-fb-coment{margin:0;padding:8px 12px;border-left:3px solid var(--line,#ddd);background:var(--soft,#f7f7f7);border-radius:0 10px 10px 0;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Cronômetro (#cronometro): relógio da aula e rounds. Números na mesma fonte do nome no Início. */
+.cr{display:flex;flex-direction:column;gap:12px}
+.cr-top{display:flex;align-items:center;justify-content:space-between}
+.cr-ajustar{font-size:14px;font-weight:700;color:var(--muted2);padding:4px 0}
+.cr-tela .dig{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;line-height:.9;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.cr-aula{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 16px 16px}
+.cr-aula small{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cr-aula .dig{font-size:104px}
+.cr-aula p{margin:0;font-size:13px;color:var(--muted2);min-height:1em;text-align:center}
+.cr-barra{width:100%;height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:8px}
+.cr-barra i{display:block;height:100%;width:0;background:var(--red);border-radius:99px}
+.cr-hr{display:flex;justify-content:space-between;width:100%;font-size:12px;color:var(--muted)}
+.cr-hr span+span{text-align:right}
+.cr-hr b{display:block;font-size:15px;color:var(--fg)}
+.cr-passos{padding:4px 0}
+.cr-step{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.cr-step:last-child{border:0}
+.cr-step span{font-weight:700}
+.cr-step button{width:40px;height:40px;border-radius:12px;background:var(--soft);font-size:18px;font-weight:800}
+.cr-step b{font-size:20px;min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+.cr-nota{margin:0;font-size:12.5px;color:var(--muted2)}
+.cr-alerta{color:var(--red);font-weight:700}
+.cr-sug{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cr-sug button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--line);text-align:left}
+.cr-sug button b{font-size:16px;font-weight:800}
+.cr-sug button small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.cr-sug button.on{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+.cr-sug button.on small{color:var(--red)}
+.cr-mini{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.cr-mini span:first-child{font-size:12px;font-weight:700;color:var(--muted2)}
+.cr-mini .dig{font-size:30px}
+.cr-round{border-radius:22px;color:#fff;padding:18px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--red);transition:background-color .3s}
+.cr-round.desc{background:var(--good)}
+.cr-round.prep{background:var(--mid)}
+.cr-round.fim{background:var(--fg)}
+.cr-round.pausado .dig{opacity:.55}
+.cr-round small{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.cr-round .dig{font-size:112px}
+.cr-round em{font-style:normal;font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:26px;letter-spacing:1.5px;text-transform:uppercase}
+.cr-pts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+.cr-pts i{width:26px;height:5px;border-radius:9px;background:rgba(255,255,255,.35)}
+.cr-pts i.f{background:#fff}
+.cr-dica{margin:-2px 0 0;text-align:center;font-size:14px;font-weight:700;color:var(--good)}
+.cr-cfg{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:10px 6px}
+.cr-cfg div+div{border-left:1px solid var(--line)}
+.cr-cfg b{display:block;font-size:17px}
+.cr-cfg small{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.cr-bts{display:flex;gap:8px}
+.cr-bts .btn{flex:1 1 0}
+.cr-ajustes{display:flex;flex-direction:column;padding:4px 0}
+.cr-ajustes button{text-align:left;padding:12px 14px;font-weight:700;border-bottom:1px solid var(--line)}
+.cr-ajustes button:last-child{border:0}
+.cr-ajustes .cr-parar{color:var(--red)}
+.cr-resumo{display:flex;flex-direction:column;gap:10px}
+.cr-res{display:grid;grid-template-columns:1fr 1fr;text-align:center}
+.cr-res div+div{border-left:1px solid var(--line)}
+.cr-res b{display:block;font-size:20px}
+.cr-res small{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+/* Tela cheia: só o número, para ler de longe (celular deitado, tablet ou TV). */
+.cr-tv{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto 1fr auto;padding:max(18px,env(safe-area-inset-top)) 28px max(18px,env(safe-area-inset-bottom));background:var(--bg);color:var(--fg)}
+.cr-tv[data-fase=luta]{background:var(--red);color:#fff}
+.cr-tv[data-fase=desc]{background:var(--good);color:#fff}
+.cr-tv[data-fase=prep]{background:var(--mid);color:#fff}
+.cr-tv[data-fase=fim]{background:var(--fg);color:#fff}
+.cr-tv>*{min-width:0}
+.cr-tv header,.cr-tv footer{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;font-size:15px}
+.cr-tv-meio{min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.cr-tv .dig{font-size:min(36vw,68vh);max-width:100%}
+.cr-tv em{font-style:normal;font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:min(9vw,9vh);letter-spacing:2px;text-transform:uppercase}
+.cr-tv footer button{font-weight:700;font-size:13px;padding:8px 12px;border-radius:12px;background:rgba(127,127,127,.18);color:inherit}
+.cr-tela.cr-cheia>.cr>:not(.cr-tv){visibility:hidden}
+body:has(.cr-cheia){overflow:hidden}
+
+/* Início do professor: a aula que vem em destaque, a semana em números e as pendências. */
+.pp-vem{display:flex;flex-direction:column;gap:12px;padding:14px}
+.pp-vem-topo{display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none}
+.pp-vem-hora{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:78px;padding:8px 6px;border-radius:14px;background:var(--red-soft);color:var(--red)}
+.pp-vem-hora small{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.pp-vem-hora b{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:32px;line-height:1}
+.pp-vem-tit{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.pp-vem-tit b{font-size:16.5px;line-height:1.25}
+.pp-vem-tit small{font-size:12.5px;color:var(--muted2);overflow-wrap:anywhere}
+a.pp-linha{color:inherit;text-decoration:none}
+.pp-linha small{color:var(--muted2);font-size:12.5px}
+.pp-seta{font-size:20px;color:var(--muted);line-height:1}
+.pp-passou b{color:var(--muted2)}
+
+/* Tela da aula: cabeçalho solto, conteúdo recolhido e as opções numa folha. */
+.pp-aula-top{display:flex;align-items:center;justify-content:space-between}
+.pp-opcoes{font-size:14px;font-weight:700;color:var(--muted2);padding:4px 0}
+.pp-aula-cab{display:flex;flex-direction:column;gap:2px;padding:2px 2px 0}
+.pp-menu{display:flex;flex-direction:column}
+.pp-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 2px;border-bottom:1px solid var(--line);text-align:left}
+.pp-menu button:last-child{border:0}
+.pp-menu small{font-size:12.5px;color:var(--muted2)}
+.pp-semana{display:flex;flex-direction:column;gap:10px;padding:14px;text-align:left}
+.pp-semana p{margin:0;font-size:14px;color:var(--muted2)}
+.pp-semana p b{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:28px;color:var(--fg);margin-right:2px}
+.pp-semana .cr-barra{margin:0}
+
+/* Técnicas da aula: bolinha vermelha em cada item (as numeradas da folha GB seguem com o número). */
+.pp-tecs:not(.numerada){list-style:none;padding-left:2px;gap:7px}
+.pp-tecs:not(.numerada) li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--red);margin-top:.5em}
+.pp-tecs:not(.numerada) li{gap:10px}
+.pp-temas>li+li{margin-top:6px;padding-top:12px;border-top:1px dashed var(--line)}
+
+/* Aulas do dia: todas no mesmo card; a próxima em vermelho com os botões, as outras com o horário em cinza. */
+.pp-dia{display:flex;flex-direction:column;gap:10px}
+.pp-vem:not(.on) .pp-vem-hora{background:var(--soft);color:var(--fg)}
+.pp-vem:not(.on) .pp-vem-hora small{color:var(--muted)}
+.pp-vem .pp-vem-tit{flex:1}
+.pp-vem.passou .pp-vem-hora b,.pp-vem.passou .pp-vem-tit b{color:var(--muted)}
+.pp-vem.passou .pp-prog{opacity:.6}
+.pp-off{opacity:.45;cursor:not-allowed;pointer-events:none}
+.pp-vem.passou .btn:not(.pp-off){background:var(--soft);color:var(--fg)}
+
+/* Cronômetro livre (fim do Início): vermelho claro do sistema, com ícone de relógio. */
+.pp-livre{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;background:var(--red-soft);color:var(--red);text-decoration:none;border:1px solid rgba(200,32,27,.14)}
+.pp-livre svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pp-livre span{flex:1;display:flex;flex-direction:column;gap:1px}
+.pp-livre b{font-size:15px;font-weight:800}
+.pp-livre small{font-size:12px;font-weight:600;color:var(--red);opacity:.8}
+.pp-livre i{font-style:normal;font-size:22px;line-height:1}
+
+/* Aula em andamento: faixa do tempo, chamada por toque e Finalizar aula fixo no rodapé. */
+.pp-andamento{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--red-soft);border-color:rgba(200,32,27,.14)}
+.pp-andamento>div{display:flex;flex-direction:column;gap:1px}
+.pp-andamento small{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.pp-andamento b{font-size:15px}
+.pp-andamento .btn{flex:none;width:auto;padding:9px 14px;background:#fff}
+.pp-cham-cab{display:flex;align-items:baseline;justify-content:space-between}
+.pp-cham-cab span{font-size:13px;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums}
+.pp-busca{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14.5px;color:var(--fg)}
+.pp-busca:focus{outline:2px solid var(--red-soft);border-color:var(--red)}
+.pp-cham{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-top:1px solid var(--line);text-align:left;background:#fff;color:inherit}
+.pp-cham:first-child{border-top:0}
+.pp-cham-nome{min-width:0;display:flex;flex-direction:column;gap:3px}
+.pp-cham-nome b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-cham .pp-etqs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pp-cham.on{background:var(--red-soft)}
+.pp-cham.on .pp-av{background:var(--red)}
+.pp-cham .pp-av svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pp-rodape{position:sticky;bottom:0;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent);margin-top:4px}
+.pp-res{display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:6px 0}
+.pp-res div+div{border-left:1px solid var(--line)}
+.pp-res b{display:block;font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:34px;line-height:1}
+.pp-res small{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pp-res-tema,.pp-res-linha{margin:0;display:flex;flex-direction:column;gap:1px;font-weight:700;font-size:14px}
+.pp-res-tema small,.pp-res-linha small{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+
+/* Agenda: faixa da semana. Dia escolhido em vermelho, hoje com anel, pontinho nos dias com aula sua. */
+.pp-faixa{padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px}
+.pp-faixa-cab{display:grid;grid-template-columns:36px 1fr 36px auto;align-items:center;gap:4px;padding:0 4px}
+.pp-faixa-cab b{text-align:center;font-size:15px}
+.pp-faixa-nav{width:36px;height:36px;border-radius:12px;background:var(--soft);font-size:20px;font-weight:700;line-height:1}
+.pp-faixa-nav:disabled{opacity:.35}
+.pp-faixa-hoje{margin-left:6px;padding:8px 12px;border-radius:12px;background:var(--red-soft);color:var(--red);font-weight:800;font-size:13px}
+.pp-faixa-hoje:disabled{background:var(--soft);color:var(--muted)}
+.pp-faixa-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.pp-dia-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 4px;border-radius:14px;color:var(--fg)}
+.pp-dia-b small{font-size:11px;font-weight:700;color:var(--muted)}
+.pp-dia-b b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font-size:15px;font-variant-numeric:tabular-nums}
+.pp-dia-b.hoje b{box-shadow:inset 0 0 0 2px var(--red);color:var(--red)}
+.pp-dia-b.on b{background:var(--red);color:#fff;box-shadow:none}
+.pp-dia-b i{width:5px;height:5px;border-radius:50%;background:var(--red)}
+.pp-dia-b i[hidden]{display:block;visibility:hidden}
+
+/* Agenda: cada aula é uma linha de consulta (horário de início e término à esquerda), toque para abrir. */
+.pp-ag-linha{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.pp-ag-linha:first-child{border-top:0}
+.pp-ag-hora{flex:none;display:flex;flex-direction:column;align-items:flex-start;min-width:58px;padding-right:12px;border-right:2px solid var(--red)}
+.pp-ag-hora b{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:24px;line-height:1}
+.pp-ag-hora small{font-size:12px;font-weight:600;color:var(--muted)}
+.pp-ag-tit{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.pp-ag-tit b{font-size:15px;line-height:1.25}
+.pp-ag-tit small{font-size:12.5px;color:var(--muted2)}
+.pp-ag-agora{font-style:normal;font-weight:800;color:var(--red)}
+.pp-ag-linha.passou .pp-ag-hora{border-color:var(--line)}
+.pp-ag-linha.passou .pp-ag-hora b,.pp-ag-linha.passou .pp-ag-tit b{color:var(--muted2)}
+
+
+/* Conteúdo da aula sempre aberto; motivo no Fique de olho; botão ⋯ das aulas futuras na Agenda. */
+.pp-conteudo-aberto{padding:14px}
+.pp-olho{font-size:12.5px;font-weight:700;color:var(--red)}
+.pp-ag-item{display:flex;align-items:stretch;border-top:1px solid var(--line)}
+.pp-ag-item:first-child{border-top:0}
+.pp-ag-item .pp-ag-linha{flex:1;min-width:0;border-top:0}
+.pp-ag-mais{flex:none;width:48px;font-size:22px;font-weight:800;color:var(--muted2);border-left:1px solid var(--line)}
+
+/* Topo da aula: o cartão vermelho do sistema (.prog) com o horário grande. */
+.pp-aula-hero{gap:4px;padding:16px 18px 18px}
+.pp-hero-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pp-hero-topo small{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.pp-aula-hero .pp-prog{background:rgba(255,255,255,.18);color:#fff}
+.pp-hero-hora{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:64px;line-height:.95;letter-spacing:.5px}
+.pp-hero-sub{font-size:13.5px;font-weight:600;opacity:.92}
+.pp-aula-hero.passou{background:var(--fg)}
+/* Conteúdo com mais vida: rótulo do bloco em vermelho, tema maior. */
+.pp-conteudo-aberto .pp-temas>li>small{color:var(--red);font-weight:800;letter-spacing:.02em}
+.pp-conteudo-aberto .pp-tema-tit{font-size:17px}
+/* Aula futura: três ações de organizar, lado a lado. */
+.pp-org{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pp-org button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:16px;background:#fff;border:1px solid var(--line);font-weight:800;font-size:12.5px;color:var(--fg)}
+.pp-org svg{width:24px;height:24px;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pp-org button:active{background:var(--red-soft)}

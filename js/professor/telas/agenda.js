@@ -1,91 +1,71 @@
-// Agenda do professor: as aulas dele nos próximos 28 dias, uma semana por bloco (só a atual aberta),
-// com Passar aula, Editar aula e Assunto extra. Embaixo, "Aulas anteriores": calendário dos últimos 90 dias.
-import { esc, dataCurta, horaTexto, dataLonga, mesAno } from "../../aluno/ui/util.js";
+// Agenda do professor: faixa da semana no topo (segunda a domingo, setas para trocar de semana, "Hoje" para
+// voltar) e, embaixo, as aulas do dia escolhido em linhas de consulta (início e término, programa, tema).
+// Serve para ver o que aconteceu e se programar; dar a aula é pelo Início. Vai de 90 dias atrás a 28 à frente.
+// Dia que já passou mostra quantos vieram e quantos avaliaram; dia sem aula sua mostra as em aberto para pegar.
+// Aula sua que ainda vai acontecer tem o botão ⋯ (editar, assunto extra, passar) para organizar.
+import { esc, dataCurta, horaTexto, mesAno } from "../../aluno/ui/util.js";
 import { segundaDaSemana, somarDias, hojeISO, diaSemana } from "../../logica/datas.js";
-import { programaTexto, passarAula, assuntoExtra, editarAula, temasDe } from "./comum.js";
+import { faixaDaSemana, aulasDoDia, naHoraDaAula } from "../../logica/portal-professor.js";
+import { programaTexto, pegarAula, tituloDaAula, agoraHHMM, opcoesDaAula } from "./comum.js";
 
-// O que o professor abriu ou fechou fica assim quando os dados chegam e a tela redesenha.
-const escolhas = new Map();
-// Calendário das aulas anteriores: o mês que está na tela e o dia escolhido.
-const cal = { mes: "", dia: "" };
-
-const porSemana = aulas => {
-  const m = new Map();
-  for (const a of aulas) { const s = segundaDaSemana(a.data); (m.get(s) || m.set(s, []).get(s)).push(a); }
-  return [...m];
-};
-const periodo = s => `${dataLonga(s).slice(0, 5)} a ${dataLonga(somarDias(s, 6)).slice(0, 5)}`;
+const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+// A semana e o dia escolhidos ficam quando os dados chegam e a tela redesenha.
+const sel = { semana: "", dia: "" };
 
 export default {
   menu: "agenda",
   vivo: true,
   montar(el, _p, ctx) {
-    const e = ctx.estado, estaSemana = segundaDaSemana(hojeISO());
-    const aberto = (chave, padrao) => (escolhas.has(chave) ? escolhas.get(chave) : padrao) ? " open" : "";
-    const sub = a => {
-      const tema = temasDe(e, a)[0], prof = e.nomeProfessor(a.professorId) || e.eu.nome;
-      return `${esc(programaTexto(a.programa))}${tema ? ` · sem. ${tema.semana}` : ""}${e.planoDoDia(a.id) ? " · plano próprio" : ""}${prof ? ` · com o professor ${esc(prof)}` : ""}`;
-    };
-    const linha = a => {
+    const e = ctx.estado, hoje = hojeISO(), agora = agoraHHMM();
+    if (!sel.semana) { sel.semana = segundaDaSemana(hoje); sel.dia = hoje; }
+    const passou = a => a.data < hoje || (a.data === hoje && String(a.horario) < agora && !naHoraDaAula(a, hoje, agora));
+    const termino = a => { const [h, m] = String(a.horario).split(":").map(Number), t = h * 60 + (m || 0) + (Number(a.turma?.duracaoMin) || 60);
+      return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}h${String(t % 60).padStart(2, "0")}`; };
+    // Linha de informação: o que aconteceu (presentes, avaliações) ou o que vem (em andamento, assunto extra).
+    const info = a => {
+      if (naHoraDaAula(a, hoje, agora)) return '<em class="pp-ag-agora">Em andamento</em>';
       const assunto = e.assunto(a.id);
-      return `<div class="card pp-aula">
-        <a class="pp-aula-topo" href="#aula/${encodeURIComponent(a.turmaId)}/${a.data}">
-          <div><b>${esc(dataCurta(a.data))} · ${horaTexto(a.horario)}</b><small>${sub(a)}</small></div><i aria-hidden="true">›</i></a>
-        ${assunto ? `<p class="pp-assunto"><b>Assunto extra:</b> ${esc(assunto)}</p>` : ""}
-        <div class="pp-acoes"><button class="btn ghost peq" data-passar="${esc(a.id)}">Passar aula</button><button class="btn ghost peq" data-editar="${esc(a.id)}">Editar aula</button><button class="btn ghost peq" data-assunto="${esc(a.id)}">Assunto extra</button></div>
-      </div>`;
-    };
-    // Aula que já passou: linha curta com o tema e quantos vieram; toca para abrir.
-    const passada = a => {
-      const tema = e.planoDoDia(a.id)?.tema || temasDe(e, a).map(t => t.tema.split(":").pop().trim())[0] || "";
+      if (!passou(a)) return assunto ? `Assunto extra: ${esc(assunto)}` : "";
       const n = e.presentes(a.turmaId, a.data).length, f = e.espelho?.feedback?.[a.id];
-      return `<a class="pp-passada" href="#aula/${encodeURIComponent(a.turmaId)}/${a.data}">
-        <span><b>${esc(dataCurta(a.data))} · ${horaTexto(a.horario)}</b> <small>${esc(programaTexto(a.programa))}</small>${tema ? `<small class="pp-passada-tema">${esc(tema)}</small>` : ""}</span>
-        <em>${n} presente${n === 1 ? "" : "s"}${f ? `<small class="pp-fb-qtd">${f.respostas} ${f.respostas === 1 ? "avaliou" : "avaliaram"}</small>` : ""}</em></a>`;
+      return `${n ? `${n} presente${n === 1 ? "" : "s"}` : "Presença não lançada"}${f ? ` · ${f.respostas} ${f.respostas === 1 ? "avaliou" : "avaliaram"}` : ""}`;
     };
-    const semanas = porSemana(e.minhasAulas), passadas = e.aulasPassadas || [];
-    // Calendário: dias com aula sua marcados; tocando no dia, aparecem as aulas dele embaixo.
-    const porDia = new Map();
-    for (const a of passadas) (porDia.get(a.data) || porDia.set(a.data, []).get(a.data)).push(a);
-    const primeiro = passadas.length ? passadas[passadas.length - 1].data : "", ultimo = passadas[0]?.data || "";
-    if (!cal.dia || !porDia.has(cal.dia)) cal.dia = ultimo;
-    if (!cal.mes || cal.mes < primeiro.slice(0, 7) || cal.mes > ultimo.slice(0, 7)) cal.mes = cal.dia.slice(0, 7);
-    const mudarMes = (m, n) => { let [a, mm] = m.split("-").map(Number); mm += n; if (mm < 1) { mm = 12; a--; } if (mm > 12) { mm = 1; a++; } return `${a}-${String(mm).padStart(2, "0")}`; };
-    const calendario = () => {
-      const ini = `${cal.mes}-01`, vazios = (diaSemana(ini) + 6) % 7, dias = [];
-      for (let d = ini; d.startsWith(cal.mes); d = somarDias(d, 1)) dias.push(d);
-      const ant = mudarMes(cal.mes, -1) >= primeiro.slice(0, 7), prox = mudarMes(cal.mes, 1) <= ultimo.slice(0, 7);
-      const doDia = porDia.get(cal.dia) || [];
-      return `<div class="card pp-cal">
-          <div class="pp-cal-cab"><button class="pp-cal-nav" data-mes="-1"${ant ? "" : " disabled"} aria-label="Mês anterior">‹</button><b>${esc(mesAno(ini))}</b><button class="pp-cal-nav" data-mes="1"${prox ? "" : " disabled"} aria-label="Próximo mês">›</button></div>
-          <div class="pp-cal-grade">${["S", "T", "Q", "Q", "S", "S", "D"].map(x => `<span class="pp-cal-sem">${x}</span>`).join("")}${"<span></span>".repeat(vazios)}
-            ${dias.map(d => { const n = porDia.get(d)?.length || 0;
-              return n ? `<button class="pp-cal-dia tem${d === cal.dia ? " on" : ""}" data-dia="${d}" aria-label="${esc(dataCurta(d))}, ${n} aula${n === 1 ? "" : "s"}">${Number(d.slice(8))}<i></i></button>`
-                : `<span class="pp-cal-dia${d === hojeISO() ? " hoje" : ""}">${Number(d.slice(8))}</span>`; }).join("")}</div>
-        </div>
-        ${doDia.length ? `<h3 class="pp-sec">${esc(dataCurta(cal.dia))}</h3><div class="card pp-passadas">${doDia.slice().sort((x, y) => String(x.horario).localeCompare(String(y.horario))).map(passada).join("")}</div>` : ""}`;
-    };
-    const nAulas = l => `${l.length} aula${l.length === 1 ? "" : "s"}`;
-    el.innerHTML = `<h2 class="pp-titulo">Agenda</h2>
-      ${semanas.length ? semanas.map(([s, aulas], i) => `<details class="pp-semana${s === estaSemana ? " atual" : ""}" data-chave="${s}"${aberto(s, i === 0)}>
-          <summary><span>${s === estaSemana ? "Esta semana" : s === somarDias(estaSemana, 7) ? "Próxima semana" : "Semana"} <small>${esc(periodo(s))}</small></span><em>${nAulas(aulas)}</em></summary>
-          <div class="pp-semana-aulas">${aulas.map(linha).join("")}</div></details>`).join("")
-      : '<p class="muted pp-vazio">Nenhuma aula sua nos próximos 28 dias. As aulas em aberto aparecem no Início.</p>'}
-      ${passadas.length ? `<details class="pp-semana pp-anteriores" data-chave="anteriores"${aberto("anteriores", false)}>
-          <summary><span>Aulas anteriores <small>escolha o dia no calendário</small></span><em>${nAulas(passadas)}</em></summary>
-          <div class="pp-semana-aulas" id="pp-cal">${calendario()}</div></details>` : ""}`;
-    // Calendário redesenha só ele (sem fechar o bloco).
-    const ligarCal = () => {
-      const caixa = el.querySelector("#pp-cal");
-      if (!caixa) return;
-      caixa.querySelectorAll("[data-mes]").forEach(b => b.onclick = () => { cal.mes = mudarMes(cal.mes, Number(b.dataset.mes)); caixa.innerHTML = calendario(); ligarCal(); });
-      caixa.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => { cal.dia = b.dataset.dia; caixa.innerHTML = calendario(); ligarCal(); });
-    };
-    ligarCal();
-    el.querySelectorAll("details[data-chave]").forEach(d => d.addEventListener("toggle", () => escolhas.set(d.dataset.chave, d.open)));
-    const porId = id => e.minhasAulas.find(a => a.id === id);
-    el.querySelectorAll("[data-passar]").forEach(b => b.onclick = () => passarAula(ctx, porId(b.dataset.passar)));
-    el.querySelectorAll("[data-assunto]").forEach(b => b.onclick = () => assuntoExtra(ctx, porId(b.dataset.assunto)));
-    el.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => editarAula(ctx, porId(b.dataset.editar)));
+    const futura = a => !passou(a) && !naHoraDaAula(a, hoje, agora);
+    const linha = (a, i) => `<div class="pp-ag-item"><a class="pp-ag-linha${passou(a) ? " passou" : ""}" href="#aula/${encodeURIComponent(a.turmaId)}/${a.data}">
+        <span class="pp-ag-hora"><b>${horaTexto(a.horario)}</b><small>${termino(a)}</small></span>
+        <span class="pp-ag-tit"><span class="pp-prog ${a.categoria === "kids" ? "kids" : ""}">${esc(programaTexto(a.programa))}</span><b>${esc(tituloDaAula(e, a))}</b>${info(a) ? `<small>${info(a)}</small>` : ""}</span>
+        ${futura(a) ? "" : '<span class="pp-seta" aria-hidden="true">›</span>'}</a>
+        ${futura(a) ? `<button class="pp-ag-mais" data-opcoes="${i}" aria-label="Organizar a aula das ${horaTexto(a.horario)}">⋯</button>` : ""}</div>`;
+
+    function desenhar() {
+      const f = faixaDaSemana(e, hoje, sel.semana), d = aulasDoDia(e, sel.dia), n = d.minhas.length;
+      el.innerHTML = `<h2 class="pp-titulo">Agenda</h2>
+        <section class="card pp-faixa">
+          <div class="pp-faixa-cab">
+            <button class="pp-faixa-nav" data-sem="-7"${f.antes ? "" : " disabled"} aria-label="Semana anterior">‹</button>
+            <b>${esc(mesAno(sel.dia))}</b>
+            <button class="pp-faixa-nav" data-sem="7"${f.depois ? "" : " disabled"} aria-label="Próxima semana">›</button>
+            <button class="pp-faixa-hoje" id="pp-hoje"${sel.dia === hoje ? " disabled" : ""}>Hoje</button>
+          </div>
+          <div class="pp-faixa-dias">${f.dias.map(x => `<button class="pp-dia-b${x.data === sel.dia ? " on" : ""}${x.hoje ? " hoje" : ""}" data-dia="${x.data}"
+              aria-label="${esc(dataCurta(x.data))}${x.aulas ? `, ${x.aulas} aula${x.aulas === 1 ? "" : "s"} sua${x.aulas === 1 ? "" : "s"}` : ", sem aula sua"}" aria-pressed="${x.data === sel.dia}">
+              <small>${DIAS[diaSemana(x.data)]}</small><b>${Number(x.data.slice(8))}</b><i${x.aulas ? "" : " hidden"}></i></button>`).join("")}</div>
+        </section>
+        <h3 class="pp-sec">${esc(dataCurta(sel.dia))}${n ? ` · ${n} aula${n === 1 ? "" : "s"} sua${n === 1 ? "" : "s"}` : ""}</h3>
+        ${n ? `<div class="pp-lista pp-ag">${d.minhas.map(linha).join("")}</div>`
+          : '<p class="muted pp-vazio">Sem aula sua neste dia.</p>'}
+        ${d.abertas.length ? `<h3 class="pp-sec">Em aberto neste dia</h3><div class="pp-lista">${d.abertas.map((a, i) => `<div class="pp-linha"><div><b>${horaTexto(a.horario)}</b><small>${esc(programaTexto(a.programa))}</small></div>
+            <button class="btn peq" data-pegar="${i}">Pegar</button></div>`).join("")}</div>` : ""}`;
+      el.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => {
+        sel.semana = somarDias(sel.semana, Number(b.dataset.sem));
+        const dias = faixaDaSemana(e, hoje, sel.semana).dias;
+        sel.dia = (dias.find(x => x.hoje) || dias.find(x => x.aulas) || dias[0]).data;
+        desenhar();
+      });
+      el.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => { sel.dia = b.dataset.dia; desenhar(); });
+      el.querySelector("#pp-hoje").onclick = () => { sel.semana = segundaDaSemana(hoje); sel.dia = hoje; desenhar(); };
+      el.querySelectorAll("[data-pegar]").forEach(b => b.onclick = () => pegarAula(ctx, d.abertas[Number(b.dataset.pegar)]));
+      el.querySelectorAll("[data-opcoes]").forEach(b => b.onclick = () => opcoesDaAula(ctx, d.minhas[Number(b.dataset.opcoes)]));
+    }
+    desenhar();
   }
 };

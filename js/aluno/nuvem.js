@@ -41,6 +41,9 @@ export async function lerAcesso(email) {
   return s.exists() ? s.data() : null;
 }
 export const ouvirPortal = (alunoId, cb, erro) => onSnapshot(doc(db, ...caminho("portal"), alunoId), s => cb(s.exists() ? s.data() : null), erro);
+// Avaliação com estrelas do professor: as do perfil (o aluno, ou a criança da família), na hora.
+export const ouvirAvaliacoesProfessor = (alunoId, cb, erro) =>
+  onSnapshot(query(collection(db, ...caminho("avaliacoesProfessor")), where("alunoId", "==", alunoId)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), criadoEm: undefined }))), erro);
 export const ouvirGrade = (cb, erro) => onSnapshot(doc(db, ...caminho("portalGrade"), "atual"), s => cb(s.exists() ? s.data() : null), erro);
 // Trocas e assunto extra que os professores gravam no /professor (o aluno só lê), a partir de deISO.
 const lista = s => s.docs.map(d => ({ id: d.id, ...d.data() }));

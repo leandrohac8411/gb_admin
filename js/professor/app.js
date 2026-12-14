@@ -18,7 +18,7 @@ export const TEXTOS_PROFESSOR = {
 };
 
 // Cada tela é um módulo em js/professor/telas/<nome>.js: { menu, vivo, montar(el, params, ctx) -> (limpar?) }
-const TELAS = ["inicio", "agenda", "aula", "ganhos", "perfil", "eventos", "cronometro"];
+const TELAS = ["inicio", "agenda", "aula", "ganhos", "perfil", "eventos", "cronometro", "avaliar"];
 const cache = {};
 async function carregarTela(nome) {
   if (!cache[nome]) cache[nome] = (await import(`./telas/${nome}.js`)).default;

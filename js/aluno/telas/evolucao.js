@@ -4,6 +4,8 @@ import { CATEGORIAS, notasPorCategoria, precisaMelhorar, indoBem } from "../logi
 import { meiaLuaSVG, radarSVG } from "../ui/graficos.js";
 import { faixaSVG, NOMES, corDaFaixa } from "../ui/faixa.js";
 import { esc, dataLonga, nomeMes } from "../ui/util.js";
+import { evolucaoPosicoes } from "../../logica/avaliacao-professor.js";
+import { CRITERIOS, NOMES_CRITERIOS } from "../../logica/familia.js";
 
 let aba = "historico";
 let mesVisto = null; // { ano, mes }
@@ -69,8 +71,31 @@ function meuJogo(e) {
     : '<p class="vazio">Faça check-ins marcando como saiu cada técnica para ver seu jogo aqui.</p>'}`;
 }
 
+// Avaliação do professor: a mais recente em destaque e a nota de cada posição, com a seta de subiu ou caiu.
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const est = n => `<span class="av-est" aria-label="${n} de 5">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`;
+const seta = x => x.antes == null || x.antes === x.nota ? "" : x.nota > x.antes ? '<em class="av-sobe" aria-label="subiu">▲</em>' : '<em class="av-cai" aria-label="caiu">▼</em>';
+const quando = v => v.tipo === "mes" ? `${MESES[Number(v.periodo.slice(5, 7)) - 1]} de ${v.periodo.slice(0, 4)}` : `semana de ${v.periodo.slice(8)}/${v.periodo.slice(5, 7)}`;
+function professor(e) {
+  const kids = !!e.perfil?.kids, tipo = kids ? "mes" : "semana";
+  const todas = (e.avaliacoesProfessor || []).filter(v => v.tipo === tipo).sort((a, b) => b.periodo.localeCompare(a.periodo));
+  if (!todas.length) return `${tabs()}<p class="vazio">${kids ? "O professor avalia uma vez por mês: comportamento no tatame e o treino." : "Quando o professor avaliar a sua semana, aparece aqui."}</p>`;
+  const v = todas[0], pos = evolucaoPosicoes(todas);
+  const frase = (t, rot) => t ? `<p class="av-frase">${rot ? `<small>${rot}</small>` : ""}${esc(t)}</p>` : "";
+  return `${tabs()}
+    <div class="card av-ultima"><div class="k">Avaliação de ${esc(quando(v))}</div>${v.professorNome ? `<small class="muted">Professor ${esc(v.professorNome.split(" ")[0])}</small>` : ""}
+      ${kids ? `<div class="av-sec">Comportamento no tatame</div>
+        ${CRITERIOS.filter(c => v.comportamento?.[c]).map(c => `<div class="av-l"><span>${NOMES_CRITERIOS[c]}</span>${est(v.comportamento[c])}</div>`).join("")}
+        ${frase(v.comentarioComportamento)}<div class="av-sec">Treino</div>` : ""}
+      ${frase(v.comentario)}</div>
+    ${pos.length ? `<div class="card"><div class="k">${kids ? "Treino por posição" : "Suas posições"}</div>
+      ${pos.map(x => `<div class="av-l"><span>${esc(x.nome)}${seta(x)}</span>${est(x.nota)}</div>`).join("")}
+      <small class="muted">A nota mais recente de cada posição; a seta compara com a avaliação anterior.</small></div>` : ""}
+    ${todas.length > 1 ? `<div class="card"><div class="k">Antes</div>${todas.slice(1, 6).map(x => `<div class="av-antes"><small>${esc(quando(x))}</small>${esc(x.comentario || x.comentarioComportamento || "Só estrelas")}</div>`).join("")}</div>` : ""}`;
+}
+
 function tabs() {
-  return `<div class="tabs" role="tablist">${[["historico", "Histórico"], ["frequencia", "Frequência"], ["jogo", "Meu jogo"]]
+  return `<div class="tabs" role="tablist">${[["historico", "Histórico"], ["frequencia", "Frequência"], ["jogo", "Meu jogo"], ["professor", "Professor"]]
     .map(([v, t]) => `<button role="tab" aria-selected="${aba === v}" class="${aba === v ? "on" : ""}" data-aba="${v}">${t}</button>`).join("")}</div>`;
 }
 
@@ -79,9 +104,9 @@ export default {
   vivo: true,
   montar(el, params, ctx) {
     const e = ctx.estado, hoje = hojeISO();
-    if (params[0] && ["historico", "frequencia", "jogo"].includes(params[0])) aba = params[0];
+    if (params[0] && ["historico", "frequencia", "jogo", "professor"].includes(params[0])) aba = params[0];
     if (!mesVisto) { const h = deISO(hoje); mesVisto = { ano: h.ano, mes: h.mes }; }
-    const corpo = aba === "historico" ? historico(e, hoje) : aba === "frequencia" ? frequencia(e, hoje) : meuJogo(e);
+    const corpo = aba === "historico" ? historico(e, hoje) : aba === "frequencia" ? frequencia(e, hoje) : aba === "professor" ? professor(e) : meuJogo(e);
     el.innerHTML = `<div class="ttl ttl-alto">${aba === "jogo" ? "Meu jogo" : "Evolução"}</div>${corpo}`;
     el.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => { aba = b.dataset.aba; this.montar(el, [], ctx); });
     el.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {

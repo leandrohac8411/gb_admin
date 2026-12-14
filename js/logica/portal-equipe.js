@@ -1,6 +1,7 @@
 // Portal do professor, lado do painel: o que vai para o espelho (acessosEquipe, portalEquipe, portalProfessor)
 // e a junção dos pedidos que os professores gravam (trocasAula, presencasProfessor).
 // O professor nunca lê os dados da academia: só estes espelhos, sem valor, plano, contato ou documento.
+import { posicoesDa } from "./avaliacao-professor.js";
 import { emailValido, logoValida } from "./portal.js";
 import { aptidao } from "./graduacao.js";
 import { diaSemana, somarDias, diasEntre } from "./datas.js";
@@ -29,7 +30,8 @@ export function espelhoEquipe(d, hojeISO) {
   }
   return { professores, turmas, escala, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [],
     academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo) },
-    convidados: nomesRecentes(d.convidados, hojeISO), experimentais: experimentaisDaEquipe(d, hojeISO), eventos: eventosDaEquipe(d, hojeISO) };
+    convidados: nomesRecentes(d.convidados, hojeISO), experimentais: experimentaisDaEquipe(d, hojeISO), eventos: eventosDaEquipe(d, hojeISO),
+    posicoes: { adulto: posicoesDa(d.config, "adulto"), kids: posicoesDa(d.config, "kids") } };
 }
 
 // Próximos eventos da academia para os professores: sem a lista de quem se inscreveu (só quantos).

@@ -360,6 +360,26 @@ service cloud.firestore {
         && request.resource.data.convidados is list && request.resource.data.convidados.size() <= 20
         && request.resource.data.criadoEm == request.time;
     }
+    // Avaliação com estrelas do professor (adulto semanal, kids mensal): o professor grava a dele, só de aluno
+    // do espelho dele; o aluno (ou a família) lê a própria na hora; o painel copia as mensais dos kids para a ficha.
+    match /academias/{a}/avaliacoesProfessor/{id} {
+      allow read: if membro(a) || superadmin() || (professorDa(a) && resource.data.professorId == meuProfessorId()) || (alunoDa(a) && meuPerfil(resource.data.alunoId));
+      allow delete: if membro(a) || superadmin() || (professorDa(a) && resource.data.professorId == meuProfessorId());
+      allow create, update: if professorDa(a)
+        && request.resource.data.keys().hasOnly(['alunoId', 'professorId', 'professorNome', 'tipo', 'periodo', 'posicoes', 'comportamento', 'comentario', 'comentarioComportamento', 'criadoEm'])
+        && request.resource.data.professorId == meuProfessorId()
+        && (resource == null || resource.data.professorId == meuProfessorId())
+        && request.resource.data.alunoId in get(/databases/$(database)/documents/academias/$(a)/portalProfessor/$(meuProfessorId())).data.alunos
+        && id == request.resource.data.alunoId + '_' + request.resource.data.periodo + '_' + request.resource.data.professorId
+        && request.resource.data.tipo in ['semana', 'mes']
+        && request.resource.data.periodo is string && request.resource.data.periodo.size() <= 10
+        && request.resource.data.professorNome is string && request.resource.data.professorNome.size() <= 80
+        && request.resource.data.posicoes is map && request.resource.data.posicoes.size() <= 30
+        && request.resource.data.comportamento is map && request.resource.data.comportamento.size() <= 4
+        && request.resource.data.comentario is string && request.resource.data.comentario.size() <= 300
+        && request.resource.data.comentarioComportamento is string && request.resource.data.comentarioComportamento.size() <= 300
+        && request.resource.data.criadoEm == request.time;
+    }
     // Assunto extra e plano do dia da aula, escritos pelo professor.
     // O aluno só lê, para ver o assunto extra das próximas aulas no portal dele.
     match /academias/{a}/assuntosAula/{id} {

@@ -398,3 +398,25 @@ a.pp-linha{color:inherit;text-decoration:none}
 .pp-foto-turma{margin-bottom:2px}
 .pp-ck{font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--red-soft);color:var(--red)}
 .pp-cham.on .pp-ck{background:#fff}
+
+/* Avaliações (estrelas por posição, no estilo do GB App). */
+.pp-avaliar{margin-top:10px}
+.av-titulo{margin:4px 0 10px;font-size:24px}
+.av-abas{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--soft)}
+.av-abas a{padding:9px 6px;border-radius:11px;text-align:center;font-weight:800;font-size:13.5px;color:var(--muted2);text-decoration:none}
+.av-abas a.on{background:#fff;color:var(--red);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.av-resumo{margin:12px 2px 8px;font-size:13.5px;color:var(--muted2)}
+.av-resumo b{color:var(--fg)}
+.av-aluno .av-estado{margin-left:auto;flex:none;font-size:12.5px;font-weight:800;color:var(--red)}
+.av-aluno.on .av-estado{color:var(--muted)}
+.av-quando{margin:-6px 0 6px;font-size:13px}
+.av-dica{margin:0 0 4px;font-size:12.5px;color:var(--muted)}
+.av-bloco{margin:14px 0 4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.av-grupo{display:flex;flex-direction:column}
+.av-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.av-linha:first-child{border-top:0}
+.av-linha>span{font-weight:700;font-size:14px;min-width:0}
+.av-estrelas{display:flex;flex:none}
+.av-estrelas button{font-size:25px;line-height:1;padding:2px 3px;color:#e2ddd9;background:none}
+.av-estrelas button.on{color:#efbf1f}
+.av-texto{margin-top:8px;resize:vertical;min-height:58px;font:inherit}

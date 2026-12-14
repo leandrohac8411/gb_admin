@@ -88,6 +88,14 @@ export const enviarPresenca = ({ turmaId, data, professorId, alunoIds, convidado
   });
 
 /* ---------- Foto da aula e rostos (os mesmos do painel) ---------- */
+// Avaliação com estrelas (adulto semanal, kids mensal): grava a dele e ouve as dele.
+export const salvarAvaliacao = v =>
+  setDoc(doc(db, ...caminho("avaliacoesProfessor"), `${v.alunoId}_${v.periodo}_${v.professorId}`), {
+    alunoId: v.alunoId, professorId: v.professorId, professorNome: v.professorNome || "", tipo: v.tipo, periodo: v.periodo,
+    posicoes: v.posicoes || {}, comportamento: v.comportamento || {}, comentario: v.comentario || "", comentarioComportamento: v.comentarioComportamento || "",
+    criadoEm: serverTimestamp() });
+export const ouvirMinhasAvaliacoes = (professorId, cb, erro) =>
+  onSnapshot(query(collection(db, ...caminho("avaliacoesProfessor")), where("professorId", "==", professorId)), s => cb(lista(s)), erro);
 // Check-ins que os alunos fizeram pelo celular nesta aula (o painel junta depois; aqui só para a chamada).
 export const ouvirCheckinsDaAula = (turmaId, data, cb, erro) =>
   onSnapshot(query(collection(db, ...caminho("checkinsAluno")), where("turmaId", "==", turmaId), where("data", "==", data)),

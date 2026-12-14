@@ -259,3 +259,22 @@ test("o professor da academia lê os check-ins dos alunos (só leitura) para a c
     assert.doesNotMatch(b, /allow (create|update|delete)[^;]*professorDa/);
   }
 });
+
+test("avaliação do professor: ele grava só a dele e só de aluno do espelho dele; o aluno ou a família lê só a própria", () => {
+  for (const regras of [fase1, fase2]) {
+    const b = bloco(regras, "academias/{a}/avaliacoesProfessor/{id}");
+    assert.match(b, /allow read: if membro\(a\) \|\| superadmin\(\) \|\| \(professorDa\(a\) && resource\.data\.professorId == meuProfessorId\(\)\) \|\| \(alunoDa\(a\) && meuPerfil\(resource\.data\.alunoId\)\);/);
+    assert.match(b, /allow delete: if membro\(a\) \|\| superadmin\(\) \|\| \(professorDa\(a\) && resource\.data\.professorId == meuProfessorId\(\)\);/);
+    assert.match(b, /allow create, update: if professorDa\(a\)/);
+    assert.match(b, /keys\(\)\.hasOnly\(\['alunoId', 'professorId', 'professorNome', 'tipo', 'periodo', 'posicoes', 'comportamento', 'comentario', 'comentarioComportamento', 'criadoEm'\]\)/);
+    assert.match(b, /request\.resource\.data\.professorId == meuProfessorId\(\)/);
+    assert.match(b, /request\.resource\.data\.alunoId in get\(\/databases\/\$\(database\)\/documents\/academias\/\$\(a\)\/portalProfessor\/\$\(meuProfessorId\(\)\)\)\.data\.alunos/);
+    assert.match(b, /id == request\.resource\.data\.alunoId \+ '_' \+ request\.resource\.data\.periodo \+ '_' \+ request\.resource\.data\.professorId/);
+    assert.match(b, /request\.resource\.data\.tipo in \['semana', 'mes'\]/);
+    assert.match(b, /posicoes is map && request\.resource\.data\.posicoes\.size\(\) <= 30/);
+    assert.match(b, /comportamento is map && request\.resource\.data\.comportamento\.size\(\) <= 4/);
+    assert.match(b, /comentario is string && request\.resource\.data\.comentario\.size\(\) <= 300/);
+    assert.match(b, /request\.resource\.data\.criadoEm == request\.time/);
+    assert.match(b, /resource == null \|\| resource\.data\.professorId == meuProfessorId\(\)/);
+  }
+});

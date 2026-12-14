@@ -1,6 +1,7 @@
 // Portal do aluno, lado do painel: depois de salvar e ao abrir, mantém o espelho (acessos, portal,
 // portalGrade e portalAulas = quem participou de cada aula) e junta na lista de presença os check-ins que os alunos fizeram pelo celular.
 // "nuvem" é o js/nuvem/portal.js (injetado para o teste usar um falso).
+import { juntarAvaliacoesKids } from "./avaliacao-professor.js";
 import { atrasoQueBloqueia } from "./portal-financeiro.js";
 import { espelhoAluno, espelhoGrade, espelhoAulas, mudancasEspelho, podeTerAcesso, acessosPorEmail, emailValido } from "./portal.js";
 import { juntarCheckinsAluno } from "./portal-checkin.js";
@@ -123,6 +124,15 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       return nuvem.ouvirAvisosPagamento(lista => juntarAvisos(lista).then(mudou => { if (mudou) aoMudar?.(); }).catch(e => console.error(e)));
     },
     emailsEmUso: () => [...recusados],
+    // Avaliação mensal dos kids pelo professor: entra na ficha (não apaga: o portal da família lê a mesma).
+    ouvirAvaliacoesKids(aoMudar) {
+      if (!nuvem.ouvirAvaliacoesKids) return () => {};
+      let fila = Promise.resolve();
+      return nuvem.ouvirAvaliacoesKids(lista => (fila = fila.catch(() => {}).then(async () => {
+        if (!juntarAvaliacoesKids(store.dados, lista).mudou) return;
+        if (store.salvar() !== false && (await store.gravando) !== false) aoMudar?.();
+      })).catch(e => console.error(e)));
+    },
     // Painel aberto: recebe as inscrições na hora. Devolve a função que para de ouvir.
     ouvirInscricoes(aoMudar) {
       if (!nuvem.ouvirInscricoes) return () => {};

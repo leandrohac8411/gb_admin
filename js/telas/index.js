@@ -228,6 +228,8 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
         store.pararParticipacaoProf = portal.ouvirParticipacoesProfessor(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });
         // Avaliação da aula pelo aluno: soma e manda ao professor (só totais). Nada muda na tela do painel.
         store.pararAvaliacoesAula = portal.ouvirAvaliacoesAula();
+        // Avaliação mensal dos kids feita pelo professor: vai para a ficha da criança.
+        store.pararAvaliacoesKids = portal.ouvirAvaliacoesKids(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });
       });
   } catch (e) { console.error(e); }
   // Contratos aceitos pelo link único enquanto o painel estava fechado.

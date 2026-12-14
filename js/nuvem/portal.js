@@ -101,6 +101,9 @@ export const ouvirEventosProfessor = cb => onSnapshot(collection(db, ...caminho(
 export const participacoesProfessorPendentes = async () => lerPedidos(await getDocs(collection(db, ...caminho("participacaoProfessor"))));
 export const apagarParticipacoesProfessor = ids => apagarDe("participacaoProfessor", ids);
 export const ouvirParticipacoesProfessor = cb => onSnapshot(collection(db, ...caminho("participacaoProfessor")), s => cb(lerPedidos(s)), e => console.error(e));
+// Avaliação com estrelas do professor: as mensais dos kids entram na ficha; as do aluno, para a ficha do adulto.
+export const ouvirAvaliacoesKids = cb => onSnapshot(query(collection(db, ...caminho("avaliacoesProfessor")), where("tipo", "==", "mes")), s => cb(lerPedidos(s)), e => console.error(e));
+export const avaliacoesDoAluno = async alunoId => lerPedidos(await getDocs(query(collection(db, ...caminho("avaliacoesProfessor")), where("alunoId", "==", alunoId))));
 // Avaliação da aula pelo aluno: o painel soma em avaliacoesAula (balde por mês) e manda ao professor só os totais.
 export const avaliacoesAulaPendentes = async () => lerPedidos(await getDocs(collection(db, ...caminho("avaliacoesAula"))));
 export const apagarAvaliacoesAula = ids => apagarDe("avaliacoesAula", ids);

@@ -1187,3 +1187,4 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 /* Aula livre (ex.: sábado): presença registrada, mas não conta. */
 .tag-livre{display:inline-block;align-self:flex-start;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--fg);padding:1px 0 1px 7px;border-left:3px solid var(--mid)}
 .aviso-livre{margin:6px 0 0;font-size:12.5px;color:var(--fg);background:var(--mid-soft);border-left:3px solid var(--mid);border-radius:8px;padding:7px 10px}
+.cfg-posicoes{width:100%;resize:vertical;min-height:150px;line-height:1.5}

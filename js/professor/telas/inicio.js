@@ -1,6 +1,7 @@
 // Início do professor: um resumo do dia. A aula que vem (com Abrir aula e Cronômetro), as outras aulas de hoje,
 // a semana em números, o que falta resolver (aula sem presença, avaliação nova da turma) e as aulas em aberto.
 // O conteúdo técnico (temas e técnicas da grade GB) fica na tela da aula.
+import { paraAvaliarSemana } from "../../logica/avaliacao-professor.js";
 import { esc, saudacao, dataCurta, horaTexto } from "../../aluno/ui/util.js";
 import { programaTexto, pegarAula, cardDaAula, agoraHHMM } from "./comum.js";
 import { resumoDoInicio } from "../../logica/portal-professor.js";
@@ -20,6 +21,7 @@ export default {
       ...r.pendencias.map(p => `<a class="pp-linha" href="${link(p.aula)}"><div><b>Presença não lançada</b><small>${esc(dataCurta(p.aula.data))} · ${horaTexto(p.aula.horario)} · ${esc(programaTexto(p.aula.programa))}</small></div><span class="pp-seta">›</span></a>`),
       ...r.avaliacoes.map(x => `<a class="pp-linha" href="${link(x.aula)}"><div><b>Como a turma saiu</b><small>${esc(dataCurta(x.aula.data))} · ${x.respostas} ${x.respostas === 1 ? "avaliação" : "avaliações"}${x.media != null ? ` · nota ${nota(x.media)}` : ""}</small></div><span class="pp-seta">›</span></a>`)
     ];
+    const treinaram = paraAvaliarSemana(e, hoje).length;
     el.innerHTML = `
       <header class="pp-topo"><div class="logo pp-logo" role="img" aria-label="Academia"></div>
         <div><small class="muted">${esc(saudacao())}</small><h2>${esc((e.eu.nome || "").split(" ")[0] || "Professor")}</h2></div></header>
@@ -29,6 +31,8 @@ export default {
       <h3 class="pp-sec">Esta semana</h3>
       <section class="card pp-semana"><p><b>${r.semana.dadas}</b> de ${r.semana.total} ${r.semana.total === 1 ? "aula dada" : "aulas dadas"}</p>
         <div class="cr-barra"><i style="width:${r.semana.total ? Math.round(r.semana.dadas / r.semana.total * 100) : 0}%"></i></div></section>
+      <a class="pp-livre pp-avaliar" href="#avaliar/semana"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>
+        <span><b>Avaliações</b><small>${treinaram ? `${treinaram} ${treinaram === 1 ? "aluno treinou" : "alunos treinaram"} com você esta semana` : "Como foi a semana de cada aluno"}</small></span><i>›</i></a>
       <h3 class="pp-sec">Pendências</h3>
       ${pendentes.length ? `<div class="pp-lista">${pendentes.join("")}</div>` : '<p class="muted pp-vazio">Tudo em dia.</p>'}
       <h3 class="pp-sec">Aulas em aberto que você pode pegar</h3>

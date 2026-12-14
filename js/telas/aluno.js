@@ -95,6 +95,9 @@ export default {
             <div>${estrelas(media)}<br><small class="muted">média de ${competenciaTexto(avs[0].mes).toLowerCase()}${media < 3 ? " · conversar com a família" : ""}</small></div></div>
             <div class="lista">${CRITERIOS.map(c => `<div><div class="cresce"><b>${NOMES_CRITERIOS[c]}</b></div>${estrelas(avs[0].notas[c])}</div>`).join("")}</div>
             ${avs[0].obs ? `<p class="aviso" style="margin-top:10px;background:var(--soft);color:var(--muted2)">${esc(avs[0].obs)}</p>` : ""}
+            ${Object.keys(avs[0].posicoes || {}).length || avs[0].obsTreino ? `<div class="card-cab" style="margin-top:14px"><h3>Treino</h3>${avs[0].professorNome ? `<small>Professor ${esc(avs[0].professorNome.split(" ")[0])}</small>` : ""}</div>
+            <div class="lista">${Object.entries(avs[0].posicoes || {}).map(([p, n]) => `<div><div class="cresce"><b>${esc(p)}</b></div>${estrelas(n)}</div>`).join("")}</div>
+            ${avs[0].obsTreino ? `<p class="aviso" style="margin-top:10px;background:var(--soft);color:var(--muted2)">${esc(avs[0].obsTreino)}</p>` : ""}` : ""}
             ${avs.length > 1 ? `<small class="muted">Meses anteriores: ${avs.slice(1).map(v => `${competenciaTexto(v.mes).split(" ")[0].slice(0, 3)} ${String(mediaComportamento(d.avaliacoes, a.id, v.mes)).replace(".", ",")}`).join(" · ")}</small>` : ""}`
             : `<div class="vazio">Ainda sem avaliação. Avalie respeito, disciplina, atenção e coleguismo.</div>`}</div>
       </div>` : ""}
@@ -107,6 +110,7 @@ export default {
           <p style="margin:0 0 10px;font-weight:700">${proximo}</p>
           ${a.faixa !== "preta" ? `<div class="progresso ${apt.tipo ? "ok" : ""}"><i style="width:${Math.min(100, Math.round(prog.feitas / (prog.necessarias || 1) * 100))}%"></i></div>
           <small class="muted">${Math.min(prog.feitas, prog.necessarias)} de ${prog.necessarias} aulas ${kids ? "desde a última graduação" : "na faixa para o próximo passo"}${!kids && apt.trocaFaixa ? ` · troca de faixa prevista para ${dataLonga(apt.trocaFaixa.data)}` : ""}</small>` : ""}</div>
+        ${!kids && store.modo === "painel" ? `<div class="card"><div class="card-cab"><h3>Avaliação do professor</h3><small>semanal</small></div><div id="av-prof"><div class="vazio">Carregando…</div></div></div>` : ""}
         <div class="card"><div class="card-cab"><h3>Mensalidades</h3><a class="link" href="#financeiro">Financeiro</a></div>
           ${mens.length ? `<div class="lista">${mens.map(m => `<div><div class="cresce"><b>${ehTaxaMatricula(m) ? ROTULO_TAXA : competenciaTexto(m.competencia)}</b><small>vence ${dataLonga(m.vencimento)}${m.pagoEm ? ` · pago em ${dataLonga(m.pagoEm)}` : ""}</small></div><b>${reais(m.valor)}</b>${PILL_STATUS[statusMensalidade(m, hoje)]}</div>`).join("")}</div>`
             : `<div class="vazio">Nenhuma mensalidade lançada.</div>`}</div>
@@ -153,6 +157,15 @@ export default {
         };
       });
     };
+    // Adulto: as últimas semanas avaliadas pelos professores (ficam só na nuvem, que o aluno também lê).
+    const $av = el.querySelector("#av-prof");
+    if ($av) import("../nuvem/portal.js").then(m => m.avaliacoesDoAluno(a.id)).then(l => {
+      if (!$av.isConnected) return;
+      const sem = l.filter(v => v.tipo === "semana").sort((x, y) => y.periodo.localeCompare(x.periodo)).slice(0, 3);
+      $av.innerHTML = sem.length ? `<div class="lista">${sem.map(v => `<div><div class="cresce"><b>Semana de ${esc(dataCurta(v.periodo))}${v.professorNome ? ` · ${esc(v.professorNome.split(" ")[0])}` : ""}</b>
+          <small>${esc(v.comentario || "Só estrelas")}${Object.keys(v.posicoes || {}).length ? ` · ${Object.entries(v.posicoes).map(([p, n]) => `${esc(p)} ${n}★`).join(", ")}` : ""}</small></div></div>`).join("")}</div>`
+        : '<div class="vazio">Nenhuma semana avaliada ainda. O professor avalia pelo portal dele.</div>';
+    }).catch(err => { console.error(err); if ($av.isConnected) $av.innerHTML = '<div class="vazio">Não deu para carregar agora.</div>'; });
     el.querySelector("#avaliar")?.addEventListener("click", () => {
       const mes = hoje.slice(0, 7), atual = (d.avaliacoes || []).find(v => v.alunoId === a.id && v.mes === mes);
       const notas = { ...(atual?.notas || { respeito: 3, disciplina: 3, atencao: 3, coleguismo: 3 }) };

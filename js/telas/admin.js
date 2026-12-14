@@ -1,4 +1,5 @@
 // Administração (segunda leva): Modelos de documentos, Modelos de mensagens, Permissões, Portal do aluno e Configurações.
+import { posicoesDa, MAX_POSICOES, MAX_NOME_POSICAO } from "../logica/avaliacao-professor.js";
 import { lerGradeDiario } from "../logica/importar-grade.js";
 import { paraLocal } from "../logica/mesclar.js";
 import { esc, abrirFolha, perguntar, toast, dataLonga, horaTexto, iniciais, saudacao } from "../ui/util.js";
@@ -252,6 +253,11 @@ export const config = {
               ${["cinza", "amarela", "laranja", "verde"].map(f => num(`cf-k-${f}`, f[0].toUpperCase() + f.slice(1), rk.idadeMin[f], 3, 17)).join("")}
             </div></div>
         </div>
+        <div class="cfg-linha">
+          ${["adulto", "kids"].map(cat => `<div class="card"><div class="card-cab"><h3>Posições da avaliação</h3><span class="tag${cat === "kids" ? " kids" : ""}">${cat === "kids" ? "Kids" : "Adultos"}</span></div>
+            <p class="muted cfg-nota">${cat === "kids" ? "O professor dá estrelas no bloco Treino, uma vez por mês." : "O professor dá estrelas só no que trabalhou na semana."} Uma posição por linha.</p>
+            <textarea class="input cfg-posicoes" id="cf-pos-${cat}" rows="8" aria-label="Posições da avaliação ${cat === "kids" ? "kids" : "adultos"}">${esc(posicoesDa(c, cat).join("\n"))}</textarea></div>`).join("")}
+        </div>
         <div class="cfg-linha cfg-tres">
           ${cartaoAcao("Portal do aluno", `<p class="muted">Os alunos entram em <b>${esc(enderecoPortal(location.origin).replace(/^https?:\/\//, ""))}</b> com o e-mail liberado na ficha (ou no cadastro). Lá eles fazem check-in, veem as aulas, a foto e escrevem o diário.</p>
             <div class="cfg-botoes"><a class="btn sec" href="${esc(enderecoPortal(location.origin))}" target="_blank" rel="noopener">Abrir o portal do aluno ↗</a></div>`)}
@@ -364,6 +370,9 @@ export const config = {
       c.regrasKids = { aulasPorGrau: n("#cf-k-aulas"), mesesPorGrau: n("#cf-k-meses"), mesesMinFaixa: n("#cf-k-faixa"), mesesMinFaixaLonga: n("#cf-k-faixa-longa"),
         idadeMin: Object.fromEntries(["cinza", "amarela", "laranja", "verde"].map(f => [f, n(`#cf-k-${f}`)])) };
       aplicarRegras(c.regras, c.regrasKids);
+      // Posições da avaliação: uma por linha; a lista vazia volta para a padrão.
+      const pos = cat => el.querySelector(`#cf-pos-${cat}`).value.split("\n").map(x => x.trim().slice(0, MAX_NOME_POSICAO)).filter(Boolean);
+      c.posicoes = { adulto: [...new Set(pos("adulto"))].slice(0, MAX_POSICOES), kids: [...new Set(pos("kids"))].slice(0, MAX_POSICOES) };
       store.salvar(); toast("Configurações salvas"); ctx.redesenhar();
     };
   }

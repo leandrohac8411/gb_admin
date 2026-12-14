@@ -57,7 +57,7 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
       const naFoto = [...porRosto, ...novos.map(x => x.aluno.id)];
       const bloqueio = guardar ? semAutorizacao(naFoto, alunosPorId) : [];
       const vaiGuardar = !!guardar && guardarFoto && !bloqueio.length;
-      const valorDoSelect = e => (e.convidado ? (e.convidado.prospectId ? `cv:${e.convidado.prospectId}` : "cv:novo") : e.alunoId);
+      const valorDoSelect = e => (e.convidado ? (e.convidado.experimental ? "exp" : "cv:novo") : e.alunoId);
       const rotuloBotao = total || nConv
         ? `Registrar ${[total && plural(total, "presença", "presenças"), nConv && plural(nConv, "convidado", "convidados")].filter(Boolean).join(" e ")}`
         : vaiGuardar ? "Guardar só a foto" : "Nada novo para marcar";
@@ -77,11 +77,14 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
               <option value="">Ninguém / não é aluno</option>
               ${professores.length ? `<optgroup label="Professores">${professores.map(p => `<option value="${esc(p.id)}"${p.id === valorDoSelect(e) ? " selected" : ""}>Prof. ${esc(p.nome)}</option>`).join("")}</optgroup>` : ""}
               <optgroup label="Alunos">${reaisAtivos.map(a => `<option value="${esc(a.id)}"${a.id === valorDoSelect(e) ? " selected" : ""}>${esc(a.nome)}</option>`).join("")}</optgroup>
-              <optgroup label="Convidado">${prospects.map(p => `<option value="cv:${esc(p.id)}"${valorDoSelect(e) === `cv:${p.id}` ? " selected" : ""}>${esc(p.nome)} · experimental</option>`).join("")}
+              <optgroup label="Visitante">${prospects.length ? `<option value="exp"${valorDoSelect(e) === "exp" ? " selected" : ""}>Experimental</option>` : ""}
                 <option value="cv:novo"${valorDoSelect(e) === "cv:novo" ? " selected" : ""}>Convidado (digitar o nome)</option></optgroup></select>
-              ${e.convidado && !e.convidado.prospectId ? `<input class="input af-conv" list="af-conv-nomes" data-cnome="${i}" placeholder="Nome do convidado" maxlength="80" value="${esc(e.convidado.nome)}" aria-label="Nome do convidado do rosto ${i + 1}">` : ""}
+              ${e.convidado?.experimental ? `<select class="input" data-exp="${i}" aria-label="Quem é o experimental do rosto ${i + 1}">
+                <option value="">Quem é o experimental?</option>
+                ${prospects.map(p => `<option value="${esc(p.id)}"${e.convidado.prospectId === p.id ? " selected" : ""}>${esc(p.nome)}</option>`).join("")}</select>` : ""}
+              ${e.convidado && !e.convidado.experimental ? `<input class="input af-conv" list="af-conv-nomes" data-cnome="${i}" placeholder="Nome do convidado" maxlength="80" value="${esc(e.convidado.nome)}" aria-label="Nome do convidado do rosto ${i + 1}">` : ""}
               ${e.alunoId && !ehProf(e.alunoId) && jaPresente(e.alunoId) ? '<small class="muted">já estava na lista de presença</small>' : ""}</div>
-            <span class="pill ${e.convidado || ehProf(e.alunoId) ? "info" : e.estado === "reconhecido" ? "ok" : e.estado === "duvida" ? "alerta" : ""}">${e.convidado ? "Convidado" : ehProf(e.alunoId) ? "Professor" : e.estado === "reconhecido" ? "Reconhecido" : e.estado === "duvida" ? "Confira" : "Desconhecido"}</span>
+            <span class="pill ${e.convidado || ehProf(e.alunoId) ? "info" : e.estado === "reconhecido" ? "ok" : e.estado === "duvida" ? "alerta" : ""}">${e.convidado ? (e.convidado.experimental ? "Experimental" : "Convidado") : ehProf(e.alunoId) ? "Professor" : e.estado === "reconhecido" ? "Reconhecido" : e.estado === "duvida" ? "Confira" : "Desconhecido"}</span>
             ${e.convidado ? "" : ehProf(e.alunoId) ? (alunoDoProf(e.alunoId) ? `<label class="check"><input type="checkbox" data-mar="${i}"${e.marcado ? " checked" : ""}> Treinou</label>` : '<small class="check muted">só professor · não treina</small>') : `<label class="check"><input type="checkbox" data-mar="${i}"${e.marcado ? " checked" : ""}${e.alunoId ? "" : " disabled"}> Presente</label>`}</div>`).join("")}</div>
           <div class="secao">Outros alunos (sugestão pela frequência)</div>` : ""}
         <div class="campos">
@@ -116,9 +119,11 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
       };
       el.querySelectorAll("[data-sel]").forEach(sel => sel.onchange = () => {
         const i = Number(sel.dataset.sel), id = sel.value;
-        if (id.startsWith("cv:")) {
-          const p = prospects.find(x => `cv:${x.id}` === id);
-          Object.assign(escolhas[i], { alunoId: "", marcado: false, convidado: p ? { nome: p.nome, prospectId: p.id } : { nome: escolhas[i].convidado?.nome || "" } });
+        if (id === "exp") {
+          // Experimental: o nome sai do segundo select, só com quem pode treinar nesta aula (14 dias).
+          Object.assign(escolhas[i], { alunoId: "", marcado: false, convidado: { nome: "", prospectId: "", experimental: true } });
+        } else if (id.startsWith("cv:")) {
+          Object.assign(escolhas[i], { alunoId: "", marcado: false, convidado: { nome: escolhas[i].convidado?.experimental ? "" : escolhas[i].convidado?.nome || "" } });
         } else {
           // Um aluno só pode estar em um rosto: escolher aqui tira dos outros.
           escolhas.forEach((e, j) => { if (j !== i && id && e.alunoId === id) { e.alunoId = ""; e.marcado = false; } });
@@ -127,6 +132,14 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
         }
         recalcular(); desenhar();
         if (id === "cv:novo") el.querySelector(`[data-cnome="${i}"]`)?.focus();
+        if (id === "exp") el.querySelector(`[data-exp="${i}"]`)?.focus();
+      });
+      // Um experimental só pode estar em um rosto: escolher aqui tira dos outros.
+      el.querySelectorAll("[data-exp]").forEach(sel => sel.onchange = () => {
+        const i = Number(sel.dataset.exp), p = prospects.find(x => x.id === sel.value);
+        escolhas.forEach((e, j) => { if (j !== i && p && e.convidado?.prospectId === p.id) Object.assign(e.convidado, { nome: "", prospectId: "" }); });
+        Object.assign(escolhas[i].convidado, { nome: p?.nome || "", prospectId: p?.id || "" });
+        desenhar();
       });
       el.querySelectorAll("[data-cnome]").forEach(inp => inp.onchange = () => { escolhas[Number(inp.dataset.cnome)].convidado.nome = inp.value; desenhar(); });
       el.querySelectorAll("[data-extra]").forEach(inp => inp.onchange = () => { extras[Number(inp.dataset.extra)].nome = inp.value; desenhar(); });

@@ -5,9 +5,7 @@
 import { aprenderDescritor } from "./reconhecimento.js";
 import { registrarConvidados, prospectsDeConvidados, nomesRecentes, chaveNome } from "./convidados.js";
 
-export const prospectsDaAula = (prospects, turmaId, data) => (prospects || [])
-  .filter(p => p.etapa === "experimental" && p.experimental?.turmaId === turmaId && p.experimental?.data === data)
-  .map(p => ({ id: p.id, nome: p.nome }));
+import { experimentaisAptos, aptoNaAula } from "./experimental.js";
 
 // Rosto confirmado na foto (aluno presente ou professor) que não tinha sido reconhecido de cara vira mais
 // uma referência da pessoa. Só de quem já autorizou o uso do rosto; consentimento e miniatura ficam os mesmos.
@@ -40,7 +38,7 @@ export function fonteDoProfessor(e, turma, data, nuvem) {
     alunos, checkins, rostos: nuvem.rostos,
     professores: Object.entries(e.equipe?.professores || {}).map(([pid, p]) => ({ id: pid, nome: p.nome })),
     turmas: Object.entries(e.equipe?.turmas || {}).map(([tid, t]) => ({ id: tid, ...t })),
-    prospectsDaAula: [], nomesConvidados: e.equipe?.convidados || [], professorId: e.eu?.id || "",
+    prospectsDaAula: (e.equipe?.experimentais || []).filter(x => aptoNaAula(x, turma, data)).map(x => ({ id: x.id, nome: x.nome })), nomesConvidados: e.equipe?.convidados || [], professorId: e.eu?.id || "",
     async registrar({ lancar = [], convidados = [] }) {
       const antes = (e.pedidos || []).find(p => p.id === id), vistos = new Set(), conv = [];
       for (const c of [...(antes?.convidados || []), ...convidados]) {
@@ -62,7 +60,7 @@ export function fonteDoPainel(store, turma, data, hojeISO = data) {
   const d = store.dados;
   return {
     alunos: d.alunos, professores: d.professores || [], checkins: d.checkins, turmas: d.turmas || [], rostos: d.rostos,
-    prospectsDaAula: prospectsDaAula(d.prospects, turma.id, data), nomesConvidados: nomesRecentes(d.convidados, hojeISO),
+    prospectsDaAula: experimentaisAptos(d.prospects, d.convidados, d.turmas, turma, data), nomesConvidados: nomesRecentes(d.convidados, hojeISO),
     professorId: turma.professorId || "",
     registrar({ lancar = [], convidados = [] }) {
       const dd = store.dados;

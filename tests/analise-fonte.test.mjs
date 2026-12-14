@@ -16,10 +16,12 @@ const store = () => {
   return s;
 };
 
-test("fonte do painel: só os prospects com experimental nesta aula", () => {
+test("fonte do painel: os experimentais aptos (14 dias), não só o do dia marcado", () => {
   const s = store();
   const f = fonteDoPainel(s, s.dados.turmas[0], "2026-12-12");
-  assert.deepEqual(f.prospectsDaAula, [{ id: "r1", nome: "Patrícia" }]);
+  assert.deepEqual(f.prospectsDaAula, [{ id: "r1", nome: "Patrícia" }, { id: "r2", nome: "Outra aula" }]);
+  s.dados.convidados.push({ nome: "Patrícia", prospectId: "r1", turmaId: "t1", data: "2026-11-20" });
+  assert.deepEqual(fonteDoPainel(s, s.dados.turmas[0], "2026-12-12").prospectsDaAula, [{ id: "r2", nome: "Outra aula" }]);
 });
 
 test("registrar: presenças sem duplicar, convidados e salva uma vez", () => {

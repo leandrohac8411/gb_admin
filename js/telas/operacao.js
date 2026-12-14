@@ -13,6 +13,7 @@ import { cabecalho, pessoa, porId, DIAS_CURTOS, aba, daAba, abasCategoria, ligar
 import { abrirFormAluno } from "./alunos.js";
 import { valorReais, categoriaDoProspect } from "../logica/regras-cadastro.js";
 import { acaoAoSoltar } from "../logica/prospects.js";
+import { periodoExperimental, DIAS_EXPERIMENTAL } from "../logica/experimental.js";
 import { telWhats, botaoWhats } from "../ui/whats.js";
 import { valorReajustado } from "../logica/familia.js";
 import { COBRANCAS, cobrancaDoPlano } from "../logica/cobranca.js";
@@ -245,8 +246,11 @@ export const prospects = {
         return `<div class="etapa${etapasAbertas.has(id) ? " aberta" : ""}" data-etapa="${id}"><h4 role="button" tabindex="0" aria-expanded="${etapasAbertas.has(id)}">${nome} <span>${l.length}</span></h4>${l.map(p => `<div class="card prospect" data-card="${esc(p.id)}" draggable="${id === "matriculado" ? "false" : "true"}">
           <b>${esc(p.nome)}</b><small>${esc(p.interesse)} · ${esc(p.origem)}</small><small>${telWhats(p.telefone)} · há ${diasEntre(p.criadoEm, hoje)} dia${diasEntre(p.criadoEm, hoje) === 1 ? "" : "s"}</small>
           ${p.obs ? `<small class="obs">${esc(p.obs)}</small>` : ""}
-          ${id === "experimental" && p.experimental ? (() => { const t = d.turmas.find(x => x.id === p.experimental.turmaId);
-            return `<small class="obs" style="background:var(--good-soft);color:var(--good)">📅 ${dataLonga(p.experimental.data)}${t ? ` · ${horaTexto(t.horario)}` : ""}${p.experimental.data < hoje ? " · já passou" : ""}</small>`; })() : ""}
+          ${id === "experimental" ? (() => { const per = periodoExperimental(p, d.convidados, hoje), t = d.turmas.find(x => x.id === p.experimental?.turmaId);
+            // 14 dias corridos da primeira aula: quantas fez e em que dia está; depois disso, encerrado.
+            if (per.encerrado) return `<small class="obs" style="background:var(--red-soft);color:var(--red-forte)">Período encerrado em ${dataLonga(per.fim)} · ${per.aulas} aula${per.aulas === 1 ? "" : "s"}</small>`;
+            if (per.inicio) return `<small class="obs" style="background:var(--good-soft);color:var(--good)">${per.aulas} aula${per.aulas === 1 ? "" : "s"} · dia ${per.dia} de ${DIAS_EXPERIMENTAL}</small>`;
+            return p.experimental ? `<small class="obs" style="background:var(--good-soft);color:var(--good)">📅 ${dataLonga(p.experimental.data)}${t ? ` · ${horaTexto(t.horario)}` : ""}${p.experimental.data < hoje ? " · já passou" : ""}</small>` : ""; })() : ""}
           <div class="mover">${i > 0 && id !== "matriculado" ? `<button class="btn sec peq" data-mover="${esc(p.id)}" data-para="${id === "perdido" ? "contato" : ETAPAS[i - 1][0]}" aria-label="Voltar etapa">‹</button>` : ""}
             <button class="btn sec peq" data-editar="${esc(p.id)}">Editar</button>
             ${id === "experimental" ? `<button class="btn peq" data-matricular="${esc(p.id)}">Matricular</button>` : ""}

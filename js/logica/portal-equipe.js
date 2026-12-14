@@ -6,6 +6,7 @@ import { aptidao } from "./graduacao.js";
 import { diaSemana, somarDias, diasEntre } from "./datas.js";
 import { donoDaAula, definirProfessorDaAula } from "./escala.js";
 import { nomesRecentes, registrarConvidados, prospectsDeConvidados } from "./convidados.js";
+import { experimentaisDaEquipe } from "./experimental.js";
 import { pagamentosDoProfessor } from "./fechamento.js";
 import { medalhasDoAluno } from "./eventos.js";
 import { feedbackDoProfessor } from "./feedback-aula.js";
@@ -28,7 +29,7 @@ export function espelhoEquipe(d, hojeISO) {
   }
   return { professores, turmas, escala, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [],
     academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo) },
-    convidados: nomesRecentes(d.convidados, hojeISO), eventos: eventosDaEquipe(d, hojeISO) };
+    convidados: nomesRecentes(d.convidados, hojeISO), experimentais: experimentaisDaEquipe(d, hojeISO), eventos: eventosDaEquipe(d, hojeISO) };
 }
 
 // Próximos eventos da academia para os professores: sem a lista de quem se inscreveu (só quantos).

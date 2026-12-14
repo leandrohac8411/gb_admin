@@ -60,3 +60,27 @@ test("agenda: aula que ainda vai acontecer tem Opções (editar, assunto extra, 
   const comum = await readFile(new URL("../js/professor/telas/comum.js", import.meta.url), "utf8");
   for (const t of ["Editar aula", "Assunto extra", "Passar aula"]) assert.ok(comum.includes(`<b>${t}</b>`), t);
 });
+
+test("mês: grade de segunda a domingo, dias fora do alcance travados, setas até o limite", async () => {
+  const { mesDaAgenda } = await import("../js/logica/portal-professor.js");
+  const m = mesDaAgenda(estado(), HOJE, "2026-12");
+  assert.equal(m.vazios, 1); // 01/12/2026 é terça
+  assert.equal(m.dias.length, 31);
+  assert.deepEqual(m.dias.find(d => d.data === "2026-12-01"), { data: "2026-12-01", aulas: 2, hoje: false, dentro: true });
+  assert.equal(m.dias.find(d => d.data === "2026-12-08").hoje, true);
+  assert.equal(m.antes, true);
+  assert.equal(m.depois, true);
+  const set = mesDaAgenda(estado(), HOJE, "2026-09");
+  assert.equal(set.dias.find(d => d.data === "2026-09-09").dentro, true);   // 90 dias antes
+  assert.equal(set.dias.find(d => d.data === "2026-09-08").dentro, false);
+  assert.equal(set.antes, false);
+  const jan = mesDaAgenda(estado(), HOJE, "2027-01");
+  assert.equal(jan.dias.find(d => d.data === "2027-01-05").dentro, true);   // 28 dias à frente
+  assert.equal(jan.dias.find(d => d.data === "2027-01-06").dentro, false);
+  assert.equal(jan.depois, false);
+});
+
+test("tela: o nome do mês abre o mês inteiro", async () => {
+  const s = await readFile(new URL("../js/professor/telas/agenda.js", import.meta.url), "utf8");
+  for (const t of ["mesDaAgenda", 'id="pp-ver-mes"', "aria-expanded"]) assert.ok(s.includes(t), t);
+});

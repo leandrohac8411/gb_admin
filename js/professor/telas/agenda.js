@@ -5,12 +5,14 @@
 // Aula sua que ainda vai acontecer tem o botão ⋯ (editar, assunto extra, passar) para organizar.
 import { esc, dataCurta, horaTexto, mesAno } from "../../aluno/ui/util.js";
 import { segundaDaSemana, somarDias, hojeISO, diaSemana } from "../../logica/datas.js";
-import { faixaDaSemana, aulasDoDia, naHoraDaAula } from "../../logica/portal-professor.js";
+import { faixaDaSemana, mesDaAgenda, aulasDoDia, naHoraDaAula } from "../../logica/portal-professor.js";
 import { programaTexto, pegarAula, tituloDaAula, agoraHHMM, opcoesDaAula } from "./comum.js";
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-// A semana e o dia escolhidos ficam quando os dados chegam e a tela redesenha.
-const sel = { semana: "", dia: "" };
+// A semana, o dia, o modo (semana ou mês) e o mês aberto ficam quando os dados chegam e a tela redesenha.
+const sel = { semana: "", dia: "", modo: "semana", mes: "" };
+const mudarMes = (m, n) => { let [a, mm] = m.split("-").map(Number); mm += n; if (mm < 1) { mm = 12; a--; } if (mm > 12) { mm = 1; a++; } return `${a}-${String(mm).padStart(2, "0")}`; };
+const rotuloDia = x => `${esc(dataCurta(x.data))}${x.aulas ? `, ${x.aulas} aula${x.aulas === 1 ? "" : "s"} sua${x.aulas === 1 ? "" : "s"}` : ", sem aula sua"}`;
 
 export default {
   menu: "agenda",
@@ -37,18 +39,22 @@ export default {
         ${futura(a) ? `<button class="pp-ag-mais" data-opcoes="${i}" aria-label="Organizar a aula das ${horaTexto(a.horario)}">⋯</button>` : ""}</div>`;
 
     function desenhar() {
-      const f = faixaDaSemana(e, hoje, sel.semana), d = aulasDoDia(e, sel.dia), n = d.minhas.length;
+      const f = faixaDaSemana(e, hoje, sel.semana), d = aulasDoDia(e, sel.dia), n = d.minhas.length, noMes = sel.modo === "mes";
+      const m = noMes ? mesDaAgenda(e, hoje, sel.mes) : null;
+      const dia = x => `<button class="pp-dia-b${x.data === sel.dia ? " on" : ""}${x.hoje ? " hoje" : ""}" data-dia="${x.data}"${x.dentro === false ? " disabled" : ""} aria-label="${rotuloDia(x)}" aria-pressed="${x.data === sel.dia}">
+          ${noMes ? "" : `<small>${DIAS[diaSemana(x.data)]}</small>`}<b>${Number(x.data.slice(8))}</b><i${x.aulas ? "" : " hidden"}></i></button>`;
       el.innerHTML = `<h2 class="pp-titulo">Agenda</h2>
         <section class="card pp-faixa">
           <div class="pp-faixa-cab">
-            <button class="pp-faixa-nav" data-sem="-7"${f.antes ? "" : " disabled"} aria-label="Semana anterior">‹</button>
-            <b>${esc(mesAno(sel.dia))}</b>
-            <button class="pp-faixa-nav" data-sem="7"${f.depois ? "" : " disabled"} aria-label="Próxima semana">›</button>
+            ${noMes ? `<button class="pp-faixa-nav" data-mes="-1"${m.antes ? "" : " disabled"} aria-label="Mês anterior">‹</button>`
+              : `<button class="pp-faixa-nav" data-sem="-7"${f.antes ? "" : " disabled"} aria-label="Semana anterior">‹</button>`}
+            <button class="pp-ver-mes" id="pp-ver-mes" aria-expanded="${noMes}">${esc(mesAno(noMes ? `${sel.mes}-01` : sel.dia))}<i aria-hidden="true">›</i></button>
+            ${noMes ? `<button class="pp-faixa-nav" data-mes="1"${m.depois ? "" : " disabled"} aria-label="Próximo mês">›</button>`
+              : `<button class="pp-faixa-nav" data-sem="7"${f.depois ? "" : " disabled"} aria-label="Próxima semana">›</button>`}
             <button class="pp-faixa-hoje" id="pp-hoje"${sel.dia === hoje ? " disabled" : ""}>Hoje</button>
           </div>
-          <div class="pp-faixa-dias">${f.dias.map(x => `<button class="pp-dia-b${x.data === sel.dia ? " on" : ""}${x.hoje ? " hoje" : ""}" data-dia="${x.data}"
-              aria-label="${esc(dataCurta(x.data))}${x.aulas ? `, ${x.aulas} aula${x.aulas === 1 ? "" : "s"} sua${x.aulas === 1 ? "" : "s"}` : ", sem aula sua"}" aria-pressed="${x.data === sel.dia}">
-              <small>${DIAS[diaSemana(x.data)]}</small><b>${Number(x.data.slice(8))}</b><i${x.aulas ? "" : " hidden"}></i></button>`).join("")}</div>
+          ${noMes ? `<div class="pp-faixa-dias pp-mes">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(x => `<small class="pp-mes-sem">${x}</small>`).join("")}${"<span></span>".repeat(m.vazios)}${m.dias.map(dia).join("")}</div>`
+            : `<div class="pp-faixa-dias">${f.dias.map(dia).join("")}</div>`}
         </section>
         <h3 class="pp-sec">${esc(dataCurta(sel.dia))}${n ? ` · ${n} aula${n === 1 ? "" : "s"} sua${n === 1 ? "" : "s"}` : ""}</h3>
         ${n ? `<div class="pp-lista pp-ag">${d.minhas.map(linha).join("")}</div>`
@@ -61,8 +67,11 @@ export default {
         sel.dia = (dias.find(x => x.hoje) || dias.find(x => x.aulas) || dias[0]).data;
         desenhar();
       });
-      el.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => { sel.dia = b.dataset.dia; desenhar(); });
-      el.querySelector("#pp-hoje").onclick = () => { sel.semana = segundaDaSemana(hoje); sel.dia = hoje; desenhar(); };
+      // Escolher o dia no mês volta para a semana daquele dia.
+      el.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => { sel.dia = b.dataset.dia; sel.semana = segundaDaSemana(sel.dia); sel.modo = "semana"; desenhar(); });
+      el.querySelectorAll("[data-mes]").forEach(b => b.onclick = () => { sel.mes = mudarMes(sel.mes, Number(b.dataset.mes)); desenhar(); });
+      el.querySelector("#pp-ver-mes").onclick = () => { sel.modo = noMes ? "semana" : "mes"; sel.mes = sel.dia.slice(0, 7); desenhar(); };
+      el.querySelector("#pp-hoje").onclick = () => { sel.semana = segundaDaSemana(hoje); sel.dia = hoje; sel.modo = "semana"; desenhar(); };
       el.querySelectorAll("[data-pegar]").forEach(b => b.onclick = () => pegarAula(ctx, d.abertas[Number(b.dataset.pegar)]));
       el.querySelectorAll("[data-opcoes]").forEach(b => b.onclick = () => opcoesDaAula(ctx, d.minhas[Number(b.dataset.opcoes)]));
     }

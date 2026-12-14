@@ -100,3 +100,13 @@ export function aulasDoDia(e, data) {
   const porHora = (x, y) => String(x.horario).localeCompare(String(y.horario));
   return { minhas: [...e.aulasPassadas, ...e.minhasAulas].filter(a => a.data === data).sort(porHora), abertas: e.abertas.filter(a => a.data === data).sort(porHora) };
 }
+
+// Agenda no modo mês ("2026-12"): os dias com quantas aulas minhas, quantos vazios antes da primeira
+// segunda, quais dias estão no alcance (90 dias atrás a 28 à frente) e se dá para ir ao mês anterior/seguinte.
+export function mesDaAgenda(e, hojeISO, mes) {
+  const conta = new Map();
+  for (const a of [...e.aulasPassadas, ...e.minhasAulas]) conta.set(a.data, (conta.get(a.data) || 0) + 1);
+  const de = somarDias(hojeISO, -DIAS_HISTORICO), ate = somarDias(hojeISO, DIAS_AGENDA), ini = `${mes}-01`, dias = [];
+  for (let d = ini; d.startsWith(mes); d = somarDias(d, 1)) dias.push({ data: d, aulas: conta.get(d) || 0, hoje: d === hojeISO, dentro: d >= de && d <= ate });
+  return { dias, vazios: (diaSemana(ini) + 6) % 7, antes: ini > de, depois: dias[dias.length - 1].data < ate };
+}

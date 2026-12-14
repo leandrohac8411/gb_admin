@@ -114,7 +114,7 @@ function ec_token($conta, $escopo = 'https://www.googleapis.com/auth/identitytoo
   [$st, $r] = ec_post('https://oauth2.googleapis.com/token', http_build_query([
     'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => ec_jwt($conta, time(), $escopo)
   ]));
-  if ($st !== 200 || empty($r['access_token'])) throw new RuntimeException('token');
+  if ($st !== 200 || empty($r['access_token'])) throw new RuntimeException('token ' . $st . ' ' . substr((string)($r['error'] ?? ''), 0, 60));
   @file_put_contents($cache, json_encode(['token' => $r['access_token'], 'ate' => time() + (int)($r['expires_in'] ?? 3600)]), LOCK_EX);
   @chmod($cache, 0600);
   return $r['access_token'];

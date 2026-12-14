@@ -1197,3 +1197,6 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 .bot-campo .input{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--soft)}
 .bot-acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .bot-acoes .btn.ghost{margin-left:auto}
+/* Configurações em abas */
+.cfg-abas{flex-wrap:wrap}
+.cfg-aba{display:flex;flex-direction:column;gap:18px}

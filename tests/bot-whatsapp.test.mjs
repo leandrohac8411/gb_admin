@@ -104,3 +104,21 @@ test("PHP: chave, aulas da grade, validação do pedido e formato do Firestore",
   const saida = execFileSync("php", ["tests/php/bot-teste.php"], { encoding: "utf8" });
   assert.match(saida, /^OK/m, saida);
 });
+
+test("Testar agora: diz em que passo o servidor parou", async () => {
+  const { explicarTeste } = await import("../js/logica/bot-whatsapp.js");
+  assert.match(explicarTeste(200, { ok: true, ligado: true }), /^Tudo certo/);
+  assert.match(explicarTeste(200, { ok: true, ligado: false }), /desligado/);
+  assert.match(explicarTeste(503, {}), /falta instalar a chave do Firebase/);
+  assert.match(explicarTeste(500, { etapa: "token", detalhe: "400 invalid_grant" }), /Google recusou a chave.*invalid_grant/);
+  assert.match(explicarTeste(500, { etapa: "firestore", detalhe: "403 PERMISSION_DENIED" }), /permissão no Firestore.*Cloud Datastore User/);
+  assert.match(explicarTeste(500, { etapa: "firestore", detalhe: "403 SERVICE_DISABLED" }), /API do Firestore/);
+  assert.match(explicarTeste(500, {}), /\(500\)/);
+});
+
+test("Configurações em abas: Academia, Graduação, Avaliações, Currículo e backup e, por último, a API", async () => {
+  const s = await readFile(new URL("../js/telas/admin.js", import.meta.url), "utf8");
+  assert.match(s, /\[\["academia", "Academia"\], \["graduacao", "Graduação"\], \["avaliacoes", "Avaliações"\], \["curriculo", "Currículo e backup"\], \.\.\.\(temBot \? \[\["api", "API"\]\] : \[\]\)\]/);
+  for (const k of ["academia", "graduacao", "avaliacoes", "curriculo", "api"]) assert.ok(s.includes(`data-painel="${k}"`), k);
+  assert.match(s, /el\.querySelector\("\.cfg-salvar"\)\.hidden = !\["academia", "graduacao", "avaliacoes"\]\.includes\(k\)/);
+});

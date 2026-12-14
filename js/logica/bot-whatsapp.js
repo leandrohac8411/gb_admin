@@ -62,3 +62,15 @@ export async function hashDoSegredo(segredo) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(segredo));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
+
+// "Testar agora": a resposta do api/bot.php?acao=saude em português, dizendo em que passo parou.
+export function explicarTeste(codigo, j = {}) {
+  if (codigo === 200 && j.ok) return j.ligado ? "Tudo certo: o servidor respondeu e o bot está ligado."
+    : "O servidor respondeu, mas o bot está desligado: gere a chave ou ligue de novo.";
+  if (codigo === 503) return "O servidor respondeu, mas falta instalar a chave do Firebase no Hostinger.";
+  const det = String(j.detalhe || "");
+  if (j.etapa === "token") return `O Google recusou a chave do Firebase instalada no Hostinger (${det}). Gere uma chave nova da conta de serviço e troque o arquivo.`;
+  if (j.etapa === "firestore" && /SERVICE_DISABLED|has not been used/.test(det)) return `A API do Firestore está desligada no Google Cloud deste projeto (${det}).`;
+  if (j.etapa === "firestore") return `A conta de serviço do Hostinger não tem permissão no Firestore (${det}). No Google Cloud › IAM, dê a ela o papel "Cloud Datastore User".`;
+  return `O servidor não respondeu direito (${codigo}).`;
+}

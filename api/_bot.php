@@ -94,6 +94,9 @@ function bt_status($st, $evento, $em) {
 }
 
 // ---------- Formato do Firestore (REST) ----------
+if (!function_exists('array_is_list')) { // PHP anterior ao 8.1
+  function array_is_list($a) { $i = 0; foreach ($a as $k => $_) if ($k !== $i++) return false; return true; }
+}
 function fs_valor($v) {
   if (array_key_exists('stringValue', $v)) return $v['stringValue'];
   if (array_key_exists('integerValue', $v)) return (int)$v['integerValue'];
@@ -131,7 +134,7 @@ function fs_pedir($metodo, $url, $token, $corpo = null) {
 function fs_ler($caminho, $token) {
   [$st, $r] = fs_pedir('GET', fs_url($caminho), $token);
   if ($st === 404) return null;
-  if ($st !== 200) throw new RuntimeException("ler $caminho: $st");
+  if ($st !== 200) throw new RuntimeException("firestore $st " . substr((string)($r['error']['status'] ?? ''), 0, 40));
   return fs_doc($r);
 }
 function fs_gravar($caminho, $dados, $token) {

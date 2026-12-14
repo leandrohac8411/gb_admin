@@ -1,6 +1,6 @@
 // Configurações › Bot do WhatsApp: estado, números, endereço e chave (só o fim), últimos pedidos.
 // A chave aparece inteira só ao gerar; o banco guarda o hash. Desenho: docs/superpowers/specs/2026-12-14-bot-whatsapp-design.md.
-import { estadoDoBot, numerosDoBot, montarChave, hashDoSegredo } from "../logica/bot-whatsapp.js";
+import { estadoDoBot, numerosDoBot, montarChave, hashDoSegredo, explicarTeste } from "../logica/bot-whatsapp.js";
 import { esc, abrirFolha, perguntar, toast, dataLonga, horaTexto } from "../ui/util.js";
 import { icone } from "../menu.js";
 import { hojeISO } from "../logica/datas.js";
@@ -95,8 +95,7 @@ export async function montarBot(caixa, store, nuvem = null) {
     try {
       const r = await fetch(`${endereco}?acao=saude&academia=${encodeURIComponent(store.academia.id)}`, { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
-      p.textContent = r.ok && j.ok ? (j.ligado ? "Tudo certo: o servidor respondeu e o bot está ligado." : "O servidor respondeu, mas o bot está desligado: gere a chave ou ligue de novo.")
-        : r.status === 503 ? "O servidor respondeu, mas falta instalar a chave do Firebase no Hostinger." : `O servidor não respondeu direito (${r.status}).`;
+      p.textContent = explicarTeste(r.status, j);
     } catch { p.textContent = "Não deu para falar com o servidor. Confira se o site está publicado no Hostinger."; }
     status = (await nuvem.lerBot()).status; // aproveita e atualiza os pedidos
   }

@@ -194,6 +194,7 @@ export const permissoes = {
 const porIdLocal = l => Object.fromEntries(l.map(x => [x.id, x]));
 
 // ---------- Configurações ----------
+let abaConfig = "academia"; // a aba aberta continua a mesma depois de salvar
 export const config = {
   titulo: "Configurações",
   montar(el, params, ctx) {
@@ -201,8 +202,14 @@ export const config = {
     const rk = c.regrasKids || { aulasPorGrau: 4, mesesPorGrau: 1, mesesMinFaixa: 6, mesesMinFaixaLonga: 12, idadeMin: { cinza: 4, amarela: 7, laranja: 10, verde: 13 } };
     const num = (id, rot, val, min, max) => `<div class="field"><label for="${id}">${rot}</label><input class="input" type="number" inputmode="numeric" id="${id}" min="${min}" max="${max}" step="1" value="${esc(val)}"></div>`;
     const cartaoAcao = (titulo, corpo, extra = "") => `<div class="card cfg-acao"><div class="card-cab"><h3>${titulo}</h3>${extra}</div>${corpo}</div>`;
+    // Abas: a página ficou longa. O formulário segue um só (Salvar vale para Academia, Graduação e Avaliações).
+    const temBot = store.modo === "painel" && store.membro?.papel === "dono";
+    const ABAS = [["academia", "Academia"], ["graduacao", "Graduação"], ["avaliacoes", "Avaliações"], ["curriculo", "Currículo e backup"], ...(temBot ? [["api", "API"]] : [])];
+    if (!ABAS.some(([k]) => k === abaConfig)) abaConfig = "academia";
     el.innerHTML = cabecalho("Configurações", "Dados da academia e regras usadas em todo o painel.") +
-      `<form id="cfg" novalidate class="cfg">
+      `<div class="abas cfg-abas" role="tablist">${ABAS.map(([k, nome]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${k === abaConfig}" class="${k === abaConfig ? "on" : ""}">${nome}</button>`).join("")}</div>
+      <form id="cfg" novalidate class="cfg">
+        <div class="cfg-aba" data-painel="academia" role="tabpanel">
         <div class="card"><div class="card-cab"><h3>Academia</h3><small>Aparece no menu, no topo, no login e no portal do aluno</small></div>
           <div class="cfg-academia">
             <div class="cfg-logo">
@@ -230,6 +237,12 @@ export const config = {
               <div class="field"><label for="cf-pix-cidade">Cidade</label><input class="input" id="cf-pix-cidade" maxlength="40" value="${esc(c.pix?.cidade || "")}" placeholder="Ex.: Brasília"></div>
             </div>
           </div></div>
+        <div class="cfg-linha cfg-tres">
+          ${cartaoAcao("Portal do aluno", `<p class="muted">Os alunos entram em <b>${esc(enderecoPortal(location.origin).replace(/^https?:\/\//, ""))}</b> com o e-mail liberado na ficha (ou no cadastro). Lá eles fazem check-in, veem as aulas, a foto e escrevem o diário.</p>
+            <div class="cfg-botoes"><a class="btn sec" href="${esc(enderecoPortal(location.origin))}" target="_blank" rel="noopener">Abrir o portal do aluno ↗</a></div>`)}
+        </div>
+        </div>
+        <div class="cfg-aba" data-painel="graduacao" role="tabpanel">
         <div class="cfg-linha">
           <div class="card"><div class="card-cab"><h3>Regras de graduação</h3><span class="tag">Adultos</span></div>
             <p class="muted cfg-nota">O tempo de cada faixa é dividido em 4 graus + a troca de faixa. As aulas da faixa são estimadas pelos treinos por semana, descontando recesso e feriados. Para graduar, valem as duas coisas: o tempo e as aulas.</p>
@@ -254,14 +267,16 @@ export const config = {
               ${["cinza", "amarela", "laranja", "verde"].map(f => num(`cf-k-${f}`, f[0].toUpperCase() + f.slice(1), rk.idadeMin[f], 3, 17)).join("")}
             </div></div>
         </div>
+        </div>
+        <div class="cfg-aba" data-painel="avaliacoes" role="tabpanel">
         <div class="cfg-linha">
           ${["adulto", "kids"].map(cat => `<div class="card"><div class="card-cab"><h3>Posições da avaliação</h3><span class="tag${cat === "kids" ? " kids" : ""}">${cat === "kids" ? "Kids" : "Adultos"}</span></div>
             <p class="muted cfg-nota">${cat === "kids" ? "O professor dá estrelas no bloco Treino, uma vez por mês." : "O professor dá estrelas só no que trabalhou na semana."} Uma posição por linha.</p>
             <textarea class="input cfg-posicoes" id="cf-pos-${cat}" rows="8" aria-label="Posições da avaliação ${cat === "kids" ? "kids" : "adultos"}">${esc(posicoesDa(c, cat).join("\n"))}</textarea></div>`).join("")}
         </div>
+        </div>
+        <div class="cfg-aba" data-painel="curriculo" role="tabpanel">
         <div class="cfg-linha cfg-tres">
-          ${cartaoAcao("Portal do aluno", `<p class="muted">Os alunos entram em <b>${esc(enderecoPortal(location.origin).replace(/^https?:\/\//, ""))}</b> com o e-mail liberado na ficha (ou no cadastro). Lá eles fazem check-in, veem as aulas, a foto e escrevem o diário.</p>
-            <div class="cfg-botoes"><a class="btn sec" href="${esc(enderecoPortal(location.origin))}" target="_blank" rel="noopener">Abrir o portal do aluno ↗</a></div>`)}
           ${cartaoAcao("Ciclo do currículo", `<div class="lista">${["GB1", "GB2"].map(p => { const an = c.ancoras.filter(a => a.programa === p).sort((x, y) => y.data.localeCompare(x.data))[0];
             return `<div><div class="cresce"><b>${p}</b><small>${an ? `semana ${an.semana} a partir de ${dataLonga(an.data)}` : "sem referência"}</small></div></div>`; }).join("")}</div>
             <div class="cfg-botoes"><a class="btn sec" href="#cronogramas">Abrir cronogramas</a></div>`)}
@@ -278,9 +293,20 @@ export const config = {
             <button type="button" class="btn sec" id="cf-exportar">${icone("documentos")}Exportar backup (JSON)</button>
             <label class="btn sec" style="cursor:pointer">${icone("restaurar")}Importar backup<input type="file" id="cf-importar" accept="application/json,.json" hidden></label></div>`)}
         </div>
+        </div>
         <p class="aviso" id="cf-erro" hidden></p>
         <div class="cfg-salvar"><button class="btn">Salvar configurações</button></div>
-      </form>${store.modo === "painel" && store.membro?.papel === "dono" ? '<section class="cfg-bot" id="cf-bot" aria-label="Bot do WhatsApp"></section>' : ""}`;
+      </form>${temBot ? '<section class="cfg-bot cfg-aba" data-painel="api" role="tabpanel" id="cf-bot" aria-label="Bot do WhatsApp"></section>' : ""}`;
+    // Mostra só a aba escolhida; Salvar só aparece onde há o que salvar.
+    const mostrarAba = k => {
+      abaConfig = k;
+      el.querySelectorAll(".cfg-abas [data-aba]").forEach(b => { const on = b.dataset.aba === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+      el.querySelectorAll(".cfg-aba").forEach(x => { x.hidden = x.dataset.painel !== k; });
+      el.querySelector(".cfg-salvar").hidden = !["academia", "graduacao", "avaliacoes"].includes(k);
+      el.querySelector("#cf-erro").hidden = true;
+    };
+    el.querySelectorAll(".cfg-abas [data-aba]").forEach(b => b.onclick = () => mostrarAba(b.dataset.aba));
+    mostrarAba(abaConfig);
     const $bot = el.querySelector("#cf-bot");
     if ($bot) montarBot($bot, store).catch(e => console.error(e));
     el.querySelector("#cf-restaurar")?.addEventListener("click", () => document.getElementById("restaurar")?.click());

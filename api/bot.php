@@ -22,15 +22,18 @@ if (!ec_limite('bot-ip:' . ($_SERVER['REMOTE_ADDR'] ?? '0'), 60, 60, $dir, $agor
 $conta = ec_conta_servico();
 if (!$conta) erro(503, 'Servidor sem a chave do Firebase instalada.');
 
+// Testar agora: passo a passo, dizendo onde parou (o código e o motivo do Google; nada da chave).
+if ($acao === 'saude' && $metodo === 'GET') {
+  $a = (string)($_GET['academia'] ?? '');
+  if (!preg_match('/^[A-Za-z0-9_-]{1,60}$/', $a)) erro(400, 'Academia inválida.');
+  $falhou = fn($etapa, $e) => sair(500, ['ok' => false, 'etapa' => $etapa, 'detalhe' => trim(preg_replace('/^(token|firestore) /', '', $e->getMessage()))]);
+  try { $token = ec_token($conta, BT_ESCOPO); } catch (Throwable $e) { error_log('BJJ Core bot: ' . $e->getMessage()); $falhou('token', $e); }
+  try { $cfg = fs_ler("academias/$a/integracoes/bot", $token); } catch (Throwable $e) { error_log('BJJ Core bot: ' . $e->getMessage()); $falhou('firestore', $e); }
+  sair(200, ['ok' => true, 'servidor' => true, 'ligado' => !empty($cfg['ativo']) && !empty($cfg['chaveHash'])]);
+}
+
 try {
   $token = ec_token($conta, BT_ESCOPO);
-
-  if ($acao === 'saude' && $metodo === 'GET') {
-    $a = (string)($_GET['academia'] ?? '');
-    if (!preg_match('/^[A-Za-z0-9_-]{1,60}$/', $a)) erro(400, 'Academia inválida.');
-    $cfg = fs_ler("academias/$a/integracoes/bot", $token);
-    sair(200, ['ok' => true, 'servidor' => true, 'ligado' => !empty($cfg['ativo']) && !empty($cfg['chaveHash'])]);
-  }
 
   // Daqui em diante, só com a chave da academia.
   $cab = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? (function_exists('getallheaders') ? (getallheaders()['Authorization'] ?? '') : '');

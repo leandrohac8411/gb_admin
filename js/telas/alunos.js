@@ -6,7 +6,7 @@ import { normalizar, csv } from "../ui/util-admin.js";
 import { faixasDe, nomeFaixa, CORES_FAIXA, grausMax } from "../ui/faixa.js";
 import { hojeISO, somarDias, dataValida } from "../logica/datas.js";
 import { inadimplentes } from "../logica/financeiro.js";
-import { idadeEm, corrigirFaixa } from "../logica/graduacao.js";
+import { idadeEm, corrigirFaixa, datasDaGraduacao, corrigirDatasGraduacao } from "../logica/graduacao.js";
 import { irmaos, valorComDesconto } from "../logica/familia.js";
 import { telefoneValido, valorDoAluno, outroContato } from "../logica/regras-cadastro.js";
 import { problemaNoEmail, emailValido } from "../logica/portal.js";
@@ -52,7 +52,10 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         <div class="field cheio"><label for="f-end">Endereço completo</label><input class="input" id="f-end" name="endereco" value="${esc(a.endereco || "")}" autocomplete="off" placeholder="Rua ou quadra, número, bairro, cidade/UF, CEP"></div>`}
         <div class="field"><label for="f-faixa">Faixa</label>${sel("f-faixa", "faixa", faixasDe(categoria).map(f => [f, nomeFaixa(f)]), a.faixa)}</div>
         <div class="field"><label for="f-graus">Graus</label>${sel("f-graus", "graus", opcoesGraus(a.faixa || faixasDe(categoria)[0], kids), String(a.graus))}</div>
-        ${novo ? "" : `<small class="muted cheio" style="margin-top:-6px">Faixa e graus aqui são para corrigir o cadastro. Graduação de verdade é em Graduações.</small>`}
+        <div class="field"><label for="f-dfaixa">Recebeu a faixa em</label><input class="input" type="date" id="f-dfaixa" name="desdeFaixa" value="${novo ? "" : esc(a.desdeFaixa || "")}" max="${hoje}"></div>
+        <div class="field" id="f-dgrau-campo"${Number(a.graus) > 0 ? "" : " hidden"}><label for="f-dgrau">Recebeu o último grau em</label><input class="input" type="date" id="f-dgrau" name="ultimaGraduacao" value="${novo || !(Number(a.graus) > 0) ? "" : esc(a.ultimaGraduacao || "")}" max="${hoje}"></div>
+        <div class="field cheio"><label for="f-aant">${kids ? "Aulas desde o último grau, antes do sistema" : "Aulas nesta faixa antes do sistema"} <small class="muted">opcional</small></label><input class="input" type="number" inputmode="numeric" min="0" max="999" step="1" id="f-aant" name="aulasAnteriores" value="${a.aulasAnteriores ? esc(String(a.aulasAnteriores)) : ""}" placeholder="0"></div>
+        <small class="muted cheio" style="margin-top:-6px">${novo ? "Para quem já treinava: com as datas e as aulas, a contagem das Graduações continua de onde parou. Em branco, conta a partir de hoje." : "Faixa, graus e datas aqui são para corrigir o cadastro. Graduação de verdade é em Graduações."}</small>
         <div class="field"><label for="f-plano">Plano</label>${sel("f-plano", "plano", planos.map(p => [p.id, `${p.nome} · R$ ${p.valor}`]), a.plano)}</div>
         <div class="field"><label for="f-valor">Valor combinado (R$) <small class="muted">opcional</small></label><input class="input" type="text" inputmode="decimal" id="f-valor" name="valorAluno" value="${a.valorCombinado ? esc(String(a.valor).replace(".", ",")) : ""}" placeholder="Vazio = valor do plano"></div>
         <small class="muted cheio" style="margin-top:-6px">Para um valor diferente só deste aluno (ex.: família toda com desconto, de R$ 220 por R$ 170 cada). Reajuste do plano não muda esse valor.</small>
@@ -94,7 +97,11 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
       const g = el.querySelector("#f-graus"), atual = Number(g.value) || 0, lista = opcoesGraus(ev.target.value, kids);
       g.innerHTML = lista.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
       g.value = String(Math.min(atual, lista.length - 1));
+      mostrarGrau();
     });
+    // A data do último grau só aparece quando há grau; sem grau, vale a data da faixa.
+    const mostrarGrau = () => { el.querySelector("#f-dgrau-campo").hidden = !(Number(el.querySelector("#f-graus").value) > 0); };
+    el.querySelector("#f-graus")?.addEventListener("change", mostrarGrau);
     el.querySelector("#f-nome").focus();
     const foto = el.querySelector("#f-foto");
     ligarCameras(el);
@@ -114,6 +121,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
       const f = Object.fromEntries(new FormData(form));
       const nome = f.nome.trim().replace(/\s+/g, " ");
       const idade = f.nascimento && dataValida(f.nascimento) ? idadeEm(f.nascimento, hoje) : null;
+      const grad = datasDaGraduacao(f, f.graus, hoje, novo ? {} : { desdeFaixa: aluno.desdeFaixa, ultimaGraduacao: aluno.ultimaGraduacao });
       const falha = nome.length < 3 ? "Escreva o nome completo."
         : f.nascimento && (!dataValida(f.nascimento) || f.nascimento > hoje) ? "Data de nascimento inválida."
         : kids && !f.nascimento ? "Informe a data de nascimento da criança."
@@ -127,6 +135,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
         : problemaNoContratante(kids ? { cpf: f.rcpf, endereco: f.rendereco } : { cpf: f.cpf, endereco: f.endereco }, { novo }) ? problemaNoContratante(kids ? { cpf: f.rcpf, endereco: f.rendereco } : { cpf: f.cpf, endereco: f.endereco }, { novo })
         : !kids && problemaNoEmail(f.email, aluno?.id || null, store.dados.alunos, { obrigatorio: novo }) ? problemaNoEmail(f.email, aluno?.id || null, store.dados.alunos, { obrigatorio: novo })
         : f.cobrarTaxa && !valorDaTaxa(f.taxaValor) ? "Informe o valor da taxa de matrícula (ex.: 150,00)."
+        : grad.erro ? grad.erro
         : foto ? problemaNaFoto(foto.files?.[0]) : "";
       if (falha) { erro.textContent = falha; erro.hidden = false; return; }
       const valorPlano = !novo && aluno.plano === f.plano && !aluno.valorCombinado ? aluno.valor : (planos.find(p => p.id === f.plano)?.valor ?? 0);
@@ -156,13 +165,14 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
       let alvo = aluno;
       if (novo) {
         const graus = Number(f.graus) || 0;
-        alvo = { id: store.novoId(kids ? "k" : "a"), categoria, ...campos, faixa: f.faixa, graus, desde: hoje, desdeFaixa: hoje, ultimaGraduacao: hoje, status: "ativo" };
+        alvo = { id: store.novoId(kids ? "k" : "a"), categoria, ...campos, faixa: f.faixa, graus, desde: hoje, desdeFaixa: grad.desdeFaixa, ultimaGraduacao: grad.ultimaGraduacao, status: "ativo" };
+        if (grad.aulasAnteriores) alvo.aulasAnteriores = grad.aulasAnteriores;
         // No painel logado todo aluno novo é real (vai para o banco); a etiqueta "Real" o separa dos de exemplo.
         if (store.modo === "painel") alvo.real = true;
         const manos = irmaos(alvo, d.alunos);
         if (manos.length && !alvo.valorCombinado) { alvo.valor = valorComDesconto(alvo.valor, manos.length, d.config.descontoIrmaos ?? 10); toast(`Irmão de ${manos.map(x => x.nome.split(" ")[0]).join(", ")}: desconto de ${d.config.descontoIrmaos ?? 10}%`); }
         d.alunos.unshift(alvo);
-        if (f.faixa !== "branca" || graus) d.graduacoes.push({ alunoId: alvo.id, data: hoje, faixa: f.faixa, graus });
+        if (f.faixa !== "branca" || graus) d.graduacoes.push({ alunoId: alvo.id, data: grad.ultimaGraduacao, faixa: f.faixa, graus });
         const comp = hoje.slice(0, 7), dv = String(alvo.vencimentoDia).padStart(2, "0"), venc = `${comp}-${dv}` < hoje ? hoje : `${comp}-${dv}`;
         d.mensalidades.push({ id: store.novoId("m"), alunoId: alvo.id, competencia: comp, vencimento: venc, valor: alvo.valor, pagoEm: null, forma: null });
         if (f.cobrarTaxa) d.mensalidades.push(taxaDeMatricula({ id: store.novoId("m"), alunoId: alvo.id, hojeISO: hoje, valor: valorDaTaxa(f.taxaValor) }));
@@ -171,6 +181,7 @@ export function abrirFormAluno(store, aluno, aoSalvar, inicial = {}) {
       } else {
         Object.assign(alvo, campos);
         corrigirFaixa(d, alvo, f.faixa, f.graus, hoje);
+        corrigirDatasGraduacao(d, alvo, grad);
       }
       const arqFoto = novo ? foto?.files?.[0] : null;
       store.salvar();

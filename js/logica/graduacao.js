@@ -34,6 +34,10 @@ export function idadeEm(nascimento, hojeISO) {
   return Math.floor(mesesEntre(nascimento, hojeISO) / 12);
 }
 
+// Aulas feitas antes do sistema (aluno que entrou já graduado): somam na contagem até ela recomeçar.
+// Adulto conta desde a faixa; kids, desde o último grau.
+const anteriores = a => Math.max(0, Math.floor(Number(a?.aulasAnteriores) || 0));
+
 export function aulasDesde(alunoId, iso, checkins) {
   let n = 0;
   for (const c of checkins) if (c.alunoId === alunoId && c.data > iso) n++;
@@ -54,7 +58,7 @@ export function passaParaAdulto(aluno, hojeISO) {
 export function aptidao(aluno, checkins, hojeISO) {
   if (!ehKids(aluno)) return aptidaoAdulto(aluno, checkins, hojeISO);
   const r = regrasDe(aluno), kids = true;
-  const aulas = aulasDesde(aluno.id, aluno.ultimaGraduacao, checkins);
+  const aulas = aulasDesde(aluno.id, aluno.ultimaGraduacao, checkins) + anteriores(aluno);
   const faltamAulas = Math.max(0, r.aulasPorGrau - aulas);
   const nada = { tipo: null, aulas, faltamAulas, proximaFaixa: null };
   if (aluno.status !== "ativo" || aluno.faixa === "preta" || faltamAulas > 0) return nada;
@@ -92,7 +96,7 @@ export function aplicarRegras(r, rKids) {
 // Adulto: proximo passo n (1 a 4 = grau, 5 = faixa) pela data prevista desde a faixa e pelas aulas proporcionais.
 function aptidaoAdulto(aluno, checkins, hojeISO) {
   const plano = planoDaFaixa(aluno.faixa);
-  const aulas = aulasDesde(aluno.id, aluno.desdeFaixa, checkins);
+  const aulas = aulasDesde(aluno.id, aluno.desdeFaixa, checkins) + anteriores(aluno);
   const nada = { tipo: null, aulas, faltamAulas: 0, proximaFaixa: null, dataPrevista: null, diasFaltam: null, aulasNecessarias: null, trocaFaixa: null };
   if (!plano) return nada;
   const n = Math.min(4, Number(aluno.graus) || 0) + 1;
@@ -117,6 +121,8 @@ export function graduarAluno(d, aluno, escolha, hojeISO, extra = {}) {
   else if (escolha?.tipo === "grau" && graus < grausMax(aluno.faixa, ehKids(aluno))) aluno.graus = graus + 1;
   else return null;
   aluno.ultimaGraduacao = hojeISO;
+  // A contagem recomeça: kids a cada graduação, adulto na troca de faixa.
+  if (ehKids(aluno) || escolha.tipo === "faixa") delete aluno.aulasAnteriores;
   const reg = { alunoId: aluno.id, data: hojeISO, faixa: aluno.faixa, graus: aluno.graus, ...extra };
   d.graduacoes.push(reg);
   return reg;
@@ -135,6 +141,33 @@ export function corrigirFaixa(d, aluno, faixa, graus, hojeISO) {
   if (ultimo) Object.assign(ultimo, { faixa, graus: g });
   else d.graduacoes.push({ alunoId: aluno.id, data: hojeISO, faixa, graus: g });
   return true;
+}
+
+// Formulário do aluno: data da faixa, do último grau e aulas antes do sistema. Vazio usa o padrão
+// (no cadastro, hoje; na edição, o que já estava). Sem grau, o último grau é a própria faixa.
+// Devolve { desdeFaixa, ultimaGraduacao, aulasAnteriores } ou { erro }.
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+export function datasDaGraduacao(f, graus, hojeISO, padrao = {}) {
+  const desdeFaixa = String(f.desdeFaixa || "").trim() || padrao.desdeFaixa || hojeISO;
+  if (!DATA_ISO.test(desdeFaixa) || desdeFaixa > hojeISO) return { erro: "Confira a data em que recebeu a faixa (não pode ser no futuro)." };
+  let ultimaGraduacao = desdeFaixa;
+  if (Number(graus) > 0) {
+    ultimaGraduacao = String(f.ultimaGraduacao || "").trim() || (padrao.ultimaGraduacao && padrao.ultimaGraduacao >= desdeFaixa ? padrao.ultimaGraduacao : desdeFaixa);
+    if (!DATA_ISO.test(ultimaGraduacao) || ultimaGraduacao > hojeISO) return { erro: "Confira a data do último grau (não pode ser no futuro)." };
+    if (ultimaGraduacao < desdeFaixa) return { erro: "O último grau não pode ser antes da faixa." };
+  }
+  const txt = String(f.aulasAnteriores ?? "").trim(), aulas = txt === "" ? 0 : Number(txt);
+  if (!Number.isInteger(aulas) || aulas < 0 || aulas > 999) return { erro: "Aulas antes do sistema: um número inteiro de 0 a 999." };
+  return { desdeFaixa, ultimaGraduacao, aulasAnteriores: aulas };
+}
+
+// Edição: grava as datas e as aulas na ficha e acerta a data do último registro de graduação (sem criar outro).
+export function corrigirDatasGraduacao(d, aluno, { desdeFaixa, ultimaGraduacao, aulasAnteriores }) {
+  Object.assign(aluno, { desdeFaixa, ultimaGraduacao });
+  if (aulasAnteriores > 0) aluno.aulasAnteriores = aulasAnteriores; else delete aluno.aulasAnteriores;
+  let ultimo = null;
+  for (const r of d.graduacoes || []) if (r.alunoId === aluno.id && (!ultimo || r.data >= ultimo.data)) ultimo = r;
+  if (ultimo) ultimo.data = ultimaGraduacao;
 }
 
 export function progressoGraduacao(aluno, apt) {

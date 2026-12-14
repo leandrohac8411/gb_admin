@@ -141,6 +141,7 @@ export default {
       if (!await perguntar("Passar para Adultos?", `${a.nome} sai das turmas kids e começa como faixa ${nova} na turma de adultos. O plano passa para Mensal.`, "Passar", "Cancelar")) return;
       const mensal = d.planos.find(p => p.id === "Mensal");
       Object.assign(a, { categoria: "adulto", faixa: nova, graus: 0, desdeFaixa: hoje, ultimaGraduacao: hoje, plano: mensal?.id || a.plano, valor: mensal?.valor ?? a.valor });
+      delete a.aulasAnteriores;
       d.graduacoes.push({ alunoId: a.id, data: hoje, faixa: nova, graus: 0 });
       soMensalidades(d.mensalidades).filter(m => m.alunoId === a.id && !m.pagoEm && m.competencia >= hoje.slice(0, 7)).forEach(m => { m.valor = a.valor; });
       store.salvar(); ctx.redesenhar();

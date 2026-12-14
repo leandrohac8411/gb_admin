@@ -251,3 +251,11 @@ for (const [fase, arq] of [["fase 1", "firestore.rules"], ["fase 2", "firestore.
     assert.ok(!/professorDa\(a\)/.test(b), "o professor não lê as respostas");
   });
 }
+
+test("o professor da academia lê os check-ins dos alunos (só leitura) para a chamada da aula", () => {
+  for (const regras of [fase1, fase2]) {
+    const b = bloco(regras, "academias/{a}/checkinsAluno/{id}");
+    assert.match(b, /allow read: if membro\(a\) \|\| superadmin\(\) \|\| professorDa\(a\) \|\| \(alunoDa\(a\) && meuPerfil\(resource\.data\.alunoId\)\);/);
+    assert.doesNotMatch(b, /allow (create|update|delete)[^;]*professorDa/);
+  }
+});

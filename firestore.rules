@@ -325,7 +325,7 @@ service cloud.firestore {
     match /academias/{a}/checkinsAluno/{id} {
       // Migração (só na fase 1): o dono do BJJ Core copia os pedidos pendentes do espaço antigo.
       allow create, update: if superadmin();
-      allow read: if membro(a) || superadmin() || (alunoDa(a) && meuPerfil(resource.data.alunoId));
+      allow read: if membro(a) || superadmin() || professorDa(a) || (alunoDa(a) && meuPerfil(resource.data.alunoId));
       allow delete: if membro(a) || superadmin();
       allow create: if alunoDa(a) && meuPerfil(request.resource.data.alunoId)
         && id == request.resource.data.alunoId + '_' + request.resource.data.turmaId + '_' + request.resource.data.data

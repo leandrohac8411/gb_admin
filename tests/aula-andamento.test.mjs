@@ -98,3 +98,24 @@ test("tela da aula: futura só organiza (sem foto, presença ou fique de olho); 
   assert.doesNotMatch(s, /<details class="card pp-conteudo">/);
   assert.match(s, /momento === "futura"/);
 });
+
+test("check-in pelo celular: quem fez vem primeiro na chamada, marcado e com a etiqueta", () => {
+  const l = listaDaChamada(estado(), aula, ["a3", "k1", "x9"]);
+  assert.deepEqual(l.map(a => [a.id, a.checkin]), [["a3", true], ["a2", false], ["a1", false]]);
+  const m = marcadosIniciais(estado({ presentes: () => ["a1"] }), aula, ["a3"]);
+  assert.deepEqual([...m].sort(), ["a1", "a3"]);
+  assert.deepEqual([...marcadosIniciais(estado(), aula)], []);
+});
+
+test("aula iniciada: Iniciar aula no horário, relógio do que já passou, lutas direto no cronômetro, conteúdo em Opções", async () => {
+  const s = await readFile(new URL("../js/professor/telas/aula.js", import.meta.url), "utf8");
+  for (const t of ["Iniciar aula", "Começar as lutas", "fez check-in", "ouvirCheckinsDaAula", "decorridoMs", "Tirar a foto da turma", "Conteúdo da aula"]) assert.ok(s.includes(t), t);
+  assert.match(s, /#cronometro\/\$\{encodeURIComponent\(aula\.turmaId\)\}\/\$\{aula\.data\}\/lutas/);
+  assert.doesNotMatch(s, /andamento = [^;]*\(naHora \|\| salva\?\.iniciada\)/, "não entra sozinha no horário");
+  const c = await readFile(new URL("../js/professor/telas/cronometro.js", import.meta.url), "utf8");
+  assert.match(c, /montar\(el, \[turmaId, data, abrir\], ctx\)/);
+  assert.match(c, /abrir === "lutas"/);
+  const n = await readFile(new URL("../js/professor/nuvem.js", import.meta.url), "utf8");
+  assert.match(n, /export const ouvirCheckinsDaAula = \(turmaId, data, cb, erro\) =>/);
+  assert.match(n, /caminho\("checkinsAluno"\)/);
+});

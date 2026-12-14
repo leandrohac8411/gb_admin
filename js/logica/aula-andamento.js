@@ -5,8 +5,10 @@ import { diasEntre } from "./datas.js";
 
 const semAcento = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
-// Alunos da categoria da aula; quem mais veio nesta turma (presenças do espelho) primeiro, depois por nome.
-export function listaDaChamada(e, aula) {
+// Alunos da categoria da aula; quem fez check-in pelo celular primeiro, depois quem mais veio nesta turma
+// (presenças do espelho), depois por nome.
+export function listaDaChamada(e, aula, checkins = []) {
+  const fez = new Set(checkins);
   const vezes = new Map();
   for (const [id, ids] of Object.entries(e.espelho?.presencas || {})) {
     if (id.slice(0, id.lastIndexOf("_")) !== aula.turmaId) continue;
@@ -15,11 +17,12 @@ export function listaDaChamada(e, aula) {
   const cat = aula.categoria || "adulto";
   return Object.entries(e.alunos || {}).filter(([, a]) => (a.categoria || "adulto") === cat)
     .map(([id, a]) => ({ id, nome: a.nome || "", faixa: a.faixa || "branca", graus: Number(a.graus) || 0, categoria: a.categoria || "adulto",
-      etiquetas: a.etiquetas || [], vezes: vezes.get(id) || 0 }))
-    .sort((x, y) => y.vezes - x.vezes || x.nome.localeCompare(y.nome, "pt-BR"));
+      etiquetas: a.etiquetas || [], vezes: vezes.get(id) || 0, checkin: fez.has(id) }))
+    .sort((x, y) => y.checkin - x.checkin || y.vezes - x.vezes || x.nome.localeCompare(y.nome, "pt-BR"));
 }
 
-export const marcadosIniciais = (e, aula) => new Set(e.presentes(aula.turmaId, aula.data));
+// Já marcados: quem tem presença nesta aula (foto ou envio anterior) e quem fez check-in pelo celular.
+export const marcadosIniciais = (e, aula, checkins = []) => new Set([...e.presentes(aula.turmaId, aula.data), ...checkins]);
 
 export function filtrarPorNome(lista, termo) {
   const t = semAcento(termo);

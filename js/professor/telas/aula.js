@@ -8,7 +8,7 @@ import { feedbackHTML } from "./feedback.js";
 import { naHoraDaAula } from "../../logica/portal-professor.js";
 import { listaDaChamada, marcadosIniciais, filtrarPorNome, resumoDaChamada, envioDaChamada, momentoDaAula, fiqueDeOlho } from "../../logica/aula-andamento.js";
 import { miniFaixa } from "../../aluno/ui/faixa.js";
-import { relogioAula } from "../../logica/cronometro.js";
+import { relogioAula, mmss } from "../../logica/cronometro.js";
 const agoraHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 import { cabAula, temasHTML, tituloDaAula, etiquetasHTML, legendaDaAula, assuntoExtra, editarAula, passarAula, opcoesDaAula, programaTexto } from "./comum.js";
 
@@ -22,7 +22,7 @@ function gravarChamada(id, dados) {
 }
 // Topo da aula (futura ou que já passou): cartão vermelho do sistema com quem dá, o programa, o horário grande
 // e o dia com o término e quanto falta.
-function heroDaAula(e, aula, minha, momento) {
+function heroDaAula(e, aula, minha, momento, iniciar = false) {
   const [h, m] = String(aula.horario).split(":").map(Number), t = h * 60 + (m || 0) + (Number(aula.turma?.duracaoMin) || 60);
   const fim = `${String(Math.floor(t / 60) % 24).padStart(2, "0")}h${String(t % 60).padStart(2, "0")}`;
   const dias = diasEntre(hojeISO(), aula.data);
@@ -32,6 +32,7 @@ function heroDaAula(e, aula, minha, momento) {
       <div class="pp-hero-topo"><small>${esc(quem)}</small><span class="pp-prog">${esc(programaTexto(aula.programa))}</span></div>
       <b class="pp-hero-hora">${horaTexto(aula.horario)}</b>
       <span class="pp-hero-sub">${esc(dataCurta(aula.data))} · até ${fim} · ${quando}</span>
+      ${iniciar ? '<button class="pp-iniciar" id="pp-iniciar">Iniciar aula</button>' : ""}
     </section>`;
 }
 
@@ -74,25 +75,57 @@ async function compartilhar(foto, texto, nome) {
   toast("Foto baixada. Agora é só postar no grupo.");
 }
 
-// Modo "Aula em andamento": quanto falta, cronômetro, chamada por toque com busca e Finalizar aula (resumo + envio).
-function montarAndamento(el, ctx, aula, salva, naHora) {
+// Check-ins do celular por aula, guardados enquanto o app está aberto (a tela redesenha quando os dados mudam).
+const checkinsVistos = new Map();
+
+// Foto da turma: comprime, lê os rostos e abre a mesma análise do painel. depois(reg) quando a foto é guardada;
+// fechou(), ao sair da análise.
+async function analisarFoto(ctx, aula, arq, { depois = () => {}, fechou = () => {} } = {}) {
   const e = ctx.estado, n = ctx.nuvem;
-  const lista = listaDaChamada(e, aula);
-  const marcados = new Set(salva?.marcados || marcadosIniciais(e, aula));
-  const guardar = () => gravarChamada(aula.id, { iniciada: true, finalizada: false, marcados: [...marcados] });
+  if (!arq) return;
+  if (!arq.type.startsWith("image/")) { toast("Escolha um arquivo de imagem"); return; }
+  toast("Preparando a foto…");
+  let analise, guardar, rostos;
+  try {
+    analise = (await comprimirImagem(arq, 2560, 3_000_000)).dados;
+    guardar = (await comprimirImagem(arq, 1280, 220 * 1024)).dados;
+  } catch { toast("Não deu para ler essa imagem"); return; }
+  try { rostos = await n.lerRostos(); } catch (err) { console.error(err); rostos = new Map(); }
+  const { abrirAnalise } = await import("../../ui/analise-foto.js");
+  const fonte = fonteDoProfessor(e, aula.turma, aula.data, { rostos, enviarPresenca: n.enviarPresenca, salvarFotoAula: n.salvarFotoAula, salvarRosto: n.salvarRosto });
+  abrirAnalise(fonte, aula.turma, aula.data, analise, fechou, { guardar, aoGuardar: depois });
+}
+const prepararRostos = () => import("../../rostos.js").then(m => m.prepararReconhecimento()).catch(() => {});
+
+// Aula iniciada: o relógio do que já passou (início e término), as lutas no cronômetro, a chamada por toque com
+// quem fez check-in já marcado, a foto da turma e Finalizar aula (resumo + envio). Conteúdo fica em Opções.
+function montarAndamento(el, ctx, aula, salva) {
+  const e = ctx.estado, n = ctx.nuvem, hoje = hojeISO();
+  let checkins = checkinsVistos.get(aula.id) || [];
+  const desmarcados = new Set(salva?.desmarcados || []);
+  const juntar = () => new Set([...(salva?.marcados || []), ...marcadosIniciais(e, aula, checkins)].filter(id => !desmarcados.has(id)));
+  let lista = listaDaChamada(e, aula, checkins), marcados = juntar();
+  const olho = new Map(fiqueDeOlho(e, aula, hoje).map(a => [a.id, a.motivo]));
+  const guardar = () => gravarChamada(aula.id, { iniciada: true, finalizada: false, marcados: [...marcados], desmarcados: [...desmarcados] });
   guardar();
   let termo = "";
+  const duracaoMin = Number(aula.turma?.duracaoMin) || 60;
+  const r0 = relogioAula({ data: aula.data, horario: aula.horario, duracaoMin }, Date.now());
   const linha = a => `<button class="pp-cham${marcados.has(a.id) ? " on" : ""}" data-id="${esc(a.id)}" aria-pressed="${marcados.has(a.id)}">
       <span class="pp-av">${marcados.has(a.id) ? CHECK : esc(iniciais(a.nome))}</span>
-      <span class="pp-cham-nome"><b>${esc(a.nome)}</b><span class="pp-etqs">${miniFaixa(a.faixa, a.categoria === "kids")}${etiquetasHTML(a.etiquetas)}</span></span></button>`;
+      <span class="pp-cham-nome"><b>${esc(a.nome)}</b><span class="pp-etqs">${miniFaixa(a.faixa, a.categoria === "kids")}${a.checkin ? '<span class="pp-ck">fez check-in</span>' : ""}${etiquetasHTML(a.etiquetas)}</span>
+      ${olho.has(a.id) && !a.etiquetas.length ? `<small class="pp-olho">${esc(olho.get(a.id))}</small>` : ""}</span></button>`;
   el.innerHTML = `<div class="pp-aula-top"><a class="pp-voltar" href="#inicio">‹ Voltar</a><button class="pp-opcoes" id="pp-opcoes">Opções</button></div>
-    <header class="pp-aula-cab">${cabAula(aula)}</header>
-    <section class="card pp-andamento"><div><small>Aula em andamento</small><b id="pp-falta">--</b></div>
-      ${naHora ? `<a class="btn ghost peq" href="#cronometro/${encodeURIComponent(aula.turmaId)}/${aula.data}">Cronômetro</a>` : ""}</section>
-    <h3 class="pp-sec">Conteúdo da aula</h3>
-    <section class="card pp-conteudo-aberto">${temasHTML(e, aula)}</section>
-    ${olhoHTML(fiqueDeOlho(e, aula, hojeISO()))}
+    <section class="prog pp-viva" aria-label="Relógio da aula">
+      <div class="pp-hero-topo"><small id="pp-viva-rot">Aula em andamento</small><span class="pp-prog">${esc(programaTexto(aula.programa))}</span></div>
+      <span class="pp-viva-dig" id="pp-dec">00:00</span>
+      <span class="pp-viva-sub" id="pp-dec-sub"></span>
+      <div class="pp-viva-barra"><i id="pp-barra"></i></div>
+      <div class="pp-viva-hr"><span><b>${r0.inicio.replace(":", "h")}</b>início</span><span><b>${r0.termino.replace(":", "h")}</b>término</span></div>
+    </section>
+    <a class="btn pp-lutas" href="#cronometro/${encodeURIComponent(aula.turmaId)}/${aula.data}/lutas">Começar as lutas</a>
     <div class="pp-cham-cab"><h3 class="pp-sec">Chamada</h3><span id="pp-conta"></span></div>
+    <label class="btn ghost pp-camera pp-foto-turma">${CAMERA}<span>Tirar a foto da turma</span><input type="file" accept="image/*" capture="environment" id="pp-arq" hidden></label>
     <input class="pp-busca" id="pp-busca" type="search" placeholder="Buscar aluno" autocomplete="off" aria-label="Buscar aluno pelo nome">
     <div class="pp-lista" id="pp-cham"></div>
     <p class="muted pp-vazio" id="pp-cham-vazio" hidden></p>
@@ -108,25 +141,58 @@ function montarAndamento(el, ctx, aula, salva, naHora) {
   $l.addEventListener("click", ev => {
     const b = ev.target.closest("[data-id]"); if (!b) return;
     const id = b.dataset.id;
-    if (marcados.has(id)) marcados.delete(id); else marcados.add(id);
+    if (marcados.has(id)) { marcados.delete(id); desmarcados.add(id); } else { marcados.add(id); desmarcados.delete(id); }
     guardar(); pintar();
   });
   el.querySelector("#pp-busca").addEventListener("input", ev => { termo = ev.target.value; pintar(); });
-  const falta = () => {
-    const r = relogioAula({ data: aula.data, horario: aula.horario, duracaoMin: Number(aula.turma?.duracaoMin) || 60 }, Date.now());
-    const m = Math.ceil(r.restanteMs / 60000), $f = el.querySelector("#pp-falta"); if (!$f) return;
-    $f.textContent = r.situacao === "antes" ? `Começa às ${r.inicio.replace(":", "h")}` : r.situacao === "acabou" ? `Terminou às ${r.termino.replace(":", "h")}` : `Falta${m === 1 ? "" : "m"} ${m} min · até ${r.termino.replace(":", "h")}`;
+  const $arq = el.querySelector("#pp-arq");
+  import("../../rostos.js").then(m => m.prepararSeJaUsado()).catch(() => {});
+  $arq.onclick = prepararRostos;
+  $arq.onchange = ev => {
+    const arq = ev.target.files?.[0]; ev.target.value = "";
+    analisarFoto(ctx, aula, arq, { fechou: () => ctx.irPara("aula", aula.turmaId, aula.data) });
   };
-  falta();
-  const timer = setInterval(falta, 20000);
+  // Check-ins ao vivo; sem a regra publicada (ou sem rede) a chamada segue sem eles.
+  let parar = () => {};
+  try {
+    parar = n.ouvirCheckinsDaAula(aula.turmaId, aula.data, ids => {
+      checkinsVistos.set(aula.id, ids);
+      const novos = ids.filter(id => !checkins.includes(id));
+      checkins = ids;
+      lista = listaDaChamada(e, aula, checkins);
+      for (const id of novos) if (!desmarcados.has(id)) marcados.add(id);
+      if (novos.length) guardar();
+      pintar();
+    }, err => console.warn("check-ins da aula indisponíveis", err?.code || err));
+  } catch (err) { console.warn(err); }
+  const relogio = () => {
+    const r = relogioAula({ data: aula.data, horario: aula.horario, duracaoMin }, Date.now());
+    const $d = el.querySelector("#pp-dec"); if (!$d) return;
+    $d.textContent = mmss(r.decorridoMs);
+    el.querySelector("#pp-viva-rot").textContent = r.situacao === "acabou" ? "Aula encerrada" : r.situacao === "antes" ? "Aula iniciada" : "Aula em andamento";
+    const m = Math.ceil(r.restanteMs / 60000);
+    el.querySelector("#pp-dec-sub").textContent = r.situacao === "antes" ? `começa às ${r.inicio.replace(":", "h")}`
+      : r.situacao === "acabou" ? `terminou às ${r.termino.replace(":", "h")}` : `de aula · falta${m === 1 ? "" : "m"} ${m} min`;
+    el.querySelector("#pp-barra").style.width = `${(r.fracao * 100).toFixed(1)}%`;
+  };
+  relogio();
+  const timer = setInterval(relogio, 1000);
+  const encerrar = () => { clearInterval(timer); parar(); };
   el.querySelector("#pp-opcoes").addEventListener("click", () => abrirFolha((f, fechar) => {
+    const assunto = e.assunto(aula.id);
     f.innerHTML = `<h3>Opções da aula</h3><div class="pp-menu">
-      <button data-o="assunto"><b>Assunto extra</b><small>Um aviso ou assunto a mais para a turma</small></button>
+      <button data-o="conteudo"><b>Conteúdo da aula</b><small>${esc(tituloDaAula(e, aula))}</small></button>
+      <button data-o="assunto"><b>Assunto extra</b><small>${assunto ? esc(assunto) : "Um aviso ou assunto a mais para a turma"}</small></button>
       <button data-o="sair"><b>Sair da chamada</b><small>Volta para a tela da aula; o que você marcou fica guardado</small></button></div>`;
     f.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
       fechar();
+      if (b.dataset.o === "conteudo") abrirFolha((g, fecharG) => {
+        g.innerHTML = `<h3>Conteúdo da aula</h3><div class="pp-conteudo-aberto">${temasHTML(e, aula)}</div>
+          ${assunto ? `<p class="pp-assunto"><b>Assunto extra:</b> ${esc(assunto)}</p>` : ""}<button class="btn ghost" data-x>Fechar</button>`;
+        g.querySelector("[data-x]").onclick = fecharG;
+      });
       if (b.dataset.o === "assunto") assuntoExtra(ctx, aula);
-      if (b.dataset.o === "sair") { clearInterval(timer); gravarChamada(aula.id, { iniciada: false, finalizada: true, marcados: [...marcados] }); ctx.irPara("aula", aula.turmaId, aula.data); }
+      if (b.dataset.o === "sair") { encerrar(); gravarChamada(aula.id, { iniciada: false, finalizada: true, marcados: [...marcados], desmarcados: [...desmarcados] }); ctx.irPara("aula", aula.turmaId, aula.data); }
     });
   }));
   el.querySelector("#pp-finalizar").addEventListener("click", () => {
@@ -144,8 +210,8 @@ function montarAndamento(el, ctx, aula, salva, naHora) {
         ev.target.disabled = true; ev.target.textContent = "Enviando…";
         try {
           await n.enviarPresenca(envioDaChamada(e, aula, marcados));
-          gravarChamada(aula.id, { iniciada: false, finalizada: true, marcados: [...marcados] });
-          fechar(); clearInterval(timer);
+          gravarChamada(aula.id, { iniciada: false, finalizada: true, marcados: [...marcados], desmarcados: [...desmarcados] });
+          fechar(); encerrar();
           toast(`Aula finalizada · ${r.presentes} ${r.presentes === 1 ? "presente" : "presentes"} enviados para a academia`);
           ctx.irPara("inicio");
         } catch (err) {
@@ -155,7 +221,7 @@ function montarAndamento(el, ctx, aula, salva, naHora) {
       };
     });
   });
-  return () => clearInterval(timer);
+  return encerrar;
 }
 
 export default {
@@ -176,17 +242,19 @@ export default {
     // Aula em andamento: aula dele, hoje, no horário (ou chamada já começada e ainda não finalizada).
     const salva = lerChamadas()[aula.id] || null;
     const naHora = naHoraDaAula(aula, hojeISO(), agoraHHMM());
-    const andamento = minha && !aula.turma?.livre && aula.data === hojeISO() && !salva?.finalizada && (naHora || salva?.iniciada);
-    if (andamento) return montarAndamento(el, ctx, aula, salva, naHora);
+    // Aula iniciada: só depois do toque em "Iniciar aula" (aula dele, hoje, no horário); fica até Finalizar.
+    const podeChamada = minha && !aula.turma?.livre && aula.data === hojeISO() && !salva?.finalizada;
+    if (podeChamada && salva?.iniciada) return montarAndamento(el, ctx, aula, salva);
+    const iniciar = podeChamada && naHora;
     el.innerHTML = `<div class="pp-aula-top"><a class="pp-voltar" href="#inicio">‹ Voltar</a>${minha && momento !== "futura" ? '<button class="pp-opcoes" id="pp-opcoes">Opções</button>' : ""}</div>
-      ${heroDaAula(e, aula, minha, momento)}
+      ${heroDaAula(e, aula, minha, momento, iniciar)}
       ${momento === "futura" && minha ? `<div class="pp-org">
         <button data-org="editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Editar aula</span></button>
         <button data-org="assunto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Assunto extra</span></button>
         <button data-org="passar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 7l5 5-5 5"/></svg><span>Passar aula</span></button></div>` : ""}
       ${aula.turma?.livre ? `<p class="pp-assunto"><b>Aula livre:</b> tire a foto e marque quem estava; fica registrado, mas não conta como presença.</p>` : ""}
       ${momento === "futura" ? "" : '<section class="card pp-foto" id="pp-foto"><p class="muted" style="margin:0">Procurando a foto da aula…</p></section>'}
-      ${naHora ? `<a class="btn ghost" href="#cronometro/${encodeURIComponent(aula.turmaId)}/${aula.data}">Cronômetro</a>` : ""}
+      ${naHora && !iniciar ? `<a class="btn ghost" href="#cronometro/${encodeURIComponent(aula.turmaId)}/${aula.data}">Cronômetro</a>` : ""}
       ${assunto ? `<p class="pp-assunto"><b>Assunto extra:</b> ${esc(assunto)}</p>` : ""}
       <h3 class="pp-sec">Conteúdo da aula</h3>
       <section class="card pp-conteudo-aberto">${temasHTML(e, aula)}</section>
@@ -197,6 +265,10 @@ export default {
       ${minha && salva?.finalizada && aula.data === hojeISO() ? '<button class="btn ghost" id="pp-corrigir">Corrigir a chamada</button>' : ""}
       ${olhoHTML(fiqueDeOlho(e, aula, hojeISO()).filter(a => !presentes.has(a.id)))}`}`;
     el.querySelector("#pp-opcoes")?.addEventListener("click", () => opcoesDaAula(ctx, aula));
+    el.querySelector("#pp-iniciar")?.addEventListener("click", () => {
+      gravarChamada(aula.id, { iniciada: true, finalizada: false, marcados: [...(salva?.marcados || [])], desmarcados: [] });
+      ctx.irPara("aula", aula.turmaId, aula.data);
+    });
     el.querySelectorAll("[data-org]").forEach(b => b.onclick = () => {
       if (b.dataset.org === "editar") editarAula(ctx, aula);
       if (b.dataset.org === "assunto") assuntoExtra(ctx, aula);
@@ -213,21 +285,10 @@ export default {
         <label class="btn pp-camera">${CAMERA}<span>Tirar a foto</span><input type="file" accept="image/*" capture="environment" id="pp-arq" hidden></label>`;
       // Modelo de rosto: já prepara ao abrir (se o aparelho já baixou) e no toque em "Tirar a foto".
       import("../../rostos.js").then(m => m.prepararSeJaUsado()).catch(() => {});
-      $foto.querySelector("#pp-arq").onclick = () => import("../../rostos.js").then(m => m.prepararReconhecimento()).catch(() => {});
-      $foto.querySelector("#pp-arq").onchange = async ev => {
+      $foto.querySelector("#pp-arq").onclick = prepararRostos;
+      $foto.querySelector("#pp-arq").onchange = ev => {
         const arq = ev.target.files?.[0]; ev.target.value = "";
-        if (!arq) return;
-        if (!arq.type.startsWith("image/")) { toast("Escolha um arquivo de imagem"); return; }
-        toast("Preparando a foto…");
-        let analise, guardar, rostos;
-        try {
-          analise = (await comprimirImagem(arq, 2560, 3_000_000)).dados;
-          guardar = (await comprimirImagem(arq, 1280, 220 * 1024)).dados;
-        } catch { toast("Não deu para ler essa imagem"); return; }
-        try { rostos = await n.lerRostos(); } catch (err) { console.error(err); rostos = new Map(); }
-        const { abrirAnalise } = await import("../../ui/analise-foto.js");
-        const fonte = fonteDoProfessor(e, aula.turma, aula.data, { rostos, enviarPresenca: n.enviarPresenca, salvarFotoAula: n.salvarFotoAula, salvarRosto: n.salvarRosto });
-        abrirAnalise(fonte, aula.turma, aula.data, analise, () => {}, { guardar, aoGuardar: reg => { if (vivo) comFoto(reg.foto); } });
+        analisarFoto(ctx, aula, arq, { depois: reg => { if (vivo) comFoto(reg.foto); } });
       };
     };
     const comFoto = foto => {

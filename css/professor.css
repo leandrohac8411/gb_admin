@@ -382,3 +382,19 @@ a.pp-linha{color:inherit;text-decoration:none}
 .pp-mes .pp-dia-b{padding:2px 0}
 .pp-mes .pp-dia-b b{width:34px;height:34px;font-size:14px}
 .pp-dia-b:disabled{opacity:.3}
+
+/* Aula iniciada: relógio do que já passou no cartão vermelho, lutas à mão e quem fez check-in na chamada. */
+.pp-iniciar{margin-top:10px;padding:13px 16px;border-radius:14px;background:#fff;color:var(--red);font-weight:800;font-size:15.5px;letter-spacing:.01em}
+.pp-iniciar:active{transform:scale(.98)}
+.pp-viva{gap:2px;padding:16px 18px 18px;align-items:stretch}
+.pp-viva-dig{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-size:96px;line-height:.9;letter-spacing:.5px;text-align:center;font-variant-numeric:tabular-nums;margin-top:8px}
+.pp-viva-sub{text-align:center;font-size:13.5px;font-weight:600;opacity:.92}
+.pp-viva-barra{height:6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:12px}
+.pp-viva-barra i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .9s linear}
+.pp-viva-hr{display:flex;justify-content:space-between;margin-top:8px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.85}
+.pp-viva-hr span+span{text-align:right}
+.pp-viva-hr b{display:block;font-family:"Barlow Condensed",system-ui,sans-serif;font-size:22px;letter-spacing:.3px;text-transform:none}
+.pp-lutas{margin-top:-2px}
+.pp-foto-turma{margin-bottom:2px}
+.pp-ck{font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--red-soft);color:var(--red)}
+.pp-cham.on .pp-ck{background:#fff}

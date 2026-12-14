@@ -41,7 +41,7 @@ export default {
   menu: null,
   vivo: false,
   classe: "sem-menu cr-tela",
-  montar(el, [turmaId, data], ctx) {
+  montar(el, [turmaId, data, abrir], ctx) {
     const e = ctx.estado, aula = turmaId ? acharAula(e, turmaId, data) : null;
     if (turmaId && !aula) { el.innerHTML = '<a class="pp-voltar" href="#inicio">‹ Início</a><p class="aviso">Aula não encontrada.</p>'; return; }
     const chave = aula ? aula.id : "livre";
@@ -49,7 +49,9 @@ export default {
     const salvo = ler();
     const g = salvo.chave === chave ? salvo : { chave, cfg: { ...PADRAO, ...(salvo.cfg || {}) }, sessao: null, extraMin: 0 };
     const som = criarSom(); som.ligado = salvo.som !== false;
-    let modo = g.sessao ? "rounds" : aula ? "aula" : "config", ajustes = false, anterior = null, aulaAntes = null, trava = null, timer = null;
+    // Vindo de "Começar as lutas" na aula iniciada: abre direto nos rounds, e sair das lutas volta para a aula.
+    const daAula = abrir === "lutas" && !!aula;
+    let modo = g.sessao ? "rounds" : daAula ? "config" : aula ? "aula" : "config", ajustes = false, anterior = null, aulaAntes = null, trava = null, timer = null;
     const voltar = aula ? `#aula/${encodeURIComponent(aula.turmaId)}/${aula.data}` : "#inicio";
     const salvar = () => gravar({ ...g, som: som.ligado });
     const relogio = () => aula ? relogioAula({ data: aula.data, horario: aula.horario, duracaoMin: Number(turma.duracaoMin) || 60, extraMin: g.extraMin }, Date.now()) : null;
@@ -105,7 +107,7 @@ export default {
     function ligar() {
       const $ = s => el.querySelector(s);
       $("#cr-lutas")?.addEventListener("click", () => { som.destravar(); modo = "config"; desenhar(); });
-      $("#cr-cancelar")?.addEventListener("click", () => { modo = "aula"; desenhar(); });
+      $("#cr-cancelar")?.addEventListener("click", () => { if (daAula) { location.hash = voltar; return; } modo = "aula"; desenhar(); });
       el.querySelectorAll("[data-mais],[data-menos]").forEach(b => b.addEventListener("click", () => {
         const k = b.dataset.mais || b.dataset.menos, [min, max, passo] = LIMITES[k];
         g.cfg[k] = Math.min(max, Math.max(min, g.cfg[k] + (b.dataset.mais ? passo : -passo))); salvar(); desenhar();
@@ -130,7 +132,7 @@ export default {
         if (a === "extra") g.extraMin += 5;
         if (a === "round") { maisUmRound(g.sessao); const t = $("#cr-total"); if (t) t.textContent = g.sessao.cfg.rounds; }
         if (a === "som") { som.ligado = !som.ligado; ev.target.textContent = som.ligado ? "Desligar o som" : "Ligar o som"; }
-        if (a === "parar") { g.sessao = null; modo = aula ? "aula" : "config"; salvar(); desenhar(); return; }
+        if (a === "parar") { g.sessao = null; salvar(); if (daAula) { location.hash = voltar; return; } modo = aula ? "aula" : "config"; desenhar(); return; }
         salvar(); tique();
       });
       $("#cr-cheia")?.addEventListener("click", () => { som.destravar(); telaCheia(true); });

@@ -88,6 +88,10 @@ export const enviarPresenca = ({ turmaId, data, professorId, alunoIds, convidado
   });
 
 /* ---------- Foto da aula e rostos (os mesmos do painel) ---------- */
+// Check-ins que os alunos fizeram pelo celular nesta aula (o painel junta depois; aqui só para a chamada).
+export const ouvirCheckinsDaAula = (turmaId, data, cb, erro) =>
+  onSnapshot(query(collection(db, ...caminho("checkinsAluno")), where("turmaId", "==", turmaId), where("data", "==", data)),
+    s => cb([...new Set(lista(s).map(c => c.alunoId).filter(Boolean))]), erro);
 export async function fotoDaAula(turmaId, data) {
   const s = await getDoc(doc(db, ...caminho("fotos"), idAula(turmaId, data)));
   return s.exists() ? s.data() : null;

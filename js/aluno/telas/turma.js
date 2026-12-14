@@ -24,12 +24,13 @@ export default {
     });
     const ini = minutosDe(t.horario), fim = ini + (Number(t.duracaoMin) || 60), agora = minutosAgora();
     const podeCheckin = !minha && data === hoje && agora >= ini - 30 && agora <= fim + 60;
+    const prof = e.professorDaAula(turmaId, data), extra = e.assuntoDaAula(turmaId, data);
     let acum = 0;
     const roteiro = e.roteiros?.[t.modeloAulaId] || [];
     el.innerHTML = `
       <div class="turma-topo">
         <a class="back" href="#grade" aria-label="Voltar">←</a>
-        <div><small>${dataLonga(data)} · ${horaTexto(t.horario)}${t.professor ? " · " + esc(t.professor) : ""}</small>
+        <div><small>${dataLonga(data)} · ${horaTexto(t.horario)}${prof ? " · " + esc(prof) : ""}</small>
           <b>${esc(conteudos.map(x => x.c ? temaCurto(x.c.tema) : `${x.p} · semana ${x.prev.semana ?? "?"}`).join(" · "))}</b></div>
       </div>
       <button class="turma-foto" id="foto" hidden aria-label="Ver a foto da aula em tela cheia"></button>
@@ -40,6 +41,7 @@ export default {
           <a class="btn ghost" href="#checkin/editar/${encodeURIComponent(minha.id)}" style="text-decoration:none">Editar: dificuldades, técnicas e anotações</a>`
         : podeCheckin ? `<a class="btn" href="#checkin/${encodeURIComponent(t.id)}/${hoje}" style="text-decoration:none">Fazer check-in</a>`
         : `<div class="local neutro"><span>${data > hoje || (data === hoje && agora < ini - 30) ? "O check-in abre 30 minutos antes da aula." : "Você não fez check-in nesta aula. Dá para ver a aula, mas o diário é só de quem treinou."}</span></div>`}
+        ${extra ? `<div class="card extra-aula"><div class="k">Assunto extra${prof ? ` · ${esc(prof)}` : ""}</div><p>${esc(extra)}</p></div>` : ""}
         ${conteudos.filter(x => x.c).map(x => `<div class="card"><div class="k">${esc(x.p)} · o que foi passado</div>
           <b style="display:block;margin-top:6px">${esc(temaCurto(x.c.tema))}</b>${posicaoDoTema(x.c.tema) ? `<small class="muted">${esc(posicaoDoTema(x.c.tema))}</small>` : ""}
           ${x.c.tecnicas?.length ? `<ol style="margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px">${x.c.tecnicas.map(tc => `<li>${esc(tc.nome)}${tc.categoria ? ` <small class="muted">${esc(tc.categoria)}</small>` : ""}</li>`).join("")}</ol>` : ""}</div>`).join("")

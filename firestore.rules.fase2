@@ -276,8 +276,9 @@ service cloud.firestore {
     }
     // Troca de aula: vale na hora. O dono atual da aula passa para um professor habilitado (ou deixa em
     // aberto); aula em aberto, um professor habilitado pega para si. O painel junta na escala (aulasDadas).
+    // O aluno só lê, para ver quem vai dar a aula no portal dele.
     match /academias/{a}/trocasAula/{id} {
-      allow read: if membro(a) || superadmin() || professorDa(a);
+      allow read: if membro(a) || superadmin() || professorDa(a) || alunoDa(a);
       allow delete: if membro(a) || superadmin();
       allow create, update: if (membro(a) || superadmin()) && trocaChaves(id, request.resource.data);
       allow create, update: if professorDa(a) && trocaChaves(id, request.resource.data)
@@ -360,8 +361,9 @@ service cloud.firestore {
         && request.resource.data.criadoEm == request.time;
     }
     // Assunto extra e plano do dia da aula, escritos pelo professor.
+    // O aluno só lê, para ver o assunto extra das próximas aulas no portal dele.
     match /academias/{a}/assuntosAula/{id} {
-      allow read: if membro(a) || superadmin() || professorDa(a);
+      allow read: if membro(a) || superadmin() || professorDa(a) || alunoDa(a);
       allow delete: if membro(a) || superadmin() || (professorDa(a) && resource.data.professorId == meuProfessorId());
       allow create, update: if professorDa(a)
         && request.resource.data.keys().hasOnly(['turmaId', 'data', 'professorId', 'texto', 'tema', 'tecnicas'])

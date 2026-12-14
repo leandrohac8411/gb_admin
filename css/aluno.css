@@ -104,6 +104,11 @@ textarea.input{min-height:72px;resize:vertical}
 .row .t{font-weight:700;font-size:14px}
 .row .d{font-size:12.5px;font-weight:600;min-width:0}
 .row .d small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+/* Assunto extra que o professor escreveu para a aula */
+.row .d .extra{display:block;margin-top:5px;padding:4px 8px;border-radius:8px;background:var(--red-soft);color:var(--fg);font-size:11.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.row .d .extra b{color:var(--red);font-weight:800;margin-right:2px}
+.extra-aula{border-left:3px solid var(--red)}
+.extra-aula p{margin:6px 0 0;font-weight:600;overflow-wrap:anywhere}
 .row .go{font-size:11.5px;font-weight:700;border-radius:10px;padding:7px 10px;background:var(--fg);color:#fff;white-space:nowrap}
 .row.next .go{background:var(--red)}
 .row.feito .go{background:var(--good)}

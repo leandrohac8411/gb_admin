@@ -42,6 +42,12 @@ export async function lerAcesso(email) {
 }
 export const ouvirPortal = (alunoId, cb, erro) => onSnapshot(doc(db, ...caminho("portal"), alunoId), s => cb(s.exists() ? s.data() : null), erro);
 export const ouvirGrade = (cb, erro) => onSnapshot(doc(db, ...caminho("portalGrade"), "atual"), s => cb(s.exists() ? s.data() : null), erro);
+// Trocas e assunto extra que os professores gravam no /professor (o aluno só lê), a partir de deISO.
+const lista = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
+export const ouvirTrocas = (deISO, cb, erro) =>
+  onSnapshot(query(collection(db, ...caminho("trocasAula")), where("data", ">=", deISO)), s => cb(lista(s)), erro);
+export const ouvirAssuntos = (deISO, cb, erro) =>
+  onSnapshot(query(collection(db, ...caminho("assuntosAula")), where("data", ">=", deISO)), s => cb(lista(s)), erro);
 export async function fotoDaAula(turmaId, data) {
   const s = await getDoc(doc(db, ...caminho("fotos"), idAula(turmaId, data)));
   return s.exists() ? s.data() : null;

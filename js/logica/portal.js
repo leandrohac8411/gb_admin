@@ -91,6 +91,7 @@ export function problemaNoEmail(texto, alunoId, alunos, { obrigatorio = false } 
 export const espelhoAcesso = (aluno, academiaId) => ({ alunoId: aluno.id, nome: aluno.nome, ativo: aluno.status === "ativo", academiaId });
 
 // Grade do portal: só turmas adultas e só o que a tela do aluno usa (sem dado pessoal).
+export const DIAS_ESCALA_ALUNO = 28, DIAS_ESCALA_ALUNO_ANTES = 30;
 export function espelhoGrade(d, hoje = hojeAgora()) {
   const profs = Object.fromEntries((d.professores || []).map(p => [p.id, p.nome]));
   // Turmas adultas em "turmas" e kids em "turmasKids": as regras só deixam o login com perfil de
@@ -101,7 +102,14 @@ export function espelhoGrade(d, hoje = hojeAgora()) {
     if (!kids && (t.categoria || "adulto") !== "adulto") continue;
     (kids ? turmasKids : turmas)[t.id] = { diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: profs[t.professorId] || "", modeloAulaId: t.modeloAulaId || "", aula: t.aula || "", duracaoMin: Number(t.duracaoMin) || 60, ...(t.livre === true ? { livre: true } : {}) };
   }
-  return { turmas, turmasKids, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [], modelosAula: d.modelosAula || [],
+  // Quem dá cada aula fora do professor da turma (substituto ou em aberto = null), do mês passado às próximas
+  // 4 semanas; o portal junta as trocas do /professor por cima e mostra só o nome.
+  const de = somarDias(hoje, -DIAS_ESCALA_ALUNO_ANTES), ate = somarDias(hoje, DIAS_ESCALA_ALUNO), escala = {};
+  for (const x of d.aulasDadas || []) {
+    if (x.data < de || x.data > ate || !(turmas[x.turmaId] || turmasKids[x.turmaId]) || (!x.aberta && !x.professorId)) continue;
+    escala[x.id] = x.aberta ? null : x.professorId;
+  }
+  return { turmas, turmasKids, professores: profs, escala, cronograma: d.cronograma || [], ancoras: d.config?.ancoras || [], modelosAula: d.modelosAula || [],
     academia: { nome: d.config?.academia?.nome || "", logo: logoValida(d.config?.academia?.logo), endereco: d.config?.academia?.endereco || "", pix: pixValido(d.config?.pix) },
     // Próximos eventos (sem nomes nem pagamentos) e quais aceitam inscrição pelo aluno (a regra do banco confere).
     ...espelhoEventos(d, hoje) };

@@ -81,7 +81,7 @@ export default {
         prev.programa === "a definir" ? "GB1 ou GB2?" :
         cont ? temaCurto(cont.tema) : `Semana ${prev.semana ?? "?"} · tema a registrar`;
       const prog = mista ? "GB1 + GB2" : prev.programa === "a definir" ? "Turma" : prev.programa;
-      const prof = t.professor ? ` · ${esc(t.professor)}` : "";
+      const quem = e.professorDaAula(t.id, hoje), extra = e.assuntoDaAula(t.id, hoje), prof = quem ? ` · ${esc(quem)}` : "";
       let cls = "row", acao = "Check-in", destino = `#checkin/${t.id}/${hoje}`;
       if (feito) { cls += " feito"; acao = "Feito ✓"; destino = `#aula/${feito.id}`; }
       // Passou o horário do check-in (1 h depois do fim): dá para ver a aula, mas não fazer check-in.
@@ -90,7 +90,7 @@ export default {
       else if (!proxMarcada) { cls += " next"; proxMarcada = true; }
       return `<a class="${cls}" href="${destino}" style="text-decoration:none;color:inherit">
         <span class="t">${esc(horaTexto(t.horario))}</span>
-        <span class="d">${esc(prog)}${prof}<small>${esc(sub)}</small></span>
+        <span class="d">${esc(prog)}${prof}<small>${esc(sub)}</small>${extra ? `<span class="extra"><b>Extra</b> ${esc(extra)}</span>` : ""}</span>
         <span class="go">${acao}</span></a>`;
     }).join("");
 

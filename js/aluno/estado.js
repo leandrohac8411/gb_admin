@@ -4,10 +4,10 @@ import * as n from "./nuvem.js";
 import { definirAluno, enviarAvaliacoesPendentes } from "./dados.js";
 import { montarEstadoDiario } from "../logica/portal-diario.js";
 import { eventosDoPortal } from "../logica/portal-eventos.js";
-import { hojeISO } from "./logica/datas.js";
+import { hojeISO, somarDias } from "./logica/datas.js";
 
 export function iniciarEstado(usuario, acesso, onMudar) {
-  const fontes = { portal: undefined, grade: undefined, diario: [], pendentes: [], prefs: {}, inscricoes: [], avisos: [] };
+  const fontes = { portal: undefined, grade: undefined, diario: [], pendentes: [], prefs: {}, inscricoes: [], avisos: [], trocas: [], assuntos: [] };
   const e = { uid: usuario.uid, email: usuario.email, nome: acesso.nome, alunoId: acesso.alunoId, perfilKids: !!acesso.perfis?.[acesso.alunoId]?.kids, perfil: null, aulas: null, grade: null, curriculo: null, ancoras: null, pronto: false, erro: null };
   definirAluno({ alunoId: acesso.alunoId, presente: (turmaId, data) => (e.aulas || []).some(a => a.turmaId === turmaId && a.data === data) });
   const montar = () => {
@@ -31,7 +31,10 @@ export function iniciarEstado(usuario, acesso, onMudar) {
     n.meusCheckins(acesso.alunoId, l => { fontes.pendentes = l; montar(); }, err => console.error(err)),
     n.ouvirPreferencias(acesso.alunoId, p => { fontes.prefs = p; montar(); }, err => console.error(err)),
     n.ouvirInscricoes(acesso.alunoId, l => { fontes.inscricoes = l; montar(); }, err => console.error(err)),
-    n.ouvirAvisosPagamento(acesso.alunoId, l => { fontes.avisos = l; montar(); }, err => console.error(err))
+    n.ouvirAvisosPagamento(acesso.alunoId, l => { fontes.avisos = l; montar(); }, err => console.error(err)),
+    // Quem vai dar a aula e o assunto extra (da semana passada em diante): sem eles, fica a grade do painel.
+    n.ouvirTrocas(somarDias(hojeISO(), -7), l => { fontes.trocas = l; montar(); }, err => console.error(err)),
+    n.ouvirAssuntos(somarDias(hojeISO(), -7), l => { fontes.assuntos = l; montar(); }, err => console.error(err))
   ];
   e.parar = () => paradas.forEach(f => f());
   return e;

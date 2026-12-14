@@ -2,11 +2,12 @@
 // grade, check-ins) e do que o aluno escreveu (diário, metas), os dados no formato que o Diário usa.
 import { aulaPrevista } from "./ciclo.js";
 import { grausMax } from "../ui/faixa.js";
+import { aulasDoAluno } from "./portal-aula-aluno.js";
 
 export const LIMITE_AULA = 20000; // caracteres do texto de cada aula no banco (a regra confere)
 const CAMPOS_FIXOS = ["id", "turmaId", "data", "fotoId", "fotoMini", "criadoEm", "livre"];
 
-export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs, kids = false }) {
+export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs, kids = false, trocas = [], assuntos = [] }) {
   // Perfil de criança (família): só as turmas kids; adulto: só as adultas.
   const turmas = (kids ? g?.turmasKids : g?.turmas) || {}, ancoras = g?.ancoras || [];
   const grade = Object.entries(turmas).map(([id, t]) => ({ id, diaSemana: t.diaSemana, horario: t.horario, programa: t.programa, professor: t.professor || "", aula: t.aula || null, duracaoMin: Number(t.duracaoMin) || 60, modeloAulaId: t.modeloAulaId || "" }))
@@ -48,7 +49,9 @@ export function montarEstadoDiario({ portal, grade: g, diario, pendentes, prefs,
     return { ...base, ...(escrito[id] || {}), id, turmaId: x.turmaId, data: x.data, fotoId: `aula:${id}`, livre: t?.livre === true };
   });
   const roteiros = Object.fromEntries((g?.modelosAula || []).map(m => [m.id, m.blocos || []]));
-  return { perfil, aulas, grade, curriculo, ancoras, roteiros };
+  // Próximas aulas: quem vai dar de verdade (escala + trocas) e o assunto extra do professor.
+  const quem = aulasDoAluno({ grade: g, trocas, assuntos });
+  return { perfil, aulas, grade, curriculo, ancoras, roteiros, professorDaAula: quem.professor, assuntoDaAula: quem.assunto };
 }
 
 // O que vai para o banco: só as anotações da aula (sem id, turma, data e foto), em texto JSON.

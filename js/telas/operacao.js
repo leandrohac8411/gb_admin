@@ -203,7 +203,7 @@ function formProspect(store, pr, pronto) {
     el.innerHTML = `<h3>${pr ? "Editar prospect" : "Novo prospect"}</h3><form class="campos" novalidate>
       <div class="field cheio"><label for="ps-nome">Nome</label><input class="input" id="ps-nome" value="${esc(p.nome)}"></div>
       <div class="field"><label for="ps-tel">Telefone</label><input class="input" id="ps-tel" inputmode="tel" value="${esc(p.telefone)}"></div>
-      <div class="field"><label for="ps-orig">Origem</label><select class="input" id="ps-orig">${opcoes(["Instagram", "Indicação", "Google", "Site", "Passou na porta", "Outro"], p.origem)}</select></div>
+      <div class="field"><label for="ps-orig">Origem</label><select class="input" id="ps-orig">${opcoes(["Instagram", "WhatsApp", "Indicação", "Google", "Site", "Passou na porta", "Outro"], p.origem)}</select></div>
       <div class="field"><label for="ps-nasc">Nascimento <small class="muted" id="ps-idade">${idadeTexto(p.nascimento)}</small></label><input class="input" type="date" id="ps-nasc" max="${hoje}" value="${esc(p.nascimento || "")}"></div>
       <div class="field"><label for="ps-cat">Categoria</label><select class="input" id="ps-cat">${opcoes([["adulto", "Adulto"], ["kids", "Kids"]], categoria)}</select></div>
       <div class="field cheio"><label for="ps-int">Interesse</label><input class="input" id="ps-int" value="${esc(p.interesse)}"></div>

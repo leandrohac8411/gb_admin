@@ -18,6 +18,7 @@ import { papelDoPerfil } from "../logica/equipe.js";
 import { enderecoPortal } from "../logica/portal.js";
 import { cnpjValido, formatarCnpj } from "../logica/documentos-br.js";
 import { validarDados, limparImportado } from "../store.js";
+import { montarBot } from "./config-bot.js";
 import { aplicarGrade, temExemplos } from "../logica/baldes.js";
 import { irmaos, mediaComportamento } from "../logica/familia.js";
 import { icone } from "../menu.js";
@@ -279,7 +280,9 @@ export const config = {
         </div>
         <p class="aviso" id="cf-erro" hidden></p>
         <div class="cfg-salvar"><button class="btn">Salvar configurações</button></div>
-      </form>`;
+      </form>${store.modo === "painel" && store.membro?.papel === "dono" ? '<section class="cfg-bot" id="cf-bot" aria-label="Bot do WhatsApp"></section>' : ""}`;
+    const $bot = el.querySelector("#cf-bot");
+    if ($bot) montarBot($bot, store).catch(e => console.error(e));
     el.querySelector("#cf-restaurar")?.addEventListener("click", () => document.getElementById("restaurar")?.click());
     el.querySelector("#cf-exportar").onclick = () => {
       const link = document.createElement("a");

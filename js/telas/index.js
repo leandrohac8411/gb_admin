@@ -229,6 +229,8 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
         // Avaliação da aula pelo aluno: soma e manda ao professor (só totais). Nada muda na tela do painel.
         store.pararAvaliacoesAula = portal.ouvirAvaliacoesAula();
         // Avaliação mensal dos kids feita pelo professor: vai para a ficha da criança.
+        // Bot do WhatsApp: a experimental agendada pelo bot entra em Prospects na hora.
+        store.pararPedidosBot = portal.ouvirPedidosBot(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });
         store.pararAvaliacoesKids = portal.ouvirAvaliacoesKids(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });
       });
   } catch (e) { console.error(e); }

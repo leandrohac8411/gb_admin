@@ -63,11 +63,11 @@ function ec_mensagem($tipo, $email, $link) {
 
 function ec_b64url($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
 
-// Pedido de token assinado com a chave da conta de serviço (vale 1 hora).
-function ec_jwt($conta, $agora) {
+// Pedido de token assinado com a chave da conta de serviço (vale 1 hora). O bot usa o escopo do Firestore.
+function ec_jwt($conta, $agora, $escopo = 'https://www.googleapis.com/auth/identitytoolkit') {
   $cab = ec_b64url(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
   $carga = ec_b64url(json_encode([
-    'iss' => $conta['client_email'], 'scope' => 'https://www.googleapis.com/auth/identitytoolkit',
+    'iss' => $conta['client_email'], 'scope' => $escopo,
     'aud' => 'https://oauth2.googleapis.com/token', 'iat' => $agora, 'exp' => $agora + 3600
   ]));
   $assinatura = '';
@@ -107,12 +107,12 @@ function ec_conta_servico() {
 }
 
 // Token de acesso guardado na pasta segredos enquanto vale (renova 5 min antes).
-function ec_token($conta) {
-  $cache = ec_pasta_segredos() . '/token-firebase.json';
+function ec_token($conta, $escopo = 'https://www.googleapis.com/auth/identitytoolkit') {
+  $cache = ec_pasta_segredos() . '/token-firebase' . (strpos($escopo, 'identitytoolkit') !== false ? '' : '-' . md5($escopo)) . '.json';
   $t = json_decode((string)@file_get_contents($cache), true);
   if (!empty($t['token']) && ($t['ate'] ?? 0) > time() + 300) return $t['token'];
   [$st, $r] = ec_post('https://oauth2.googleapis.com/token', http_build_query([
-    'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => ec_jwt($conta, time())
+    'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => ec_jwt($conta, time(), $escopo)
   ]));
   if ($st !== 200 || empty($r['access_token'])) throw new RuntimeException('token');
   @file_put_contents($cache, json_encode(['token' => $r['access_token'], 'ate' => time() + (int)($r['expires_in'] ?? 3600)]), LOCK_EX);

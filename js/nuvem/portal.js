@@ -2,7 +2,7 @@
 // check-ins e as inscrições dos alunos. Tudo dentro da academia (academias/{id}/...), menos os acessos:
 // acessos/{email} fica na raiz (é por ele que o aluno descobre a academia dele) e leva o academiaId.
 import {
-  doc, getDocs, query, where, collection, writeBatch, onSnapshot, setDoc, serverTimestamp
+  doc, getDoc, getDocs, query, where, collection, writeBatch, onSnapshot, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { caminho, academiaAtual } from "../logica/academia.js";
@@ -114,4 +114,20 @@ export const ouvirPresencasProfessor = cb => onSnapshot(collection(db, ...caminh
 export async function lerAssuntos(deISO, ateISO) {
   const s = await getDocs(query(collection(db, ...caminho("assuntosAula")), where("data", ">=", deISO), where("data", "<=", ateISO)));
   return s.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+// Bot do WhatsApp: a chave (só o hash, o dono grava), o status (o api/bot.php grava) e os pedidos esperando o painel.
+export async function lerBot() {
+  const ler = id => getDoc(doc(db, ...caminho("integracoes"), id)).then(s => (s.exists() ? s.data() : null)).catch(() => null);
+  const [config, status] = await Promise.all([ler("bot"), ler("botStatus")]);
+  return { config, status };
+}
+export const salvarBot = dados => setDoc(doc(db, ...caminho("integracoes"), "bot"), dados);
+export const ouvirPedidosBot = cb => onSnapshot(collection(db, ...caminho("entradaBot")), s => cb(lerPedidos(s)), e => console.error(e));
+export async function apagarPedidosBot(ids) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const lote = writeBatch(db);
+    ids.slice(i, i + 400).forEach(id => lote.delete(doc(db, ...caminho("entradaBot"), id)));
+    await lote.commit();
+  }
 }

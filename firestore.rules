@@ -471,6 +471,22 @@ service cloud.firestore {
     }
     // Avaliação com estrelas do professor (adulto semanal, kids mensal): o professor grava a dele, só de aluno
     // do espelho dele; o aluno (ou a família) lê a própria na hora; o painel copia as mensais dos kids para a ficha.
+    // Bot do WhatsApp (api/bot.php grava com a conta de serviço; o app nunca cria pedido nem status).
+    // integracoes/bot: o dono liga, desliga e troca a chave (só o hash fica guardado). botStatus: só leitura.
+    match /academias/{a}/integracoes/{id} {
+      allow read: if superadmin() || (id == 'bot' && dono(a)) || (id == 'botStatus' && membro(a));
+      allow create, update: if (dono(a) || superadmin()) && id == 'bot'
+        && request.resource.data.keys().hasOnly(['ativo', 'chaveHash', 'chaveFim', 'criadaEm'])
+        && request.resource.data.ativo is bool
+        && request.resource.data.chaveHash is string && request.resource.data.chaveHash.matches('^[0-9a-f]{64}$')
+        && request.resource.data.chaveFim is string && request.resource.data.chaveFim.size() <= 4
+        && request.resource.data.criadaEm is string && request.resource.data.criadaEm.size() <= 30;
+      allow delete: if (dono(a) || superadmin()) && id == 'bot';
+    }
+    // Pedidos do bot esperando o painel juntar em Prospects.
+    match /academias/{a}/entradaBot/{id} {
+      allow read, delete: if membro(a) || superadmin();
+    }
     match /academias/{a}/avaliacoesProfessor/{id} {
       allow read: if membro(a) || superadmin() || (professorDa(a) && resource.data.professorId == meuProfessorId()) || (alunoDa(a) && meuPerfil(resource.data.alunoId));
       allow delete: if membro(a) || superadmin() || (professorDa(a) && resource.data.professorId == meuProfessorId());

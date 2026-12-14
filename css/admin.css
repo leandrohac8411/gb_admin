@@ -1188,3 +1188,12 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 .tag-livre{display:inline-block;align-self:flex-start;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--fg);padding:1px 0 1px 7px;border-left:3px solid var(--mid)}
 .aviso-livre{margin:6px 0 0;font-size:12.5px;color:var(--fg);background:var(--mid-soft);border-left:3px solid var(--mid);border-radius:8px;padding:7px 10px}
 .cfg-posicoes{width:100%;resize:vertical;min-height:150px;line-height:1.5}
+
+/* Configurações › Bot do WhatsApp */
+.cfg-bot{display:flex;flex-direction:column;gap:16px}
+.bot-st{display:inline-flex;align-items:center;gap:6px}
+.bot-st i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.bot-campo{display:flex;gap:8px;align-items:center;margin-top:4px}
+.bot-campo .input{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--soft)}
+.bot-acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.bot-acoes .btn.ghost{margin-left:auto}

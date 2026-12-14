@@ -278,3 +278,19 @@ test("avaliação do professor: ele grava só a dele e só de aluno do espelho d
     assert.match(b, /resource == null \|\| resource\.data\.professorId == meuProfessorId\(\)/);
   }
 });
+
+test("bot do WhatsApp: a chave (só o hash) é do dono; o status e a caixa de entrada só o servidor grava", () => {
+  for (const regras of [fase1, fase2]) {
+    const b = bloco(regras, "academias/{a}/integracoes/{id}");
+    assert.match(b, /allow read: if superadmin\(\) \|\| \(id == 'bot' && dono\(a\)\) \|\| \(id == 'botStatus' && membro\(a\)\);/);
+    assert.match(b, /allow create, update: if \(dono\(a\) \|\| superadmin\(\)\) && id == 'bot'/);
+    assert.match(b, /keys\(\)\.hasOnly\(\['ativo', 'chaveHash', 'chaveFim', 'criadaEm'\]\)/);
+    assert.match(b, /chaveHash is string && request\.resource\.data\.chaveHash\.matches\('\^\[0-9a-f\]\{64\}\$'\)/);
+    assert.match(b, /allow delete: if \(dono\(a\) \|\| superadmin\(\)\) && id == 'bot';/);
+    // Toda gravação pelo app é só no documento 'bot' (o botStatus fica só para o servidor).
+    for (const l of b.split("\n").filter(l => /allow (create|update|delete|write)/.test(l))) assert.match(l, /id == 'bot'/, l);
+    const e = bloco(regras, "academias/{a}/entradaBot/{id}");
+    assert.match(e, /allow read, delete: if membro\(a\) \|\| superadmin\(\);/);
+    assert.doesNotMatch(e, /allow (create|update|write)/);
+  }
+});

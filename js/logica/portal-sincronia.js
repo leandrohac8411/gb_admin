@@ -1,6 +1,7 @@
 // Portal do aluno, lado do painel: depois de salvar e ao abrir, mantém o espelho (acessos, portal,
 // portalGrade e portalAulas = quem participou de cada aula) e junta na lista de presença os check-ins que os alunos fizeram pelo celular.
 // "nuvem" é o js/nuvem/portal.js (injetado para o teste usar um falso).
+import { juntarPedidosBot } from "./bot-whatsapp.js";
 import { juntarAvaliacoesKids } from "./avaliacao-professor.js";
 import { atrasoQueBloqueia } from "./portal-financeiro.js";
 import { espelhoAluno, espelhoGrade, espelhoAulas, mudancasEspelho, podeTerAcesso, acessosPorEmail, emailValido } from "./portal.js";
@@ -125,6 +126,18 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
     },
     emailsEmUso: () => [...recusados],
     // Avaliação mensal dos kids pelo professor: entra na ficha (não apaga: o portal da família lê a mesma).
+    // Bot do WhatsApp: o pedido de experimental vira prospect; o pedido só sai da caixa depois de gravar.
+    ouvirPedidosBot(aoMudar) {
+      if (!nuvem.ouvirPedidosBot) return () => {};
+      let fila = Promise.resolve();
+      return nuvem.ouvirPedidosBot(lista => (fila = fila.catch(() => {}).then(async () => {
+        if (!lista?.length) return;
+        const r = juntarPedidosBot(store.dados, lista, p => store.novoId(p), hoje);
+        const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+        if (ok && r.apagar.length) await nuvem.apagarPedidosBot(r.apagar);
+        if (r.mudou) aoMudar?.();
+      })).catch(e => console.error(e)));
+    },
     ouvirAvaliacoesKids(aoMudar) {
       if (!nuvem.ouvirAvaliacoesKids) return () => {};
       let fila = Promise.resolve();

@@ -12,7 +12,8 @@ import { icone } from "../menu.js";
 import { cabecalho, pessoa, porId, DIAS_CURTOS, aba, daAba, abasCategoria, ligarAbas, etiquetaPrograma } from "./comum.js";
 import { abrirFormAluno } from "./alunos.js";
 import { valorReais, categoriaDoProspect } from "../logica/regras-cadastro.js";
-import { acaoAoSoltar } from "../logica/prospects.js";
+import { acaoAoSoltar, categoriaPelaIdade, turmasParaExperimental } from "../logica/prospects.js";
+import { idadeEm } from "../logica/graduacao.js";
 import { periodoExperimental, DIAS_EXPERIMENTAL } from "../logica/experimental.js";
 import { telWhats, botaoWhats } from "../ui/whats.js";
 import { valorReajustado } from "../logica/familia.js";
@@ -186,24 +187,57 @@ const SEGURAR_MS = 450;
 const ETAPAS = [["novo", "Novos"], ["contato", "Em contato"], ["experimental", "Aula experimental"], ["matriculado", "Matriculados"], ["perdido", "Perdidos"]];
 
 function formProspect(store, pr, pronto) {
-  const p = pr || { nome: "", telefone: "", interesse: "Adulto iniciante", origem: "Instagram", obs: "" };
+  const p = pr || { nome: "", telefone: "", interesse: "Adulto iniciante", origem: "Instagram", obs: "" }, hoje = hojeISO(), d = store.dados;
+  // Aula experimental já no cadastro: o dia e uma das turmas daquele dia na categoria dele (tocar de novo desmarca).
+  let dia = p.experimental?.data || hoje, turmaId = p.experimental?.turmaId || "", categoria = categoriaDoProspect(p, d.turmas);
+  if (!p.categoria && !p.experimental) categoria = categoriaPelaIdade(p.nascimento, hoje) || (/kid|crian|infantil/i.test(p.interesse) ? "kids" : "adulto");
   abrirFolha((el, fechar) => {
+    const idadeTexto = n => { const i = n ? idadeEm(n, hoje) : null; return i == null ? "" : `${i} ano${i === 1 ? "" : "s"}`; };
+    const turmas = () => {
+      const lista = turmasParaExperimental(d.turmas, dia, categoria);
+      if (turmaId && !lista.some(t => t.id === turmaId)) turmaId = "";
+      el.querySelector("#ps-turmas").innerHTML = lista.length ? lista.map(t => `<button type="button" class="chip${t.id === turmaId ? " on" : ""}" data-ps-turma="${esc(t.id)}" aria-pressed="${t.id === turmaId}">${horaTexto(t.horario)} · ${esc(t.programa || "")}</button>`).join("")
+        : `<small class="muted">Sem turma ${categoria === "kids" ? "kids" : "de adulto"} nesse dia.</small>`;
+      el.querySelectorAll("[data-ps-turma]").forEach(b => b.onclick = () => { turmaId = turmaId === b.dataset.psTurma ? "" : b.dataset.psTurma; turmas(); });
+    };
     el.innerHTML = `<h3>${pr ? "Editar prospect" : "Novo prospect"}</h3><form class="campos" novalidate>
       <div class="field cheio"><label for="ps-nome">Nome</label><input class="input" id="ps-nome" value="${esc(p.nome)}"></div>
       <div class="field"><label for="ps-tel">Telefone</label><input class="input" id="ps-tel" inputmode="tel" value="${esc(p.telefone)}"></div>
       <div class="field"><label for="ps-orig">Origem</label><select class="input" id="ps-orig">${opcoes(["Instagram", "Indicação", "Google", "Site", "Passou na porta", "Outro"], p.origem)}</select></div>
+      <div class="field"><label for="ps-nasc">Nascimento <small class="muted" id="ps-idade">${idadeTexto(p.nascimento)}</small></label><input class="input" type="date" id="ps-nasc" max="${hoje}" value="${esc(p.nascimento || "")}"></div>
+      <div class="field"><label for="ps-cat">Categoria</label><select class="input" id="ps-cat">${opcoes([["adulto", "Adulto"], ["kids", "Kids"]], categoria)}</select></div>
       <div class="field cheio"><label for="ps-int">Interesse</label><input class="input" id="ps-int" value="${esc(p.interesse)}"></div>
+      <div class="field cheio"><label for="ps-dia">Aula experimental <small class="muted">(opcional)</small></label><input class="input" type="date" id="ps-dia" value="${dia}">
+        <div class="chips" id="ps-turmas" style="margin-top:8px"></div></div>
       <div class="field cheio"><label for="ps-obs">Observação</label><input class="input" id="ps-obs" value="${esc(p.obs)}"></div>
       <p class="aviso cheio" id="ps-erro" hidden></p>
       <div class="acoes cheio"><button type="button" class="btn ghost" id="ps-x">Cancelar</button><button class="btn">Salvar</button></div></form>`;
     el.querySelector("#ps-x").onclick = fechar;
+    turmas();
+    el.querySelector("#ps-nasc").onchange = e => {
+      const n = dataValida(e.target.value) ? e.target.value : "";
+      el.querySelector("#ps-idade").textContent = idadeTexto(n);
+      const c = categoriaPelaIdade(n, hoje);
+      if (c && c !== categoria) { categoria = c; el.querySelector("#ps-cat").value = c; turmas(); }
+    };
+    el.querySelector("#ps-cat").onchange = e => { categoria = e.target.value; turmas(); };
+    el.querySelector("#ps-dia").onchange = e => { if (dataValida(e.target.value)) { dia = e.target.value; turmas(); } };
     el.querySelector("form").onsubmit = e => {
       e.preventDefault();
       const nome = el.querySelector("#ps-nome").value.trim(), telefone = el.querySelector("#ps-tel").value.trim();
       if (nome.length < 3) return erroEm(el, "#ps-erro", "Escreva o nome.");
       if (telefone.replace(/\D/g, "").length < 8) return erroEm(el, "#ps-erro", "Informe um telefone para contato.");
-      const campos = { nome, telefone, origem: el.querySelector("#ps-orig").value, interesse: el.querySelector("#ps-int").value.trim(), obs: el.querySelector("#ps-obs").value.trim() };
-      if (pr) Object.assign(pr, campos); else store.dados.prospects.unshift({ id: store.novoId("r"), etapa: "novo", criadoEm: hojeISO(), ...campos });
+      const nascimento = el.querySelector("#ps-nasc").value;
+      if (nascimento && (!dataValida(nascimento) || nascimento > hoje)) return erroEm(el, "#ps-erro", "Data de nascimento inválida.");
+      const campos = { nome, telefone, origem: el.querySelector("#ps-orig").value, interesse: el.querySelector("#ps-int").value.trim(), obs: el.querySelector("#ps-obs").value.trim(), categoria };
+      if (nascimento) campos.nascimento = nascimento;
+      // Turma escolhida: a aula experimental fica marcada (e o card vai para "Aula experimental").
+      if (turmaId) campos.experimental = { ...(p.experimental || {}), data: dia, turmaId };
+      const alvo = pr || { id: store.novoId("r"), etapa: "novo", criadoEm: hoje };
+      Object.assign(alvo, campos);
+      if (!nascimento) delete alvo.nascimento;
+      if (turmaId && ["novo", "contato"].includes(alvo.etapa)) alvo.etapa = "experimental";
+      if (!pr) store.dados.prospects.unshift(alvo);
       store.salvar(); fechar(); toast("Prospect salvo"); pronto();
     };
   });
@@ -215,7 +249,7 @@ function agendarExperimental(store, p, pronto) {
   let data = p.experimental?.data && p.experimental.data >= hoje ? p.experimental.data : hoje;
   abrirFolha((el, fechar) => {
     const desenhar = () => {
-      const turmas = d.turmas.filter(t => t.diaSemana === diaSemana(data)).sort((a, b) => a.horario.localeCompare(b.horario));
+      const turmas = turmasParaExperimental(d.turmas, data, p.categoria || categoriaPelaIdade(p.nascimento, hoje));
       el.innerHTML = `<h3>Aula experimental</h3><p class="muted" style="margin:0">${esc(p.nome)} · ${esc(p.interesse)}</p>
         <div class="field"><label for="ex-data">Dia</label><input class="input" type="date" id="ex-data" min="${hoje}" value="${data}"></div>
         <div class="field"><label>Turma</label>${turmas.length ? `<div class="lista">${turmas.map(t => `<button type="button" data-t="${esc(t.id)}" style="text-align:left;width:100%"><span class="hora">${horaTexto(t.horario)}</span><div class="cresce">${etiquetaPrograma(t.programa)}${t.publico ? ` <small>${esc(t.publico)}</small>` : ""}</div><span class="link">Marcar</span></button>`).join("")}</div>`
@@ -244,7 +278,7 @@ export const prospects = {
       `<div class="kpis">${kpi("Em aberto", abertos, "aguardando retorno", "destaque")}${kpi("Aula experimental", d.prospects.filter(p => p.etapa === "experimental").length, "agendadas")}${kpi("Novos no mês", novosMes, `chegaram em ${nomeMes(Number(hoje.slice(5, 7)))}`)}${kpi("Conversão", `${taxa}%`, "dos que fecharam, matricularam")}</div>
       <div class="funil">${ETAPAS.map(([id, nome], i) => { const l = d.prospects.filter(p => p.etapa === id);
         return `<div class="etapa${etapasAbertas.has(id) ? " aberta" : ""}" data-etapa="${id}"><h4 role="button" tabindex="0" aria-expanded="${etapasAbertas.has(id)}">${nome} <span>${l.length}</span></h4>${l.map(p => `<div class="card prospect" data-card="${esc(p.id)}" draggable="${id === "matriculado" ? "false" : "true"}">
-          <b>${esc(p.nome)}</b><small>${esc(p.interesse)} · ${esc(p.origem)}</small><small>${telWhats(p.telefone)} · há ${diasEntre(p.criadoEm, hoje)} dia${diasEntre(p.criadoEm, hoje) === 1 ? "" : "s"}</small>
+          <b>${esc(p.nome)}</b><small>${categoriaDoProspect(p, d.turmas) === "kids" ? "Kids" : "Adulto"}${p.nascimento ? ` · ${idadeEm(p.nascimento, hoje)} anos` : ""} · ${esc(p.interesse)} · ${esc(p.origem)}</small><small>${telWhats(p.telefone)} · há ${diasEntre(p.criadoEm, hoje)} dia${diasEntre(p.criadoEm, hoje) === 1 ? "" : "s"}</small>
           ${p.obs ? `<small class="obs">${esc(p.obs)}</small>` : ""}
           ${id === "experimental" ? (() => { const per = periodoExperimental(p, d.convidados, hoje), t = d.turmas.find(x => x.id === p.experimental?.turmaId);
             // 14 dias corridos da primeira aula: quantas fez e em que dia está; depois disso, encerrado.
@@ -260,8 +294,8 @@ export const prospects = {
     el.querySelector("#novo").onclick = () => formProspect(store, null, ctx.redesenhar);
     el.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => formProspect(store, d.prospects.find(p => p.id === b.dataset.editar), ctx.redesenhar));
     const matricular = p => abrirFormAluno(store, null, a => { p.etapa = "matriculado"; p.alunoId = a.id; store.salvar(); ctx.ir(`aluno/${a.id}`); }, categoriaDoProspect(p, d.turmas) === "kids"
-      ? { nome: p.nome, categoria: "kids", responsavel: { telefone: p.telefone } }
-      : { nome: p.nome, telefone: p.telefone, categoria: "adulto" });
+      ? { nome: p.nome, categoria: "kids", responsavel: { telefone: p.telefone }, ...(p.nascimento ? { nascimento: p.nascimento } : {}) }
+      : { nome: p.nome, telefone: p.telefone, categoria: "adulto", ...(p.nascimento ? { nascimento: p.nascimento } : {}) });
     el.querySelectorAll("[data-mover]").forEach(b => b.onclick = () => {
       const p = d.prospects.find(x => x.id === b.dataset.mover);
       if (b.dataset.para === "experimental") return agendarExperimental(store, p, ctx.redesenhar);

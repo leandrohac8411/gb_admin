@@ -26,8 +26,9 @@ export function outroContato(f) {
   return c;
 }
 
-// Prospect vira aluno na categoria da turma onde fez a aula experimental.
+// Prospect vira aluno na categoria escolhida no cadastro ou, sem ela, na da turma da aula experimental.
 export function categoriaDoProspect(p, turmas) {
+  if (p?.categoria === "kids" || p?.categoria === "adulto") return p.categoria;
   const t = (turmas || []).find(x => x.id === p?.experimental?.turmaId);
   return t?.categoria === "kids" ? "kids" : "adulto";
 }

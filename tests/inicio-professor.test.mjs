@@ -80,13 +80,36 @@ test("na hora da aula: de 15 min antes até o fim (duração da turma, 60 min se
   assert.equal(naHoraDaAula(a, HOJE, "20:30"), false);
   assert.equal(naHoraDaAula({ ...a, turma: {} }, HOJE, "20:00"), false);
   assert.equal(naHoraDaAula(a, "2026-12-09", "19:00"), false);
-  const s = await readFile(new URL("../js/professor/telas/comum.js", import.meta.url), "utf8");
-  assert.match(s, /Iniciar aula/);
+  const s = await readFile(new URL("../js/professor/telas/inicio.js", import.meta.url), "utf8");
+  assert.match(s, /naHora \? "Iniciar aula" : "Abrir aula"/);
 });
 
-test("todos os cards do dia têm Abrir aula e o cronômetro, travado fora da hora da aula", async () => {
-  const s = await readFile(new URL("../js/professor/telas/comum.js", import.meta.url), "utf8");
-  assert.match(s, /aria-disabled="true"/);
-  assert.doesNotMatch(s, /"Depois"/);
-  assert.doesNotMatch(s, /destaque \? `<div class="pp-acoes">/);
+test("o cartão da próxima aula diz quando é (agora, hoje, amanhã ou em N dias); o cronômetro da aula fica na tela da aula", async () => {
+  const s = await readFile(new URL("../js/professor/telas/inicio.js", import.meta.url), "utf8");
+  for (const t of ["Aula sua · agora", "Aula sua · hoje", "Amanhã", "em ${dias} dias"]) assert.ok(s.includes(t), t);
+  assert.doesNotMatch(s, /#cronometro\//);
+});
+
+test("Início enxuto: a próxima aula em vermelho, as outras do dia em linha e os outros itens em cartões quadrados", async () => {
+  const s = await readFile(new URL("../js/professor/telas/inicio.js", import.meta.url), "utf8");
+  assert.match(s, /class="prog pp-hoje-hero"/);
+  assert.match(s, /class="pp-hoje-linha/);
+  assert.match(s, /class="pp-quadros"/);
+  for (const t of ['data-q="semana"', 'data-q="avaliar"', 'data-q="pendencias"', 'data-q="abertas"', "Iniciar aula", "Cronômetro livre"]) assert.ok(s.includes(t), t);
+  // Pendências e aulas em aberto abrem numa folha (a lista comprida saiu do Início).
+  assert.match(s, /abrirFolha\(/);
+  assert.match(s, /pegarAula\(ctx, abertas\[/);
+  const css = await readFile(new URL("../css/professor.css", import.meta.url), "utf8");
+  assert.match(css, /\.pp-quadros\{display:grid;grid-template-columns:1fr 1fr/);
+  assert.match(css, /aspect-ratio:1\/1/);
+});
+
+test("durante a aula ela continua sendo a próxima (cartão vermelho); passa quando termina", async () => {
+  const { resumoDoInicio } = await import("../js/logica/portal-professor.js");
+  const a19 = { id: "t1_" + HOJE, turmaId: "t1", data: HOJE, horario: "19:00", turma: { duracaoMin: 60 } };
+  const a20 = { id: "t2_" + HOJE, turmaId: "t2", data: HOJE, horario: "20:00", turma: { duracaoMin: 60 } };
+  const e = { minhasAulas: [a19, a20], aulasPassadas: [], abertas: [], presentes: () => [], espelho: {} };
+  assert.equal(resumoDoInicio(e, HOJE, "19:30").proxima.id, a19.id);
+  assert.equal(resumoDoInicio(e, HOJE, "20:00").proxima.id, a20.id);
+  assert.deepEqual(resumoDoInicio(e, HOJE, "20:00").hoje.map(x => x.passou), [true, false]);
 });

@@ -48,7 +48,7 @@ test("tela: faixa da semana, cards do Início e o texto das avaliações", async
   // A Agenda é para consultar e se programar: sem cronômetro e sem os botões do card do Início.
   assert.doesNotMatch(s, /cronometro|Cronômetro|cardDaAula/);
   const ini = await readFile(new URL("../js/professor/telas/inicio.js", import.meta.url), "utf8");
-  assert.match(ini, /cardDaAula/);
+  assert.match(ini, /heroDaProxima\(/);
 });
 
 test("agenda: aula que ainda vai acontecer tem Opções (editar, assunto extra, passar), a mesma folha da tela da aula", async () => {

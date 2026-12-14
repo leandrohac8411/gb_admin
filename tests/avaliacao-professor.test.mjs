@@ -75,7 +75,7 @@ test("telas: professor avalia (Semana | Mês), aluno vê em Evolução › Profe
   const av = await ler("js/professor/telas/avaliar.js");
   for (const t of ["Comportamento no tatame", "Treino", "salvarAvaliacao", "avaliacaoValida", "#avaliar/mes", "#avaliar/semana"]) assert.ok(av.includes(t), t);
   assert.match(await ler("js/professor/app.js"), /"avaliar"\]/);
-  assert.match(await ler("js/professor/telas/inicio.js"), /href="#avaliar\/semana"/);
+  assert.match(await ler("js/professor/telas/inicio.js"), /irPara\("avaliar", "semana"\)/);
   assert.match(await ler("js/professor/nuvem.js"), /export const salvarAvaliacao = v =>/);
   assert.match(await ler("js/aluno/nuvem.js"), /export const ouvirAvaliacoesProfessor = \(alunoId, cb, erro\) =>/);
   assert.match(await ler("js/aluno/estado.js"), /ouvirAvaliacoesProfessor\(acesso\.alunoId/);

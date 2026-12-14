@@ -1,7 +1,6 @@
 // Pedaços usados nas telas do /professor: tema da aula (grade GB), cartão da aula, passar/pegar aula e assunto extra.
 import { temaDaAula } from "../../logica/tema.js";
 import { secoesDaAula } from "../../logica/folha.js";
-import { naHoraDaAula } from "../../logica/portal-professor.js";
 import { esc, abrirFolha, perguntar, toast, dataCurta, horaTexto, temaCurto, posicaoDoTema } from "../../aluno/ui/util.js";
 
 export const ETIQUETAS = { primeira: "Primeira aula", graduar: "Pronto p/ graduar", sumido: "Sumido", aniversario: "Aniversário" };
@@ -51,22 +50,6 @@ export function tituloDaAula(e, a) {
 }
 
 export const agoraHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-
-// Card da aula (Início e Agenda): "Aula" + horário grande, programa, título, e Abrir aula / Cronômetro.
-// Na hora da aula (15 min antes até o fim) vira "Iniciar aula" e libera o cronômetro; fora disso ele fica cinza.
-// destaque: horário em vermelho (a próxima). passou: texto apagado. info: linha extra (presentes, avaliações).
-export function cardDaAula(e, a, { hoje, agora, destaque = false, passou = false, info = "", rotulo = "" }) {
-  const link = `#aula/${encodeURIComponent(a.turmaId)}/${a.data}`, naHora = naHoraDaAula(a, hoje, agora), assunto = e.assunto(a.id);
-  return `<section class="card pp-vem${destaque ? " on" : ""}${passou ? " passou" : ""}">
-      <a class="pp-vem-topo" href="${link}">
-        <span class="pp-vem-hora"><small>${esc(rotulo || (a.data === hoje ? "Aula" : dataCurta(a.data)))}</small><b>${horaTexto(a.horario)}</b></span>
-        <span class="pp-vem-tit"><span class="pp-prog ${a.categoria === "kids" ? "kids" : ""}">${esc(programaTexto(a.programa))}</span><b>${esc(tituloDaAula(e, a))}</b>${assunto ? `<small>Assunto extra: ${esc(assunto)}</small>` : ""}${info ? `<small>${info}</small>` : ""}</span>
-      </a>
-      <div class="pp-acoes"><a class="btn" href="${link}">${naHora ? "Iniciar aula" : "Abrir aula"}</a>${naHora
-        ? `<a class="btn ghost" href="#cronometro/${encodeURIComponent(a.turmaId)}/${a.data}">Cronômetro</a>`
-        : '<span class="btn ghost pp-off" aria-disabled="true" title="Libera no horário da aula">Cronômetro</span>'}</div>
-    </section>`;
-}
 
 // Opções de uma aula para organizar (Agenda e tela da aula): editar o conteúdo, assunto extra e passar.
 export function opcoesDaAula(ctx, aula) {

@@ -64,7 +64,10 @@ export function montarEstadoProfessor({ equipe, espelho, trocas = [], assuntos =
 // Início do professor: aulas de hoje (com a que já passou marcada), a próxima, a semana (segunda a domingo)
 // em números, aulas dos últimos 7 dias sem nenhuma presença (até 3) e avaliações novas da turma (até 2).
 export function resumoDoInicio(e, hojeISO, agoraHHMM = "00:00") {
-  const hoje = e.minhasAulas.filter(a => a.data === hojeISO).map(aula => ({ aula, passou: String(aula.horario) < agoraHHMM }));
+  // Passou = já terminou (início + duração): durante a aula ela continua sendo a próxima (o cartão vermelho).
+  const min = hm => { const [h, m] = String(hm).split(":").map(Number); return h * 60 + (m || 0); };
+  const hoje = e.minhasAulas.filter(a => a.data === hojeISO)
+    .map(aula => ({ aula, passou: min(aula.horario) + (Number(aula.turma?.duracaoMin) || 60) <= min(agoraHHMM) }));
   const proxima = hoje.find(x => !x.passou)?.aula || e.minhasAulas.find(a => a.data > hojeISO) || hoje[hoje.length - 1]?.aula || null;
   const seg = segundaDaSemana(hojeISO), dom = somarDias(seg, 6);
   const passadasSemana = e.aulasPassadas.filter(a => a.data >= seg).length;

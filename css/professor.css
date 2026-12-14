@@ -446,3 +446,5 @@ a.pp-linha{color:inherit;text-decoration:none}
 .pp-livre-escuro{margin-top:10px;background:var(--fg);color:#fff;border-color:var(--fg)}
 .pp-livre-escuro small{color:rgba(255,255,255,.7)}
 .pp-livre-escuro svg{stroke:#fff}
+.pp-foto-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pp-foto-bts .btn{padding-left:8px;padding-right:8px;font-size:14px}

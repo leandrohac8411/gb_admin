@@ -119,3 +119,12 @@ test("aula iniciada: Iniciar aula no horário, relógio do que já passou, lutas
   assert.match(n, /export const ouvirCheckinsDaAula = \(turmaId, data, cb, erro\) =>/);
   assert.match(n, /caminho\("checkinsAluno"\)/);
 });
+
+test("foto da aula: tirar na hora ou escolher da galeria (foto que alguém mandou)", async () => {
+  const s = await readFile(new URL("../js/professor/telas/aula.js", import.meta.url), "utf8");
+  assert.ok(s.includes("Escolher da galeria"), "botão da galeria");
+  // Um campo com câmera (capture) e outro sem, nos dois lugares da foto (tela da aula e aula iniciada).
+  assert.equal((s.match(/capture="environment"/g) || []).length, 1, "a câmera sai de um só lugar (botoesFoto)");
+  assert.match(s, /function botoesFoto\(/);
+  assert.equal((s.match(/botoesFoto\(/g) || []).length, 3);
+});

@@ -96,6 +96,19 @@ async function analisarFoto(ctx, aula, arq, { depois = () => {}, fechou = () => 
   abrirAnalise(fonte, aula.turma, aula.data, analise, fechou, { guardar, aoGuardar: depois });
 }
 const prepararRostos = () => import("../../rostos.js").then(m => m.prepararReconhecimento()).catch(() => {});
+const GALERIA = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-7 8"/></svg>';
+// Foto da aula: tirar na hora (câmera) ou escolher da galeria (foto do próprio celular ou que alguém mandou).
+function botoesFoto(texto, ghost) {
+  return `<div class="pp-foto-bts"><label class="btn${ghost ? " ghost" : ""} pp-camera">${CAMERA}<span>${texto}</span><input type="file" accept="image/*" capture="environment" class="pp-arq" hidden></label>
+    <label class="btn ghost pp-camera">${GALERIA}<span>Escolher da galeria</span><input type="file" accept="image/*" class="pp-arq" hidden></label></div>`;
+}
+function ligarFoto(raiz, aoEscolher) {
+  import("../../rostos.js").then(m => m.prepararSeJaUsado()).catch(() => {});
+  raiz.querySelectorAll(".pp-arq").forEach(i => {
+    i.onclick = prepararRostos;
+    i.onchange = ev => { const arq = ev.target.files?.[0]; ev.target.value = ""; aoEscolher(arq); };
+  });
+}
 
 // Aula iniciada: o relógio do que já passou (início e término), as lutas no cronômetro, a chamada por toque com
 // quem fez check-in já marcado, a foto da turma e Finalizar aula (resumo + envio). Conteúdo fica em Opções.
@@ -125,7 +138,7 @@ function montarAndamento(el, ctx, aula, salva) {
     </section>
     <a class="btn pp-lutas" href="#cronometro/${encodeURIComponent(aula.turmaId)}/${aula.data}/lutas">Começar as lutas</a>
     <div class="pp-cham-cab"><h3 class="pp-sec">Chamada</h3><span id="pp-conta"></span></div>
-    <label class="btn ghost pp-camera pp-foto-turma">${CAMERA}<span>Tirar a foto da turma</span><input type="file" accept="image/*" capture="environment" id="pp-arq" hidden></label>
+    ${botoesFoto("Tirar a foto da turma", true)}
     <input class="pp-busca" id="pp-busca" type="search" placeholder="Buscar aluno" autocomplete="off" aria-label="Buscar aluno pelo nome">
     <div class="pp-lista" id="pp-cham"></div>
     <p class="muted pp-vazio" id="pp-cham-vazio" hidden></p>
@@ -145,13 +158,8 @@ function montarAndamento(el, ctx, aula, salva) {
     guardar(); pintar();
   });
   el.querySelector("#pp-busca").addEventListener("input", ev => { termo = ev.target.value; pintar(); });
-  const $arq = el.querySelector("#pp-arq");
-  import("../../rostos.js").then(m => m.prepararSeJaUsado()).catch(() => {});
-  $arq.onclick = prepararRostos;
-  $arq.onchange = ev => {
-    const arq = ev.target.files?.[0]; ev.target.value = "";
-    analisarFoto(ctx, aula, arq, { fechou: () => ctx.irPara("aula", aula.turmaId, aula.data) });
-  };
+  ligarFoto(el, arq => analisarFoto(ctx, aula, arq, { fechou: () => ctx.irPara("aula", aula.turmaId, aula.data) }));
+
   // Check-ins ao vivo; sem a regra publicada (ou sem rede) a chamada segue sem eles.
   let parar = () => {};
   try {
@@ -281,15 +289,9 @@ export default {
     const $foto = el.querySelector("#pp-foto");
     if (!$foto) return () => { vivo = false; };
     const semFoto = () => {
-      $foto.innerHTML = `<b>Foto da aula</b><p class="muted" style="margin:0">Tire a foto da turma: o app reconhece os rostos, você confere e a presença vai para a academia.</p>
-        <label class="btn pp-camera">${CAMERA}<span>Tirar a foto</span><input type="file" accept="image/*" capture="environment" id="pp-arq" hidden></label>`;
-      // Modelo de rosto: já prepara ao abrir (se o aparelho já baixou) e no toque em "Tirar a foto".
-      import("../../rostos.js").then(m => m.prepararSeJaUsado()).catch(() => {});
-      $foto.querySelector("#pp-arq").onclick = prepararRostos;
-      $foto.querySelector("#pp-arq").onchange = ev => {
-        const arq = ev.target.files?.[0]; ev.target.value = "";
-        analisarFoto(ctx, aula, arq, { depois: reg => { if (vivo) comFoto(reg.foto); } });
-      };
+      $foto.innerHTML = `<b>Foto da aula</b><p class="muted" style="margin:0">Tire a foto da turma ou escolha uma da galeria: o app reconhece os rostos, você confere e a presença vai para a academia.</p>
+        ${botoesFoto("Tirar a foto", false)}`;
+      ligarFoto($foto, arq => analisarFoto(ctx, aula, arq, { depois: reg => { if (vivo) comFoto(reg.foto); } }));
     };
     const comFoto = foto => {
       const segura = fotoSegura(foto);

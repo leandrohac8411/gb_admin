@@ -229,3 +229,13 @@ test("regras sem as coleções novas (deploy pendente): o espelho do aluno conti
   await c.s.aoAbrir();
   assert.equal(da(c.gravados, "portal").length, 1);
 });
+
+test("rostos ainda chegando: o espelho espera (senão a foto do aluno sumiria do portal) e grava quando chegam", async () => {
+  const c = cenario();
+  c.store.rostosProntos = false;
+  await c.s.aposSalvar();
+  assert.equal(c.gravados.length, 0);
+  c.store.rostosProntos = true;
+  await c.s.aposSalvar();
+  assert.ok(da(c.gravados, "portal").length);
+});

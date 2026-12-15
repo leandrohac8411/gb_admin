@@ -157,6 +157,7 @@ export default {
         analise = (await comprimirImagem(arq, 2560, 3_000_000)).dados;
         foto = guardaFoto ? (await comprimirImagem(arq, 1280, 220 * 1024)).dados : null;
       } catch { toast("Não deu para ler essa imagem"); return; }
+      await store.rostosCarregados; // painel recém-aberto: os rostos podem ainda estar chegando
       if (naNuvem) { abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar, { guardar: foto, aoGuardar: aoGuardarNuvem }); return; }
       if (!foto) { abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar); return; }
       const antiga = d.fotosAula.find(x => x.turmaId === turma.id && x.data === data);
@@ -168,8 +169,9 @@ export default {
         ctx.redesenhar();
       } else { ctx.redesenhar(); abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar); }
     });
-    el.querySelector("#foto-analisar")?.addEventListener("click", () => {
+    el.querySelector("#foto-analisar")?.addEventListener("click", async () => {
       const f = fotoAtual();
+      await store.rostosCarregados;
       if (f) abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, f.foto, ctx.redesenhar);
     });
     el.querySelector("#foto-leg")?.addEventListener("change", e => {

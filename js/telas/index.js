@@ -161,7 +161,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   // 15 minutos sem uso: a sessão cai (ninguém mexe num painel esquecido aberto).
   const vigia = vigiarInatividade({ aoExpirar: () => {
     try { sessionStorage.setItem(CHAVE_INATIVO, "1"); } catch { /* segue */ }
-    fb.sairELimpar();
+    fb.sairMantendoCopia();
   } });
   if (vigia.verificar()) return;
   for (const ev of ["pointerdown", "keydown", "touchstart", "wheel"]) addEventListener(ev, vigia.marcar, { capture: true, passive: true });
@@ -200,11 +200,20 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   const sincronia = criarSincronia(store, { haFolhaAberta, desenhar: () => store.pronto && redesenhar(), mudou: ctl.mudou,
     // A configuração pode mudar em outro aparelho: as regras de graduação acompanham.
     aplicar: leitura => { ctl.aplicar(leitura); aplicarRegras(store.dados.config.regras, store.dados.config.regrasKids); } });
-  let primeira;
+  let primeira, rostosOk;
   const pronta = new Promise(ok => { primeira = ok; });
+  // Rostos chegam depois da tela: a foto da turma espera por eles (store.rostosCarregados).
+  store.rostosProntos = false;
+  store.rostosCarregados = new Promise(ok => { rostosOk = ok; });
   // Leitura sem o painel/meta é do cache ainda vazio: espera a do servidor.
   // Mudança vinda do banco (outro aparelho, rosto novo): o espelho do portal também acompanha (só grava o que mudou).
-  ouvirPainel(leitura => { if (!leitura.docs.meta) return; sincronia.receber(leitura); if (store.base) primeira(); store.portal?.aposSalvar().catch(e => console.error(e)); },
+  ouvirPainel(leitura => {
+    if (!leitura.docs.meta) return;
+    sincronia.receber(leitura);
+    if (store.base) primeira();
+    if (leitura.rostosProntos && !store.rostosProntos) { store.rostosProntos = true; rostosOk(); }
+    store.portal?.aposSalvar().catch(e => console.error(e));
+  },
     // Leitura recusada (academia suspensa com o painel aberto): mesma conferência da gravação.
     e => conferirSuspensa(e).catch(err => { if (!suspensa) falhaBanco(err); }));
   await pronta;

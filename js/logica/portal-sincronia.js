@@ -50,6 +50,8 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
   // Uma gravação por vez; a memória só muda depois que o banco confirmou.
   // Uma falha não trava as próximas: a memória não mudou, então a próxima vez tenta de novo.
   const sincronizar = () => (fila = fila.catch(() => {}).then(async () => {
+    // Rostos ainda chegando: espera (a foto do aluno no portal vem deles). O painel chama de novo quando chegam.
+    if (store.rostosProntos === false) return;
     const novos = calcular();
     for (const colecao of ["portalGrade", "acessos", "portal", "portalAulas", "portalEquipe", "acessosEquipe", "portalProfessor"]) {
       const m = mudancasEspelho(memoria[colecao], novos[colecao]);

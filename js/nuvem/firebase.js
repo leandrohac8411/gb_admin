@@ -24,7 +24,12 @@ export const db = app ? initializeFirestore(app, {
 
 export const entrar = (email, senha) => signInWithEmailAndPassword(auth, email.trim().toLowerCase(), senha);
 export const sair = () => signOut(auth);
-// Sair de verdade: além de deslogar, apaga a cópia dos dados guardada no aparelho.
+// Saída por inatividade: desloga mas mantém a cópia do aparelho, para a próxima entrada abrir na hora.
+export async function sairMantendoCopia() {
+  await signOut(auth);
+  location.replace(location.pathname);
+}
+// Sair de verdade (botão Sair): além de deslogar, apaga a cópia dos dados guardada no aparelho.
 export async function sairELimpar() {
   await signOut(auth);
   try { await terminate(db); await clearIndexedDbPersistence(db); } catch { /* segue mesmo assim */ }

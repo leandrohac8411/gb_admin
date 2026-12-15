@@ -13,9 +13,11 @@ import { aprendizadosDaFoto } from "../logica/fonte-foto.js";
 import { chaveNome } from "../logica/convidados.js";
 import { pessoa, porId } from "../telas/comum.js";
 
-export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null, aoGuardar = null } = {}) {
-  const cadastrados = cadastradosDe(fonte);
-  const reconhecendo = cadastrados.length > 0;
+// esperar/refazer: painel recém-aberto, rostos ainda chegando. A folha abre na hora (foto + animação) e a análise
+// começa quando eles chegam; refazer() devolve a fonte com os rostos.
+export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null, aoGuardar = null, esperar = null, refazer = null } = {}) {
+  let cadastrados = cadastradosDe(fonte);
+  let reconhecendo = cadastrados.length > 0, carregandoRostos = !!esperar;
   let rostos = null, erro = null, pessoas = 0, pessoasDigitadas = false, professorNaFoto = true, marcas = null, escolhas = null, marcasMostradas = false, guardarFoto = true;
   const extras = []; // convidados sem rosto na foto (só o nome)
   const alunosPorId = porId(fonte.alunos);
@@ -66,7 +68,7 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
         <div class="analise-foto"><span class="af-quadro${!rostos && !erro ? " lendo" : ""}"><img src="${esc(foto)}" alt="Foto da aula">
           ${rostos ? `<svg class="af-marcas${marcasMostradas ? "" : " surgindo"}" viewBox="0 0 ${rostos.largura} ${rostos.altura}" preserveAspectRatio="none" aria-hidden="true">${rostos.rostos.map((r, i) =>
             `<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" rx="${(r.w * 0.12).toFixed(1)}" style="animation-delay:${i * 90}ms"/>`).join("")}</svg>` : ""}
-          ${!rostos && !erro ? `<div class="analise-carregando">${reconhecendo ? "Reconhecendo os rostos…" : "Procurando rostos na foto…"}</div>` : ""}</span></div>
+          ${!rostos && !erro ? `<div class="analise-carregando">${carregandoRostos ? "Carregando os rostos da academia…" : reconhecendo ? "Reconhecendo os rostos…" : "Procurando rostos na foto…"}</div>` : ""}</span></div>
         ${erro ? `<p class="aviso" style="margin:0">Não consegui analisar a foto (${esc(erro)}). Informe abaixo quantos alunos aparecem.</p>`
           : rostos ? `<p style="margin:0"><b>Encontrei ${rostos.rostos.length} rosto${rostos.rostos.length === 1 ? "" : "s"}</b> na foto.</p>` : ""}
         <datalist id="af-conv-nomes">${nomesSugeridos.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
@@ -180,6 +182,14 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
     const quadro = el.querySelector(".af-quadro img");
     Promise.resolve(quadro?.decode?.()).catch(() => {})
       .then(() => new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 50))))
+      .then(() => esperar)
+      .then(() => {
+        if (!carregandoRostos) return;
+        carregandoRostos = false;
+        if (refazer) { fonte = refazer(); cadastrados = cadastradosDe(fonte); reconhecendo = cadastrados.length > 0; }
+        if (el.isConnected) desenhar();
+        return new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 50)));
+      })
       .then(() => (reconhecendo ? descreverRostos(foto) : detectarRostos(foto))).then(r => {
       rostos = r;
       if (reconhecendo && r.rostos.length) {

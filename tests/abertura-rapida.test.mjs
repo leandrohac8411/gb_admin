@@ -10,9 +10,14 @@ test("ouvirPainel entrega os dados sem esperar os rostos e avisa quando os rosto
   const idx = await ler("js/telas/index.js");
   assert.match(idx, /store\.rostosProntos = false/);
   assert.match(idx, /if \(leitura\.rostosProntos && !store\.rostosProntos\) \{ store\.rostosProntos = true; rostosOk\(\); \}/);
-  // A foto da turma no painel espera os rostos antes de reconhecer.
+  // A foto da turma no painel abre a análise na hora e espera os rostos lá dentro, com aviso e animação.
   const ck = await ler("js/telas/checkins.js");
-  assert.equal((ck.match(/await store\.rostosCarregados/g) || []).length, 2);
+  assert.doesNotMatch(ck, /await store\.rostosCarregados/);
+  assert.equal((ck.match(/esperaRostos\(\)/g) || []).length, 4);
+  const af = await ler("js/ui/analise-foto.js");
+  assert.match(af, /esperar = null, refazer = null/);
+  assert.match(af, /Carregando os rostos da academia…/);
+  assert.match(af, /\.then\(\(\) => esperar\)/);
 });
 
 test("sair por inatividade mantém a cópia do aparelho; o botão Sair continua apagando", async () => {

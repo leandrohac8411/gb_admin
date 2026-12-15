@@ -145,6 +145,8 @@ export default {
     const aoGuardarNuvem = registro => { fotosNuvem.set(data, [...(fotosNuvem.get(data) || []).filter(x => x.id !== registro.id), registro]); ctx.redesenhar(); };
     // Modelo de rosto: já prepara ao abrir (se o aparelho já baixou) e no toque na foto.
     prepararSeJaUsado();
+    // Painel recém-aberto: os rostos podem ainda estar chegando. A análise abre na hora e espera por eles lá dentro.
+    const esperaRostos = () => (store.rostosProntos === false ? { esperar: store.rostosCarregados, refazer: () => fonteDoPainel(store, turma, data, hojeISO()) } : {});
     el.querySelector("#foto-arq")?.addEventListener("click", () => prepararReconhecimento());
     el.querySelector("#foto-arq")?.addEventListener("change", async e => {
       const arq = e.target.files?.[0]; e.target.value = "";
@@ -157,9 +159,8 @@ export default {
         analise = (await comprimirImagem(arq, 2560, 3_000_000)).dados;
         foto = guardaFoto ? (await comprimirImagem(arq, 1280, 220 * 1024)).dados : null;
       } catch { toast("Não deu para ler essa imagem"); return; }
-      await store.rostosCarregados; // painel recém-aberto: os rostos podem ainda estar chegando
-      if (naNuvem) { abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar, { guardar: foto, aoGuardar: aoGuardarNuvem }); return; }
-      if (!foto) { abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar); return; }
+      if (naNuvem) { abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar, { guardar: foto, aoGuardar: aoGuardarNuvem, ...esperaRostos() }); return; }
+      if (!foto) { abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar, esperaRostos()); return; }
       const antiga = d.fotosAula.find(x => x.turmaId === turma.id && x.data === data);
       const nova = { id: store.novoId("fa"), turmaId: turma.id, data, foto, legenda: antiga?.legenda || "", professorId: turma.professorId };
       d.fotosAula = d.fotosAula.filter(x => x !== antiga).concat(nova);
@@ -167,12 +168,11 @@ export default {
         d.fotosAula = d.fotosAula.filter(x => x !== nova).concat(antiga ? [antiga] : []);
         toast("Sem espaço no navegador para mais fotos. Remova fotos antigas.");
         ctx.redesenhar();
-      } else { ctx.redesenhar(); abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar); }
+      } else { ctx.redesenhar(); abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, analise, ctx.redesenhar, { ...esperaRostos() }); }
     });
-    el.querySelector("#foto-analisar")?.addEventListener("click", async () => {
+    el.querySelector("#foto-analisar")?.addEventListener("click", () => {
       const f = fotoAtual();
-      await store.rostosCarregados;
-      if (f) abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, f.foto, ctx.redesenhar);
+      if (f) abrirAnalise(fonteDoPainel(store, turma, data, hojeISO()), turma, data, f.foto, ctx.redesenhar, { ...esperaRostos() });
     });
     el.querySelector("#foto-leg")?.addEventListener("change", e => {
       const f = fotoAtual();

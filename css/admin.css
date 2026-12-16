@@ -1207,3 +1207,7 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 .nf-ok .cresce>b{color:var(--muted2)}
 .nf-num{color:var(--good)}
 @media (max-width:640px){.nf-lista>div{flex-wrap:wrap}.nf-lista .cresce{flex:1 1 100%}.nf-acoes{flex:1 1 100%;justify-content:stretch}.nf-acoes .btn{flex:1}}
+/* iPhone: campo de data tem largura mínima própria e passava da coluna (e ficava mais alto vazio). */
+.field{min-width:0}
+input[type="date"].input,input[type="time"].input,input[type="datetime-local"].input,input[type="month"].input{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:42px;line-height:20px;text-align:left}
+input.input::-webkit-date-and-time-value{text-align:left;margin:0}

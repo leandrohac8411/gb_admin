@@ -25,7 +25,7 @@ test("celular: matriz na largura do cartão", () => {
 });
 
 test("admin.css com versão nova", () => {
-  assert.ok(readFileSync("index.html", "utf8").includes("admin.css?v=20261216a"));
+  assert.ok(readFileSync("index.html", "utf8").includes("admin.css?v=20261216b"));
 });
 
 test("botões nas cores da Gracie Barra: Editar azul, Desativar vermelho, Ativar verde", () => {
@@ -67,4 +67,11 @@ test("matriz no celular: nomes dos perfis na vertical (nunca se sobrepõem) e t�
 test("asterisco: ADMINISTRADOR* na matriz remete à nota '* Administrador tem acesso total'", () => {
   assert.ok(tela.includes('<small>* Administrador tem acesso total</small>'));
   assert.ok(tela.includes('<span>${esc(p.nome)}${p.id === "admin" ? "*" : ""}</span>'));
+});
+
+test("iPhone: campo de data não passa da coluna", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../css/admin.css", import.meta.url), "utf8");
+  assert.match(css, /input\[type="date"\]\.input[^{]*\{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%/);
+  assert.match(css, /\.field\{min-width:0\}/);
 });

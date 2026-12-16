@@ -16,6 +16,10 @@ import { salvarComAviso } from "../logica/mesclar.js";
 import { professorTreina } from "../logica/professor-aluno.js";
 import { valorReais } from "../logica/regras-cadastro.js";
 import { emailValido } from "../logica/portal.js";
+
+// O banco recusou gravar o acesso (o e-mail já é de outra conta/academia no BJJ Core): sem isso o professor não entra.
+const EM_USO_PROF = "O banco recusou esse e-mail no portal do professor: ele já está em uso em outra conta do BJJ Core. Use outro e-mail.";
+const emailRecusado = (store, email) => !!email && !!store.portal?.emailsEmUso?.().includes(emailValido(email));
 import { excluirProfessor } from "../logica/escala.js";
 import { presencasQueContam } from "../logica/aula-livre.js";
 
@@ -111,6 +115,8 @@ function formProfessor(store, prof, pronto) {
       const ficha = professorTreina(store.dados, alvo, el.querySelector("#pr-treina").checked, { hoje: hojeISO(), novoId: px => store.novoId(px), real: store.modo === "painel" });
       const gravou = store.salvar(); fechar();
       toast(ficha.criado ? `${prof ? "Professor salvo" : "Professor cadastrado"} · ficha de aluno criada` : prof ? "Professor salvo" : "Professor cadastrado"); pronto();
+      // Quando o espelho terminar: se o banco recusou o e-mail, avisa e a ficha mostra "e-mail recusado".
+      if (email && gravou !== false) store.espelhando?.then(() => { if (store.portal?.emailsEmUso?.().includes(email)) { toast(EM_USO_PROF); pronto(); } });
       // O rosto só é aceito pelo banco depois que o professor já está gravado.
       if (arq && gravou !== false) Promise.resolve(store.gravando).then(ok => ok !== false && import("./rosto.js").then(m => m.cadastrarFotoRosto(store, alvo, arq)));
     };
@@ -132,7 +138,7 @@ export const professores = {
           <div class="pessoa">${r?.mini ? `<img class="av" src="${esc(r.mini)}" alt="" style="object-fit:cover">` : `<span class="av">${esc(iniciais(p.nome))}</span>`}<div><b>Prof. ${esc(p.nome)}</b><small>${nomeFaixa(p.faixa)}${p.graus ? ` · ${p.graus}º grau` : ""}${store.modo === "painel" ? ` · ${r?.descritores?.length ? "rosto cadastrado" : "sem foto do rosto"}` : ""}</small></div></div>
           ${faixaSVG(p.faixa === "preta" ? "preta" : p.faixa, Math.min(4, p.graus))}
           <div class="dados" style="grid-template-columns:repeat(3,1fr)"><div><small>Turmas</small><b>${turmas.length}</b></div><div><small>Alunos 30d</small><b>${alunosUnicos}</b></div><div><small>Presenças 30d</small><b>${cks.length}</b></div></div>
-          <div class="chips">${(p.programas || []).length ? p.programas.map(x => `<span class="pill info">${esc(x)}</span>`).join(" ") : '<span class="pill alerta">sem programas</span>'}${p.email ? ' <span class="pill ok">portal liberado</span>' : ""}</div>
+          <div class="chips">${(p.programas || []).length ? p.programas.map(x => `<span class="pill info">${esc(x)}</span>`).join(" ") : '<span class="pill alerta">sem programas</span>'}${p.email ? emailRecusado(store, p.email) ? ` <span class="pill alerta" title="${esc(EM_USO_PROF)}">e-mail recusado</span>` : ' <span class="pill ok">portal liberado</span>' : ""}</div>
           <div class="chips">${turmas.length ? turmas.map(t => `<span class="chip">${DIAS_CURTOS[t.diaSemana]} ${horaTexto(t.horario)}</span>`).join("") : '<span class="muted" style="font-size:12px">Sem turmas</span>'}</div>
           <div class="prof-acoes"><button class="btn sec peq" data-editar="${esc(p.id)}">${store.modo === "painel" ? "Editar e foto" : "Editar"}</button><button class="btn sec peq" data-excluir="${esc(p.id)}">Excluir</button></div>
         </div>`;

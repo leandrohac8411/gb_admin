@@ -270,3 +270,19 @@ test("uma etapa da abertura falhando (check-ins pendentes) não impede o espelho
   await c.s.aoAbrir().catch(() => {});
   assert.deepEqual(da(c.gravados, "acessos")[0]?.gravar.map(([id]) => id), ["ana@x.com"]);
 });
+
+test("acesso de professor recusado pelo banco aparece em emailsEmUso (a ficha avisa)", async () => {
+  const c = cenario();
+  c.store.dados.professores = [{ id: "p1", nome: "Prof", email: "prof@x.com", programas: [] }];
+  const gravar = c.nuvem.gravarEspelho;
+  c.nuvem.gravarEspelho = async (m, colecao) => { if (colecao === "acessosEquipe") throw Object.assign(new Error("negado"), { code: "permission-denied" }); return gravar(m, colecao); };
+  await c.s.aoAbrir();
+  assert.ok(c.s.emailsEmUso().includes("prof@x.com"));
+});
+
+test("ficha do professor: aviso quando o banco recusa o e-mail do portal", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const s = await readFile(new URL("../js/telas/gestao.js", import.meta.url), "utf8");
+  assert.match(s, /emailsEmUso\?\.\(\)\.includes\(email\)\) \{ toast\(EM_USO_PROF\)/);
+  assert.match(s, /e-mail recusado/);
+});

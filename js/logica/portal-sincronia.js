@@ -72,7 +72,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
         for (const [id, obj] of m.gravar) {
           if (recusados.has(id)) continue;
           try { await nuvem.gravarEspelho({ gravar: [[id, obj]], apagar: [] }, colecao); gravar.push([id, obj]); }
-          catch (e) { if (e?.code !== "permission-denied") throw e; recusados.add(id); }
+          catch (e) { if (e?.code !== "permission-denied") throw e; recusados.add(id); console.warn(`Portal: o banco recusou o acesso de ${id} (${colecao}).`); }
         }
         for (const [id, obj] of gravar) memoria[colecao].set(id, JSON.stringify(obj));
         for (const id of m.apagar) memoria[colecao].delete(id);

@@ -755,10 +755,17 @@ a.stat:hover{border-color:var(--red-borda)}
 .rot-barra i{display:block;height:100%;border-radius:9px;background:var(--grad)}
 .rot.ok .rot-barra i{background:var(--good)}
 .rot>.ic{width:18px;height:18px;color:var(--muted)}
-.chips-tempo{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chips-tempo button{font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:99px;border:1px solid #dfe1e6;background:#fff;color:#454852}
-.chips-tempo button:hover{border-color:var(--red-borda);color:var(--red)}
-.chips-tempo button.on{background:var(--grad);border-color:transparent;color:#fff}
+/* Filtros da timeline: barra da largura do cartão (sem sobra), 6 por linha; no celular, 3 × 2 (sem rolar para o lado). */
+.chips-tempo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:3px;margin-bottom:12px;background:#f1f1f4;border-radius:12px}
+.chips-tempo button{font-size:11.5px;font-weight:700;padding:7px 4px;border-radius:9px;border:0;background:transparent;color:#5b5e68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:.15s}
+.chips-tempo button:hover{color:var(--red)}
+.chips-tempo button.on{background:#fff;color:var(--red);box-shadow:0 1px 3px rgba(20,20,30,.12)}
+@media (max-width:640px){.chips-tempo{grid-template-columns:repeat(3,minmax(0,1fr))}.chips-tempo button{padding:8px 4px}}
+/* Organize sua rotina: só o que pede atenção */
+.rot-det{font-size:11.5px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rotina-ok{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--good-soft)}
+.rotina-ok .rot-ic{background:#fff;color:var(--good)}
+.rotina-ok b{display:block;font-size:13.5px}.rotina-ok small{font-size:12px;color:var(--muted2)}
 .tempo-lista{max-height:360px;overflow-y:auto;scrollbar-width:thin;padding-right:4px;position:relative}
 .tempo-dia{position:sticky;top:0;background:#fff;z-index:1;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 0 5px}
 .tempo-item{display:flex;align-items:center;gap:11px;padding:7px 6px 7px 0;margin-left:16px;border-left:2px solid #eceef1;position:relative}

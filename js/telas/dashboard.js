@@ -6,12 +6,13 @@ import { hojeISO, deISO, somarDias } from "../logica/datas.js";
 import { resumoDashboard } from "../logica/indicadores.js";
 import { temaDaAula } from "../logica/tema.js";
 import { icone } from "../menu.js";
-import { rotina, linhaDoTempo, TIPOS_TEMPO } from "../logica/rotina.js";
+import { fiqueDeOlho, linhaDoTempo, TIPOS_TEMPO } from "../logica/rotina.js";
 import { cabecalho, nomeProfessor } from "./comum.js";
 import { limiteDoStore } from "../logica/academia.js";
 import { presencasQueContam } from "../logica/aula-livre.js";
 
-const estado = { semanas: 8, tipo: "", limite: 25 };
+const estado = { semanas: 8, tipo: "", limite: 25, rotinaToda: false };
+const ROTINA_VISIVEIS = 5;
 const IC_TEMPO = { checkin: "checkins", pagamento: "financeiro", graduacao: "graduacoes", matricula: "alunos", outros: "relogio" };
 const diaTexto = (iso, hoje) => iso === hoje ? "Hoje" : iso === somarDias(hoje, -1) ? "Ontem" : dataCurta(iso);
 
@@ -59,7 +60,8 @@ export default {
       return Math.max(1, ...Object.values(porDia));
     };
 
-    const rot = rotina(d, hoje), tempo = linhaDoTempo(d, hoje, { tipo: estado.tipo });
+    const agora = new Date(), agoraHHMM = `${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+    const rot = fiqueDeOlho(d, hoje, agoraHHMM), tempo = linhaDoTempo(d, hoje, { tipo: estado.tipo });
     const n = estado.semanas, pres = r.presencaSemanas.slice(-n), sems = r.semanas.slice(-n);
     const topo = Math.max(10, Math.ceil(Math.max(...pres) * 1.1 / 10) * 10);
 
@@ -105,10 +107,12 @@ export default {
       </section>
 
       <section class="dash-rotina">
-        <article class="card"><div class="card-cab"><div class="titulo-ic">${icone("relogio")}<h3>Organize sua rotina</h3></div>${(() => { const conta = rot.filter(t => !t.vazio), ok = conta.filter(t => t.ok).length; return `<span class="contador${ok === conta.length ? " ok" : ""}" title="tarefas concluídas">${ok}/${conta.length}</span>`; })()}</div>
-          <div class="rotina">${rot.map(t => `<a class="rot${t.ok ? " ok" : ""}${t.vazio ? " vazia" : ""}" href="#${t.rota}"><span class="rot-ic">${t.ok ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' : icone(t.icone)}</span>
-            <span class="rot-txt"><small>${t.quando} · ${t.vazio ? t.semNada : `${t.feitas} de ${t.total}`}</small><b>${t.titulo}</b><span class="rot-barra"><i style="width:${t.total ? Math.round(t.feitas / t.total * 100) : 100}%"></i></span></span>
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join("")}</div>
+        <article class="card"><div class="card-cab"><div class="titulo-ic">${icone("relogio")}<h3>Organize sua rotina</h3></div><span class="contador${rot.length ? "" : " ok"}" title="pedem atenção agora">${rot.length}</span></div>
+          ${rot.length ? `<div class="rotina">${rot.slice(0, estado.rotinaToda ? rot.length : ROTINA_VISIVEIS).map(t => `<a class="rot" href="#${t.rota}"><span class="rot-ic">${icone(t.icone)}</span>
+            <span class="rot-txt"><small>${esc(t.quando)}</small><b>${esc(t.titulo)}</b>${t.detalhe ? `<span class="rot-det">${esc(t.detalhe)}</span>` : ""}</span>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join("")}
+            ${rot.length > ROTINA_VISIVEIS ? `<button type="button" class="tempo-mais" id="rotina-mais">${estado.rotinaToda ? "Ver menos" : `Ver mais (${rot.length - ROTINA_VISIVEIS})`}</button>` : ""}</div>`
+            : `<div class="rotina-ok"><span class="rot-ic">${'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>'}</span><span><b>Tudo em dia no tatame</b><small>Nada pedindo atenção agora.</small></span></div>`}
         </article>
         <article class="card"><div class="card-cab"><div class="titulo-ic">${icone("relatorios")}<h3>Timeline <span>– últimos 14 dias</span></h3></div><span class="contador cinza">${tempo.length}</span></div>
           <div class="chips-tempo" role="group" aria-label="Filtrar a timeline">${[["", "Tudo"], ...Object.entries(TIPOS_TEMPO)].map(([k, v]) => `<button type="button" data-tipo="${k}" class="${k === estado.tipo ? "on" : ""}" aria-pressed="${k === estado.tipo}">${v}</button>`).join("")}</div>
@@ -139,6 +143,7 @@ export default {
     // Filtro e "ver mais" redesenham a tela sem pular para o topo.
     const noLugar = muda => () => { const y = window.scrollY; muda(); ctx.redesenhar(); window.scrollTo(0, y); };
     for (const b of el.querySelectorAll(".chips-tempo button")) b.onclick = noLugar(() => { estado.tipo = b.dataset.tipo; estado.limite = 25; });
+    el.querySelector("#rotina-mais")?.addEventListener("click", noLugar(() => { estado.rotinaToda = !estado.rotinaToda; }));
     const mais = el.querySelector("#tempo-mais");
     if (mais) mais.onclick = noLugar(() => { estado.limite += 25; });
     el.querySelector("#periodo").onchange = e => { estado.semanas = Number(e.target.value); ctx.redesenhar(); };

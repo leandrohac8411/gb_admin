@@ -5,7 +5,8 @@ import { hojeISO } from "../logica/datas.js";
 import { aplicarRegras } from "../logica/graduacao.js";
 import { modoInicial } from "../logica/validar-nuvem.js";
 import { decidirEntrada, definirAcademiaAtual, membroDoConvite, SUPERADMIN_UID, contarAtivos } from "../logica/academia.js";
-import { telasPermitidas, perfilDoEmail } from "../logica/equipe.js";
+import { telasPermitidas, perfilDoEmail, completarPerfis } from "../logica/equipe.js";
+import { atualizarModelosMsg } from "../dados-extras.js";
 import { perguntar, toast, esc, haFolhaAberta, abrirFolha } from "../ui/util.js";
 import { criarSincronia } from "../logica/sincronia.js";
 import { ligarStoreAoBanco } from "../logica/painel-store.js";
@@ -291,6 +292,9 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
     desenhar();
     toast("Dados de exemplo apagados");
   }, "Apagar dados de exemplo", () => temExemplos(store.dados));
+  // Perfil Estagiário nas academias antigas: só o dono grava Perfis e modelos.
+  // Modelos de mensagem com o texto de exemplo antigo ganham o aviso de mensagem automática.
+  if ((membro?.papel === "dono" || superadmin) && [completarPerfis(store.dados.perfis), atualizarModelosMsg(store.dados.modelosMsg)].some(Boolean)) store.salvar();
   gerarMensalidadesDoMes(store);
   registrarTelas();
   desenhar();

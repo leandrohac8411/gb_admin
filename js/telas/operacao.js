@@ -6,7 +6,7 @@ import { hojeISO, diasEntre, diaSemana, dataValida } from "../logica/datas.js";
 import { preencher, varsParaContato } from "../logica/modelos.js";
 import { verContrato, buscarAssinaturas } from "./contrato-folha.js";
 import { PUBLICOS, publico } from "../logica/publicos.js";
-import { presencaPorDia, presencaPorHorario, ranking, receitaPorPlano } from "../logica/relatorios.js";
+import { presencaPorDia, presencaPorHorario, ranking, receitaPorPlano, quemTreinou, treinoPorFaixa, sumidos, novosComTreino } from "../logica/relatorios.js";
 import { resumoFinanceiro } from "../logica/financeiro.js";
 import { icone } from "../menu.js";
 import { cabecalho, pessoa, porId, DIAS_CURTOS, aba, daAba, abasCategoria, ligarAbas, etiquetaPrograma } from "./comum.js";
@@ -23,9 +23,13 @@ import { presencasQueContam } from "../logica/aula-livre.js";
 const erroEm = (el, sel, msg) => { const e = el.querySelector(sel); e.textContent = msg; e.hidden = false; };
 const opcoes = (lista, atual) => lista.map(v => Array.isArray(v) ? v : [v, v]).map(([v, t]) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(t)}</option>`).join("");
 const kpi = (rotulo, valor, sub = "", classe = "") => `<div class="kpi ${classe}"><div class="kpi-top"><span>${rotulo}</span></div><b>${valor}</b><small>${sub}</small></div>`;
-const barras = (itens, destaque = -1) => {
+// Com "chave", cada barra vira botão (Relatórios: toque mostra quem são as pessoas).
+const barras = (itens, destaque = -1, attr = "") => {
   const max = Math.max(1, ...itens.map(i => i.n));
-  return `<div class="barras">${itens.map((i, k) => `<div class="col"><div class="bar${k === destaque ? " on" : ""}" style="height:${Math.round(i.n / max * 100)}%"><i>${i.n}</i></div><small>${esc(i.rotulo)}</small></div>`).join("")}</div>`;
+  const col = (i, k) => `<div class="bar${k === destaque ? " on" : ""}" style="height:${Math.round(i.n / max * 100)}%"><i>${i.n}</i></div><small>${esc(i.rotulo)}</small>`;
+  return `<div class="barras">${itens.map((i, k) => attr && i.n
+    ? `<button type="button" class="col" ${attr}="${esc(i.chave)}" aria-label="${esc(i.rotulo)}: ${i.n} presenças, ver quem treinou">${col(i, k)}</button>`
+    : `<div class="col">${col(i, k)}</div>`).join("")}</div>`;
 };
 function baixar(nome, conteudo) {
   const a = document.createElement("a");
@@ -138,7 +142,7 @@ export const produtos = {
         ${kpi("Valor em estoque", reais(d.produtos.reduce((s, p) => s + p.estoque * p.preco, 0)), "a preço de venda", "destaque")}
         ${kpi("Abaixo do mínimo", d.produtos.filter(p => p.estoque > 0 && p.estoque < p.minimo).length, "repor em breve")}
         ${kpi("Em falta", d.produtos.filter(p => p.estoque <= 0).length, "sem unidades", d.produtos.some(p => p.estoque <= 0) ? "ruim" : "")}</div>
-      <div class="chips">${cats.map(c => `<button class="chip${estadoPr.cat === c ? " on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <div class="chips seg">${cats.map(c => `<button class="chip${estadoPr.cat === c ? " on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       <div class="card">${lista.length ? `<table class="tabela resp"><thead><tr><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Estoque</th><th>Status</th><th></th></tr></thead><tbody>${lista.map(p => `<tr>
         <td class="cheia"><b>${esc(p.nome)}</b><br><small class="muted">mínimo ${p.minimo}</small></td><td class="esconde-m">${esc(p.categoria)}</td><td class="num">${reais(p.preco)}</td>
         <td><div style="display:flex;align-items:center;gap:6px"><button class="btn sec peq" data-mais="${esc(p.id)}" data-n="-1" aria-label="Tirar uma unidade de ${esc(p.nome)}"${p.estoque <= 0 ? " disabled" : ""}>−</button><b style="min-width:22px;text-align:center">${p.estoque}</b><button class="btn sec peq" data-mais="${esc(p.id)}" data-n="1" aria-label="Somar uma unidade de ${esc(p.nome)}">+</button></div></td>
@@ -165,7 +169,7 @@ export const contratos = {
     const pend = d.contratos.filter(c => c.status === "pendente").length;
     el.innerHTML = cabecalho("Contratos", "Um contrato por matrícula, gerado a partir do modelo de documento.") +
       `<div class="kpis">${kpi("Contratos", d.contratos.length)}${kpi("Pendentes de assinatura", pend, "cobrar na recepção", pend ? "destaque" : "")}${kpi("Assinados", d.contratos.length - pend)}</div>
-      <div class="chips">${["Todos", "Pendentes", "Assinados"].map(f => `<button class="chip${estadoCt.filtro === f ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
+      <div class="chips seg">${["Todos", "Pendentes", "Assinados"].map(f => `<button class="chip${estadoCt.filtro === f ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
       <div class="card">${lista.length ? `<table class="tabela resp"><thead><tr><th>Contrato</th><th>Aluno</th><th>Emissão</th><th>Status</th><th></th></tr></thead><tbody>${lista.map(c => { const a = alunos[c.alunoId];
         return `<tr><td><b>${esc(c.numero)}</b></td><td class="cheia">${a ? pessoa(a, esc(a.plano)) : "Aluno removido"}</td><td data-l="Emissão:">${dataLonga(c.emissao)}</td>
           <td>${c.status === "assinado" ? '<span class="pill ok">Assinado</span>' : '<span class="pill alerta">Pendente</span>'}</td><td class="num"><button class="btn sec peq" data-ver="${esc(c.id)}">Ver</button></td></tr>`;
@@ -424,7 +428,15 @@ export const relatorios = {
     const ativos = alunosAba.filter(a => a.status === "ativo");
     const novos90 = alunosAba.filter(a => diasEntre(a.desde, hoje) <= 90).length;
     const fin = resumoFinanceiro(d.mensalidades, alunosAba, hoje.slice(0, 7), hoje);
-    const porFaixa = faixasDe(aba()).map(f => [f, ativos.filter(a => a.faixa === f).length]), maxF = Math.max(1, ...porFaixa.map(x => x[1]));
+    const faixas = treinoPorFaixa(ativos, checkinsAba, hoje, faixasDe(aba())), maxF = Math.max(1, ...faixas.map(x => x.ativos));
+    const trancados = alunosAba.filter(a => a.status === "trancado"), porMotivo = new Map();
+    for (const a of trancados) { const m = a.trancamento?.motivo || "Sem motivo"; (porMotivo.get(m) || porMotivo.set(m, []).get(m)).push(a); }
+    const motivos = [...porMotivo].sort((x, y) => y[1].length - x[1].length), maxM = Math.max(1, ...motivos.map(x => x[1].length));
+    const parados = sumidos(alunosAba, checkinsAba, hoje, 14), novos = novosComTreino(alunosAba, checkinsAba, hoje);
+    const quemTreinouTodos = lista => { const t = new Map(quemTreinou(checkinsAba, lista, hoje).map(x => [x.aluno.id, x.n])); return lista.map(a => ({ aluno: a, n: t.get(a.id) || 0 })).sort((x, y) => y.n - x.n || x.aluno.nome.localeCompare(y.aluno.nome, "pt-BR")); };
+    const primeiroNome = n => String(n || "").trim().split(/\s+/)[0];
+    const linhaParado = x => `<a href="#aluno/${encodeURIComponent(x.aluno.id)}">${pessoa(x.aluno, x.ultimo ? `último treino em ${dataLonga(x.ultimo)}` : "ainda não treinou")}<span class="pill alerta">${x.ultimo ? `${x.dias} dias` : "nunca"}</span></a>`;
+    const linhaNovo = x => `<a href="#aluno/${encodeURIComponent(x.aluno.id)}">${pessoa(x.aluno, `entrou em ${dataLonga(x.aluno.desde)}`)}<span class="pill ${x.n ? "info" : "neutro"}">${x.n ? `${x.n} ${x.n === 1 ? "aula" : "aulas"}` : "sem treino"}</span></a>`;
     const maxHora = porHora.reduce((m, h) => (h.n > m.n ? h : m), porHora[0] || { n: 0 });
     el.innerHTML = cabecalho("Relatórios", "Últimos 30 dias, salvo indicação.", `<button class="btn sec" id="csv">${icone("documentos")}Exportar frequência (CSV)</button>`) + abasCategoria(d) +
       `<div class="kpis">${kpi("Presenças (30 dias)", porDia.reduce((s, n) => s + n, 0), `${(porDia.reduce((s, n) => s + n, 0) / Math.max(1, ativos.length)).toFixed(1).replace(".", ",")} por aluno ativo`, "destaque")}
@@ -432,21 +444,58 @@ export const relatorios = {
         ${kpi("Novos (90 dias)", novos90, `${alunosAba.filter(a => a.status === "trancado").length} trancados no total`)}
         ${kpi("Recebido do mês", `${fin.previsto ? Math.round(fin.recebido / fin.previsto * 100) : 0}%`, competenciaTexto(hoje.slice(0, 7)))}</div>
       <div class="grade2">
-        <div class="card"><div class="card-cab"><h3>Presença por dia da semana</h3></div>${barras([1, 2, 3, 4, 5, 6].map(i => ({ rotulo: DIAS_CURTOS[i], n: porDia[i] })))}</div>
-        <div class="card"><div class="card-cab"><h3>Presença por horário</h3></div>${barras(porHora.map(h => ({ rotulo: horaTexto(h.horario), n: h.n })), porHora.indexOf(maxHora))}</div>
+        <div class="card"><div class="card-cab"><h3>Presença por dia da semana</h3><small>toque na barra</small></div>${barras([1, 2, 3, 4, 5, 6].map(i => ({ rotulo: DIAS_CURTOS[i], n: porDia[i], chave: i })), -1, "data-rel-dia")}</div>
+        <div class="card"><div class="card-cab"><h3>Presença por horário</h3><small>toque na barra</small></div>${barras(porHora.map(h => ({ rotulo: horaTexto(h.horario), n: h.n, chave: h.horario })), porHora.indexOf(maxHora), "data-rel-hora")}</div>
         <div class="card"><div class="card-cab"><h3>Receita por plano</h3><small>por mês, alunos ativos</small></div>
-          <table class="tabela"><thead><tr><th>Plano</th><th class="num">Alunos</th><th class="num">Por mês</th></tr></thead><tbody>${receita.map(r => `<tr><td><b>${esc(r.nome)}</b></td><td class="num">${r.alunos}</td><td class="num">${reais(r.mensal)}</td></tr>`).join("")}
+          <table class="tabela rel-tabela"><thead><tr><th>Plano</th><th class="num">Alunos</th><th class="num">Por mês</th></tr></thead><tbody>${receita.map(r => `<tr data-rel-plano="${esc(r.id)}" tabindex="0"><td><b>${esc(r.nome)}</b></td><td class="num">${r.alunos}</td><td class="num">${reais(r.mensal)}</td></tr>`).join("")}
           <tr><td><b>Total</b></td><td class="num"><b>${receita.reduce((s, r) => s + r.alunos, 0)}</b></td><td class="num"><b>${reais(receita.reduce((s, r) => s + r.mensal, 0))}</b></td></tr></tbody></table></div>
-        <div class="card"><div class="card-cab"><h3>Alunos ativos por faixa</h3></div>
-          <div class="dist">${porFaixa.map(([f, n]) => `<div class="linha"><span>${nomeFaixa(f)}</span><div class="trilho"><i style="width:${Math.round(n / maxF * 100)}%;background:${CORES_FAIXA[f]}"></i></div><span>${n}</span></div>`).join("")}</div></div>
-        <div class="card"><div class="card-cab"><h3>Por que saem</h3><small>${alunosAba.filter(a => a.status === "trancado").length} trancados</small></div>
-          ${(() => { const cont = {}; alunosAba.filter(a => a.status === "trancado").forEach(a => { const m = a.trancamento?.motivo || "Sem motivo"; cont[m] = (cont[m] || 0) + 1; });
-            const l = Object.entries(cont).sort((x, y) => y[1] - x[1]), mx = Math.max(1, ...l.map(x => x[1]));
-            return l.length ? `<div class="dist">${l.map(([m, n]) => `<div class="linha"><span>${esc(m)}</span><div class="trilho"><i style="width:${Math.round(n / mx * 100)}%;background:var(--red)"></i></div><span>${n}</span></div>`).join("")}</div>` : '<div class="vazio">Ninguém trancou a matrícula.</div>'; })()}</div>
-        <div class="card"><div class="card-cab"><h3>Quem mais treinou</h3><small>top 10</small></div>
+        <div class="card"><div class="card-cab"><h3>Faixas no tatame</h3><small>treinaram em 30 dias · ativos</small></div>
+          <div class="rel-faixas">${faixas.map(f => `<button type="button" class="rel-faixa" data-rel-faixa="${esc(f.faixa)}"${f.ativos ? "" : " disabled"}>
+            <span class="rel-faixa-nome">${nomeFaixa(f.faixa)}</span>
+            <span class="rel-trilho"><i class="ativos" style="width:${Math.round(f.ativos / maxF * 100)}%;background:${CORES_FAIXA[f.faixa]}"></i><i class="treinando" style="width:${Math.round(f.treinando / maxF * 100)}%;background:${CORES_FAIXA[f.faixa]}"></i></span>
+            <span class="rel-faixa-n"><b>${f.treinando}</b>/${f.ativos}</span>
+            <small class="rel-faixa-top">${f.alunos.filter(x => x.n).slice(0, 3).map(x => esc(primeiroNome(x.aluno.nome))).join(", ") || "ninguém treinou"}</small></button>`).join("")}</div></div>
+        <div class="card"><div class="card-cab"><h3>Por que saem</h3><small>${trancados.length} trancados</small></div>
+          ${motivos.length ? `<div class="rel-faixas">${motivos.map(([m, l]) => `<button type="button" class="rel-faixa" data-rel-motivo="${esc(m)}"><span class="rel-faixa-nome">${esc(m)}</span><span class="rel-trilho"><i class="treinando" style="width:${Math.round(l.length / maxM * 100)}%;background:var(--red)"></i></span><span class="rel-faixa-n"><b>${l.length}</b></span></button>`).join("")}</div>` : '<div class="vazio">Ninguém trancou a matrícula.</div>'}</div>
+        <div class="card rel-alto"><div class="card-cab"><h3>Quem mais treinou</h3><small>top 10</small></div>
           <div class="lista">${top.map((t, i) => `<a href="#aluno/${encodeURIComponent(t.aluno.id)}"><span class="hora">${i + 1}º</span><div class="cresce"><b>${esc(t.aluno.nome)}</b><small>${nomeFaixa(t.aluno.faixa)}</small></div><span class="pill info">${t.n} aulas</span></a>`).join("")}</div></div>
+        <div class="card"><div class="card-cab"><h3>Sumidos do tatame</h3><small>${parados.length} sem treinar há 14+ dias</small></div>
+          ${parados.length ? `<div class="lista">${parados.slice(0, 5).map(linhaParado).join("")}</div>${parados.length > 5 ? `<button type="button" class="btn sec rel-mais" data-rel-ver="sumidos">Ver todos (${parados.length})</button>` : ""}` : '<div class="vazio">Todo mundo treinou nas últimas duas semanas.</div>'}</div>
+        <div class="card"><div class="card-cab"><h3>Chegaram agora</h3><small>${novos.length} nos últimos 90 dias</small></div>
+          ${novos.length ? `<div class="lista">${novos.slice(0, 5).map(linhaNovo).join("")}</div>${novos.length > 5 ? `<button type="button" class="btn sec rel-mais" data-rel-ver="novos">Ver todos (${novos.length})</button>` : ""}` : '<div class="vazio">Ninguém entrou nos últimos 90 dias.</div>'}</div>
       </div>`;
     ligarAbas(el, ctx);
+    // Toque numa barra, faixa, motivo ou plano: a folha mostra quem são, do que mais treina ao que menos.
+    const listaFolha = (titulo, sub, linhas) => abrirFolha(f => {
+      f.innerHTML = `<h3>${esc(titulo)}</h3><p class="muted" style="margin:0">${sub}</p><div class="lista rel-folha">${linhas.join("") || '<div class="vazio">Ninguém por aqui.</div>'}</div>`;
+    });
+    const linhaN = x => `<a href="#aluno/${encodeURIComponent(x.aluno.id)}">${pessoa(x.aluno, nomeFaixa(x.aluno.faixa))}<span class="pill ${x.n ? "info" : "neutro"}">${x.n ? `${x.n} ${x.n === 1 ? "aula" : "aulas"}` : "sem treino"}</span></a>`;
+    const DIAS_LONGOS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+    el.querySelectorAll("[data-rel-dia]").forEach(b => b.onclick = () => {
+      const dia = Number(b.dataset.relDia), l = quemTreinou(checkinsAba, alunosAba, hoje, c => diaSemana(c.data) === dia);
+      listaFolha(`Quem treinou na ${DIAS_LONGOS[dia]}`, `${l.length} ${l.length === 1 ? "pessoa" : "pessoas"} nos últimos 30 dias`, l.map(linhaN));
+    });
+    el.querySelectorAll("[data-rel-hora]").forEach(b => b.onclick = () => {
+      const h = b.dataset.relHora, hora = Object.fromEntries(turmasAba.map(t => [t.id, t.horario]));
+      const l = quemTreinou(checkinsAba, alunosAba, hoje, c => (hora[c.turmaId] || c.hora) === h);
+      listaFolha(`Quem treinou às ${horaTexto(h)}`, `${l.length} ${l.length === 1 ? "pessoa" : "pessoas"} nos últimos 30 dias`, l.map(linhaN));
+    });
+    el.querySelectorAll("[data-rel-faixa]").forEach(b => b.onclick = () => {
+      const f = faixas.find(x => x.faixa === b.dataset.relFaixa);
+      listaFolha(`Faixa ${nomeFaixa(f.faixa).toLowerCase()}`, `${f.ativos} ${f.ativos === 1 ? "ativo" : "ativos"} · ${f.treinando} treinaram nos últimos 30 dias`, f.alunos.map(linhaN));
+    });
+    el.querySelectorAll("[data-rel-motivo]").forEach(b => b.onclick = () => {
+      const l = motivos.find(x => x[0] === b.dataset.relMotivo)[1];
+      listaFolha(`Saíram: ${b.dataset.relMotivo}`, `${l.length} ${l.length === 1 ? "trancado" : "trancados"}`, l.map(a => `<a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, a.trancamento?.data ? `trancou em ${dataLonga(a.trancamento.data)}` : nomeFaixa(a.faixa))}</a>`));
+    });
+    el.querySelectorAll("[data-rel-plano]").forEach(tr => tr.onclick = tr.onkeydown = e => {
+      if (e.type === "keydown" && e.key !== "Enter") return;
+      const plano = receita.find(r => r.id === tr.dataset.relPlano), l = ativos.filter(a => a.plano === plano.id);
+      listaFolha(`Plano ${plano.nome}`, `${l.length} ${l.length === 1 ? "aluno ativo" : "alunos ativos"}`, quemTreinouTodos(l).map(linhaN));
+    });
+    el.querySelectorAll("[data-rel-ver]").forEach(b => b.onclick = () => b.dataset.relVer === "sumidos"
+      ? listaFolha("Sumidos do tatame", `${parados.length} sem treinar há 14 dias ou mais`, parados.map(linhaParado))
+      : listaFolha("Chegaram agora", `${novos.length} nos últimos 90 dias`, novos.map(linhaNovo)));
     el.querySelector("#csv").onclick = () => baixar(`frequencia-${aba()}-${hoje}.csv`, csv([["Aluno", "Faixa", "Aulas 30 dias"], ...ranking(checkinsAba, alunosAba, hoje, 9999).map(t => [t.aluno.nome, nomeFaixa(t.aluno.faixa), t.n])]));
   }
 };

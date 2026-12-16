@@ -193,7 +193,7 @@ export function abrirAnalise(fonte, turma, data, foto, pronto, { guardar = null,
       .then(() => (reconhecendo ? descreverRostos(foto) : detectarRostos(foto))).then(r => {
       rostos = r;
       if (reconhecendo && r.rostos.length) {
-        escolhas = reconhecer(r.rostos.map(x => x.descritor), cadastrados).map(x => ({ ...escolhaInicial(x), estado: x.estado, sugerido: x.alunoId || "" }));
+        escolhas = reconhecer(r.rostos.map(x => x.descritor), cadastrados).map(x => ({ ...escolhaInicial(x, { dando: id => !!fonte.dando?.(id), alunoDoProf }), estado: x.estado, sugerido: x.alunoId || "" }));
         pessoas = alunosSemRosto(escolhas, idsProf, professorNaFoto);
       } else pessoas = Math.max(0, r.rostos.length - 1);
       marcas = null;

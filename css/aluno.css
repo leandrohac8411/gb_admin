@@ -536,3 +536,8 @@ details.nota[open] summary{margin-bottom:8px}
 .av-antes{padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
 .av-antes:first-of-type{border-top:0}
 .av-antes small{display:block;color:var(--muted);font-weight:700;font-size:11.5px}
+
+/* Pix: QR code para pagar lendo de outro aparelho (o copia e cola continua embaixo) */
+.pix-qr{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.pix-qr .qr{width:min(220px,62vw);height:auto;display:block}
+.pix-qr small{font-size:11.5px;color:var(--muted);text-align:center}

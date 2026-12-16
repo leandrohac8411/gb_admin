@@ -222,12 +222,13 @@ export const acompanhamentos = {
     const notas = d.acompanhamentos.filter(n => alunos[n.alunoId] && daAba(alunos[n.alunoId]));
     const lista = estadoAc.aba === "Anotações"
       ? (notas.length ? `<div class="lista">${notas.map(n => `<div><span class="pill info">${esc(n.tipo)}</span><div class="cresce"><b>${esc(alunos[n.alunoId]?.nome || "Aluno removido")}</b><small>${esc(n.texto)}</small></div><span class="muted" style="white-space:nowrap">${dataLonga(n.data)}</span></div>`).join("")}</div>` : `<div class="vazio">Nenhuma anotação ainda.</div>`)
-      : (grupos[estadoAc.aba].length ? `<div class="lista">${grupos[estadoAc.aba].map(x => `<div><a href="#aluno/${encodeURIComponent(x.a.id)}" class="cresce">${pessoa(x.a, motivo(x))}</a>
-          <span class="muted" style="font-size:12px">${notas.filter(n => n.alunoId === x.a.id).length || ""}</span>
-          ${botaoWhats(x.a.telefone)}<button class="btn sec peq" data-anotar="${esc(x.a.id)}">Anotar</button></div>`).join("")}</div>` : `<div class="vazio">Ninguém nesta lista. 👏</div>`);
+      : (grupos[estadoAc.aba].length ? `<div class="lista">${grupos[estadoAc.aba].map(x => { const nn = notas.filter(n => n.alunoId === x.a.id).length;
+          // Celular: os botões descem para baixo do nome (o nome não é cortado).
+          return `<div class="ac-linha"><a href="#aluno/${encodeURIComponent(x.a.id)}" class="cresce">${pessoa(x.a, motivo(x))}</a>
+          <div class="ac-acoes">${nn ? `<span class="pill neutro">${nn} ${nn === 1 ? "nota" : "notas"}</span>` : ""}${botaoWhats(x.a.telefone)}<button class="btn sec peq" data-anotar="${esc(x.a.id)}">Anotar</button></div></div>`; }).join("")}</div>` : `<div class="vazio">Ninguém nesta lista. 👏</div>`);
     el.innerHTML = cabecalho("Acompanhamentos", "Quem precisa de atenção agora, com anotações da equipe.") + abasCategoria(d) +
       `<div class="kpis">${Object.entries(grupos).map(([nome, l]) => `<button class="kpi${nome === estadoAc.aba ? " destaque" : ""}" data-aba="${nome}" style="text-align:left"><div class="kpi-top"><span>${nome}</span></div><b>${l.length}</b><small>alunos</small></button>`).join("")}</div>
-      <div class="chips">${[...Object.keys(grupos), "Anotações"].map(t => `<button class="chip${estadoAc.aba === t ? " on" : ""}" data-aba="${t}">${t}${t === "Anotações" ? ` · ${notas.length}` : ""}</button>`).join("")}</div>
+      <div class="chips seg seg2">${[...Object.keys(grupos), "Anotações"].map(t => `<button class="chip${estadoAc.aba === t ? " on" : ""}" data-aba="${t}">${t}${t === "Anotações" ? ` · ${notas.length}` : ""}</button>`).join("")}</div>
       <div class="card">${lista}</div>`;
     ligarAbas(el, ctx);
     el.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => { estadoAc.aba = b.dataset.aba; ctx.redesenhar(); });
@@ -287,7 +288,7 @@ export const cronogramas = {
     el.innerHTML = cabecalho("Cronogramas", "O que o professor dá em cada semana do ciclo: Aula A (seg/ter) e Aula B (qua/qui); sexta e sábado revisam as duas.",
       `<label class="btn sec" style="cursor:pointer">${icone("documentos")}Importar currículo (JSON)<input type="file" id="importar-cur" accept="application/json,.json" hidden></label>
        <button class="btn sec" id="ajustar">${icone("agenda")}Ajustar semana atual</button>`) +
-      `<div class="chips">${["GB1", "GB2"].map(p => `<button class="chip${p === prog ? " on" : ""}" data-p="${p}">${p} · semana ${semanaDoCiclo(ref, d.config.ancoras, p)}</button>`).join("")}</div>
+      `<div class="chips seg">${["GB1", "GB2"].map(p => `<button class="chip${p === prog ? " on" : ""}" data-p="${p}">${p} · semana ${semanaDoCiclo(ref, d.config.ancoras, p)}</button>`).join("")}</div>
       <div class="card"><table class="tabela resp cronograma"><thead><tr><th>Semana</th><th>Aula A · seg/ter</th><th>Aula B · qua/qui</th><th>Quando</th><th></th></tr></thead><tbody>${semanas.map(s => {
         const ini = inicioDa(s.semana);
         return `<tr${s.semana === atual ? ' class="atual"' : ""}><td><b>${s.semana === atual ? "▶ " : ""}Semana ${s.semana}</b></td>
@@ -418,7 +419,7 @@ export const habilidades = {
         </ul>
         <small class="muted">Resumo da página de mudanças de regras da CBJJ. Em caso de dúvida, vale o livro de regras oficial.</small>
       </details>` +
-      `<div class="chips">${CATEGORIAS_TECNICAS.map(c => `<button class="chip${estadoHab.cat === c ? " on" : ""}" data-c="${esc(c)}">${esc(c)} · ${d.habilidades.filter(h => h.categoria === c).length}</button>`).join("")}</div>
+      `<div class="chips seg">${CATEGORIAS_TECNICAS.map(c => `<button class="chip${estadoHab.cat === c ? " on" : ""}" data-c="${esc(c)}">${esc(c)} · ${d.habilidades.filter(h => h.categoria === c).length}</button>`).join("")}</div>
       <div class="card">${lista.length ? `<table class="tabela resp"><thead><tr><th>Habilidade</th><th>Posição</th><th>Nível</th><th>A partir da</th></tr></thead><tbody>${lista.map(h =>
         `<tr class="clica" data-id="${esc(h.id)}" tabindex="0"><td class="cheia"><b>${esc(h.nome)}</b></td><td>${esc(h.categoria)}</td><td>${pill(h.nivel)}</td><td>${faixaCelula({ faixa: h.faixaMin, graus: 0 })}</td></tr>`).join("")}</tbody></table>`
         : `<div class="vazio">Nenhuma habilidade nesta posição.</div>`}</div>`;

@@ -1,5 +1,5 @@
 // Contas dos Relatórios.
-import { somarDias, diaSemana } from "./datas.js";
+import { somarDias, diaSemana, diasEntre } from "./datas.js";
 
 export function aulasNosUltimos(alunoId, checkins, hojeISO, dias = 30) {
   const desde = somarDias(hojeISO, -dias);
@@ -39,4 +39,42 @@ export function receitaPorPlano(alunos, planos) {
     const qtd = alunos.filter(a => a.status === "ativo" && a.plano === p.id).length;
     return { id: p.id, nome: p.nome, alunos: qtd, mensal: Math.round(qtd * p.valor / (p.meses || 1)) };
   });
+}
+
+// Relatórios clicáveis: quem está por trás de cada barra (presenças dos últimos 30 dias que passam no filtro).
+export function quemTreinou(checkins, alunos, hojeISO, filtro = () => true, dias = 30) {
+  const cont = new Map();
+  for (const c of janela(checkins, hojeISO, dias)) if (filtro(c)) cont.set(c.alunoId, (cont.get(c.alunoId) || 0) + 1);
+  return alunos.filter(a => cont.has(a.id)).map(a => ({ aluno: a, n: cont.get(a.id) }))
+    .sort((x, y) => y.n - x.n || x.aluno.nome.localeCompare(y.aluno.nome, "pt-BR"));
+}
+
+// Por faixa: quantos ativos, quantos treinaram nos 30 dias e todos em ordem de quem mais treina (os sem treino no fim).
+export function treinoPorFaixa(ativos, checkins, hojeISO, faixas) {
+  const cont = new Map();
+  for (const c of janela(checkins, hojeISO, 30)) cont.set(c.alunoId, (cont.get(c.alunoId) || 0) + 1);
+  return faixas.map(faixa => {
+    const alunos = ativos.filter(a => a.faixa === faixa).map(a => ({ aluno: a, n: cont.get(a.id) || 0 }))
+      .sort((x, y) => y.n - x.n || x.aluno.nome.localeCompare(y.aluno.nome, "pt-BR"));
+    return { faixa, ativos: alunos.length, treinando: alunos.filter(x => x.n).length, alunos };
+  });
+}
+
+// Ativos sem treinar há "dias" ou mais (dias: null = nunca treinou), quem sumiu há mais tempo primeiro.
+export function sumidos(alunos, checkins, hojeISO, dias = 14) {
+  const ultimo = new Map();
+  for (const c of checkins) if (c.data <= hojeISO && (ultimo.get(c.alunoId) || "") < c.data) ultimo.set(c.alunoId, c.data);
+  return alunos.filter(a => a.status === "ativo").map(a => {
+    const u = ultimo.get(a.id) || null, desde = u || a.desde;
+    return { aluno: a, ultimo: u, dias: u ? diasEntre(u, hojeISO) : null, parado: desde ? diasEntre(desde, hojeISO) : 0 };
+  }).filter(x => x.parado >= dias).sort((x, y) => y.parado - x.parado || x.aluno.nome.localeCompare(y.aluno.nome, "pt-BR"));
+}
+
+// Quem entrou nos últimos 90 dias e quantas aulas já fez nos 30 dias.
+export function novosComTreino(alunos, checkins, hojeISO, dias = 90) {
+  const desde = somarDias(hojeISO, -dias);
+  const cont = new Map();
+  for (const c of janela(checkins, hojeISO, 30)) cont.set(c.alunoId, (cont.get(c.alunoId) || 0) + 1);
+  return alunos.filter(a => a.status === "ativo" && a.desde && a.desde > desde && a.desde <= hojeISO)
+    .map(a => ({ aluno: a, n: cont.get(a.id) || 0 })).sort((x, y) => y.aluno.desde.localeCompare(x.aluno.desde));
 }

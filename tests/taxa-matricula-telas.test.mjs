@@ -32,7 +32,7 @@ test("rótulo 'Taxa de matrícula' no Financeiro, na ficha e nos Pagamentos do p
   assert.ok(ler("js/telas/aluno.js").includes('<b>${ehTaxaMatricula(m) ? ROTULO_TAXA : competenciaTexto(m.competencia)}</b>'));
   const pg = ler("js/aluno/telas/pagamentos.js");
   assert.ok(pg.includes('const mesDe = (comp, m) => (m?.tipo === "matricula" ? "Taxa de matrícula" : mesAno(`${comp}-01`));'));
-  assert.ok(pg.includes('txid: `${m.tipo === "matricula" ? "MAT" : ""}${m.competencia}${nome}`'));
+  assert.ok(readFileSync("js/logica/portal-financeiro.js", "utf8").includes('txid: `${m.tipo === "matricula" ? "MAT" : ""}${m.competencia}${nome}`') && pg.includes("pixDaMensalidade(pix, m, nome)"));
   assert.ok(!/mesDe\(m\.competencia\)(?!,)/.test(pg));
 });
 

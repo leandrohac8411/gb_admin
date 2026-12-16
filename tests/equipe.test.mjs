@@ -43,3 +43,18 @@ test("tela de detalhe usa a permissão da lista (ficha do aluno = Alunos, págin
   assert.equal(rotaDaTela("evento"), "eventos");
   assert.equal(rotaDaTela("financeiro"), "financeiro");
 });
+
+test("perfil Estagiário: recepção sem financeiro, entra nas academias que ainda não têm", async () => {
+  const { PERFIL_ESTAGIARIO, completarPerfis } = await import("../js/logica/equipe.js");
+  const m = PERFIL_ESTAGIARIO.modulos;
+  for (const t of ["dashboard", "checkins", "alunos", "contratos", "prospects", "comunicacao", "acompanhamentos"]) assert.ok(m.includes(t), t);
+  for (const t of ["financeiro", "relatorios", "planos", "produtos", "permissoes", "config", "professores"]) assert.ok(!m.includes(t), t);
+  const perfis = [{ id: "admin", nome: "Administrador", modulos: [] }];
+  assert.equal(completarPerfis(perfis), true);
+  assert.equal(perfis.at(-1).id, "estagiario");
+  assert.equal(perfis.at(-1).nome, "Estagiário");
+  assert.equal(completarPerfis(perfis), false, "já tem: não mexe");
+  const editado = [{ id: "estagiario", nome: "Estagiário", modulos: ["dashboard"] }];
+  completarPerfis(editado);
+  assert.deepEqual(editado[0].modulos, ["dashboard"], "o que o dono mudou fica");
+});

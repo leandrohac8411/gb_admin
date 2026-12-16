@@ -102,7 +102,7 @@ export default {
       (prox ? `<div class="card destaque-evento"><div><span class="k" style="color:rgba(255,255,255,.8)">Próximo evento · ${diasEntre(hoje, prox.data) === 0 ? "hoje" : `em ${diasEntre(hoje, prox.data)} dia${diasEntre(hoje, prox.data) === 1 ? "" : "s"}`}</span>
           <h2>${esc(prox.titulo)}</h2><p>${DIAS_LONGOS[diaSemana(prox.data)]}, ${esc(dataLonga(prox.data))} · ${esc(horaTexto(prox.hora))} · ${esc(prox.local)}</p></div>
           <div class="ev-num"><b>${prox.inscritos.length}</b><small>de ${Number(prox.vagas)} vagas</small></div></div>` : "") +
-      `<div class="chips">${["Próximos", "Passados"].map(t => `<button class="chip${estado.quando === t ? " on" : ""}" data-q="${t}">${t} · ${t === "Próximos" ? proximos.length : passados.length}</button>`).join("")}</div>
+      `<div class="chips seg">${["Próximos", "Passados"].map(t => `<button class="chip${estado.quando === t ? " on" : ""}" data-q="${t}">${t} · ${t === "Próximos" ? proximos.length : passados.length}</button>`).join("")}</div>
       ${lista.length ? `<div class="grade3">${lista.map(e => `<div class="card evento">
           <div class="ev-data"><b>${esc(e.data.slice(8))}</b><small>${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(e.data.slice(5, 7)) - 1]}</small></div>
           <div class="ev-info"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill info">${esc(e.tipo)}</span>${pillPublico(e.publico)}${e.criadoPor ? `<span class="pill">Prof. ${esc(ctx.store.dados.professores.find(p => p.id === e.criadoPor)?.nome || "removido")}</span>` : ""}</div>

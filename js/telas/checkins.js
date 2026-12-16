@@ -2,6 +2,7 @@
 import { esc, abrirFolha, perguntar, toast, horaTexto, dataLonga } from "../ui/util.js";
 import { telWhats } from "../ui/whats.js";
 import { normalizar } from "../ui/util-admin.js";
+import { professorDandoAula } from "../logica/professor-aluno.js";
 import { hojeISO, diaSemana, dataValida, somarDias } from "../logica/datas.js";
 import { icone } from "../menu.js";
 import { comprimirImagem } from "../foto.js";
@@ -38,6 +39,7 @@ function abrirRegistro(store, turma, data, aoFechar) {
         const d = store.dados, a = d.alunos.find(x => x.id === b.dataset.id);
         if (!a) return;
         if (d.checkins.some(c => c.alunoId === a.id && c.turmaId === turma.id && c.data === data)) { toast(`${a.nome.split(" ")[0]} já está presente`); return; }
+        if (professorDandoAula(d, a.id, turma.id, data)) { toast(`${a.nome.split(" ")[0]} deu esta aula: presença conta só em aula que ele treinou`); return; }
         d.checkins.push({ id: store.novoId("c"), alunoId: a.id, turmaId: turma.id, data, hora: turma.horario, origem: "manual" });
         store.salvar(); toast(`Presença de ${a.nome.split(" ")[0]} registrada`); desenhar();
       });

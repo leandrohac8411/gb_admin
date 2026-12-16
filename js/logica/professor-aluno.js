@@ -1,5 +1,7 @@
 // Professor que também treina: ele fica com uma ficha de aluno ligada (professor.alunoId), onde contam
 // presença, frequência e graduação. A ficha não gera mensalidade nem contrato (plano "Professor").
+import { donoDaAula } from "./escala.js";
+
 const chave = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
 
 export function professorTreina(d, prof, treina, { hoje, novoId, real = false }) {
@@ -32,4 +34,12 @@ export function professorTreina(d, prof, treina, { hoje, novoId, real = false })
   if (aluno.status !== "ativo") { aluno.status = "ativo"; delete aluno.trancamento; }
   prof.alunoId = aluno.id;
   return { aluno, criado };
+}
+
+// Professor na aula que ele mesmo dá (escala + trocas em aulasDadas): está dando aula, não treinando.
+// Vale para o id de professor e para a ficha de aluno ligada a ele. Em qualquer outra aula, é treino.
+export function professorDandoAula(d, pessoaId, turmaId, data) {
+  if (!pessoaId) return false;
+  const prof = (d.professores || []).find(p => p.id === pessoaId || (p.alunoId && p.alunoId === pessoaId));
+  return !!prof && donoDaAula(d, turmaId, data) === prof.id;
 }

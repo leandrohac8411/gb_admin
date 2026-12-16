@@ -104,7 +104,7 @@ export default {
         </div>
         <div class="ciclo">${["GB1", "GB2"].map(p => `<span class="ciclo-item">${pontaPrograma(p)}<span>semana <b>${semanaDoCiclo(segunda, d.config.ancoras, p)}</b> de 16</span></span>`).join("")}</div>
       </div>
-      <div class="chips" id="f-cat">${["Todas", "Adultos", "Kids"].map(f => `<button class="chip${estado.filtro === f ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
+      <div class="chips seg" id="f-cat">${["Todas", "Adultos", "Kids"].map(f => `<button class="chip${estado.filtro === f ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
       <div class="grade-agenda" style="--dias:${dias.length}">
         <div class="ga-canto"></div>
         ${dias.map(({ i, data }) => `<div class="ga-dia${data === hoje ? " hoje" : ""}"><b>${DIAS_CURTOS[i]} ${data.slice(8)}/${data.slice(5, 7)}</b>${ab(data) ? `<small>Aula ${ab(data)}</small>` : ""}</div>`).join("")}

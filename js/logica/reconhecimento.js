@@ -63,8 +63,15 @@ export function alunosSemRosto(escolhas, idsProfessores, professorNaFoto) {
 }
 
 // Como cada rosto começa na tela de conferência.
-// O professor aparece com o nome, mas não vira presença.
-export const escolhaInicial = r => ({ alunoId: r.alunoId || "", marcado: r.estado === "reconhecido" && !r.professor });
+// Com a escala (ctx): professor dando esta aula aparece com o nome e não vira presença; professor em aula de
+// outro já vem marcado ("Treinou", vai para a ficha ligada); a ficha de quem dá a aula também não marca.
+// Sem ctx: o professor nunca vem marcado.
+export function escolhaInicial(r, ctx = null) {
+  const alunoId = r.alunoId || "", ok = r.estado === "reconhecido";
+  if (!ctx) return { alunoId, marcado: ok && !r.professor };
+  if (ctx.dando(alunoId)) return { alunoId, marcado: false };
+  return { alunoId, marcado: ok && (!r.professor || !!ctx.alunoDoProf(alunoId)) };
+}
 
 // Rosto confirmado na foto da aula vira referência: a do cadastro fica e entram as 2 mais recentes da aula.
 // Assim o reconhecimento passa a comparar com rostos de longe, na mesma luz do tatame.

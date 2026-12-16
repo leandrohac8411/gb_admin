@@ -6,6 +6,7 @@ import { juntarAvaliacoesKids } from "./avaliacao-professor.js";
 import { atrasoQueBloqueia } from "./portal-financeiro.js";
 import { espelhoAluno, espelhoGrade, espelhoAulas, mudancasEspelho, podeTerAcesso, acessosPorEmail, emailValido } from "./portal.js";
 import { juntarCheckinsAluno } from "./portal-checkin.js";
+import { professorDandoAula } from "./professor-aluno.js";
 import { juntarInscricoesAluno } from "./portal-eventos.js";
 import { juntarAvisosPagamento } from "./portal-financeiro.js";
 import { somarDias } from "./datas.js";
@@ -169,7 +170,9 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       const etapa = async f => { try { await f(); } catch (e) { console.error(e); falha ||= e; } };
       await etapa(async () => {
       const pendentes = await nuvem.checkinsPendentes(somarDias(hoje, -7));
-      const { novos, apagar } = juntarCheckinsAluno(store.dados.checkins, pendentes, { turmas: store.dados.turmas || [], hoje });
+      const junta = juntarCheckinsAluno(store.dados.checkins, pendentes, { turmas: store.dados.turmas || [], hoje }), apagar = junta.apagar;
+      // Professor que fez check-in na aula que ele mesmo deu: não é treino (o pedido é apagado igual).
+      const novos = junta.novos.filter(c => !professorDandoAula(store.dados, c.alunoId, c.turmaId, c.data));
       let gravou = true;
       if (novos.length) {
         store.dados.checkins.push(...novos);

@@ -2,6 +2,8 @@
 import { somarDias, diaSemana } from "./logica/datas.js";
 
 export const CATEGORIAS_TECNICAS = ["Guarda", "Raspagem", "Passagem", "Costas", "Finalização", "Defesa de costas", "4 apoios", "Quedas"];
+import { PERFIL_ESTAGIARIO } from "./logica/equipe.js";
+
 export const MODULOS = [
   ["dashboard", "Dashboard"], ["agenda", "Agenda & turmas"], ["checkins", "Check-ins"], ["alunos", "Alunos"], ["graduacoes", "Graduações"],
   ["professores", "Professores"], ["acompanhamentos", "Acompanhamentos"], ["cronogramas", "Cronogramas"], ["modelos-aula", "Modelos de aula"],
@@ -9,6 +11,36 @@ export const MODULOS = [
   ["prospects", "Prospects"], ["comunicacao", "Comunicação"], ["relatorios", "Relatórios"], ["documentos", "Modelos de documentos"],
   ["mensagens", "Modelos de mensagens"], ["permissoes", "Permissões"], ["config", "Configurações"]
 ];
+
+// Modelos de mensagem. Os que a academia manda em massa ou pelo robô avisam que são automáticos;
+// o aniversário não: é pessoal, de quem conhece o aluno no tatame.
+const AUTO = "\n\n_Mensagem automática da {{academia}}._";
+export const MODELOS_MSG = [
+  { id: "msg1", nome: "Boas-vindas", finalidade: "Novas matrículas", texto: "Oss, {{primeiro}}! Seja bem-vindo(a) à {{academia}}. Te esperamos no tatame! 🥋" + AUTO },
+  { id: "msg2", nome: "Sentimos sua falta", finalidade: "Retenção", texto: "Oi, {{primeiro}}! Faz um tempinho que não te vemos no tatame. Está tudo bem? Bora voltar esta semana? 💪" + AUTO },
+  { id: "msg3", nome: "Lembrete de pagamento", finalidade: "Financeiro", texto: "Oi, {{primeiro}}! Consta em aberto {{atraso}}. Se já pagou, é só desconsiderar. Qualquer dúvida, fale com a recepção." + AUTO },
+  { id: "msg4", nome: "Feliz aniversário", finalidade: "Relacionamento", texto: "Parabéns, {{primeiro}}! 🎉 Hoje o dia é seu. Que esse novo ano venha com muita saúde, treino bom e conquistas dentro e fora do tatame. Obrigado por fazer parte da nossa família. Um abraço de toda a equipe da {{academia}}. Oss! 🥋" },
+  { id: "msg5", nome: "Graduação", finalidade: "Acadêmico", texto: "{{primeiro}}, você está apto(a) à próxima graduação! Fale com o professor no próximo treino. Oss!" + AUTO },
+  { id: "msg6", nome: "Aviso aos responsáveis", finalidade: "Kids", texto: "Olá, {{primeiro}}! Aviso da {{academia}}: no sábado tem aula especial de graduação na turma kids. Contamos com a presença de {{crianca}}! 🥋" + AUTO }
+];
+// Textos de exemplo antigos: academia que ainda tem o texto igual recebe o novo; o que foi editado fica.
+const MODELOS_MSG_ANTIGOS = {
+  msg1: "Oss, {{primeiro}}! Seja bem-vindo(a) à {{academia}}. Te esperamos no tatame! 🥋",
+  msg2: "Oi, {{primeiro}}! Faz um tempinho que não te vemos no tatame. Está tudo bem? Bora voltar esta semana? 💪",
+  msg3: "Oi, {{primeiro}}! Lembrete: a mensalidade de {{valor}} está em aberto. Qualquer dúvida, fale com a recepção.",
+  msg4: "Parabéns, {{primeiro}}! 🎉 Toda a equipe da {{academia}} deseja um ótimo ano, dentro e fora do tatame.",
+  msg5: "{{primeiro}}, você está apto(a) à próxima graduação! Fale com o professor no próximo treino. Oss!",
+  msg6: "Olá, {{primeiro}}! Aviso da {{academia}}: no sábado tem aula especial de graduação na turma kids. Contamos com a presença de {{crianca}}! 🥋"
+};
+export function atualizarModelosMsg(lista) {
+  let mudou = false;
+  for (const m of lista || []) {
+    if (MODELOS_MSG_ANTIGOS[m.id] && m.texto === MODELOS_MSG_ANTIGOS[m.id]) {
+      m.texto = MODELOS_MSG.find(x => x.id === m.id).texto; mudou = true;
+    }
+  }
+  return mudou;
+}
 
 // Temas genéricos de 16 semanas (fictícios, editáveis em Cronogramas).
 const TEMAS = [
@@ -102,18 +134,12 @@ export function gerarExtras(hojeISO, alunos, turmas = []) {
       { id: "doc3", nome: "Declaração de frequência", tipo: "Declaração", atualizadoEm: d(17), texto:
         "DECLARAÇÃO\n\nDeclaramos, para os devidos fins, que {{nome}} é aluno(a) da {{academia}} desde {{desde}}, faixa {{faixa}}, com {{aulas30}} aulas nos últimos 30 dias.\n\nSobradinho, {{data}}." }
     ],
-    modelosMsg: [
-      { id: "msg1", nome: "Boas-vindas", finalidade: "Novas matrículas", texto: "Oss, {{primeiro}}! Seja bem-vindo(a) à {{academia}}. Te esperamos no tatame! 🥋" },
-      { id: "msg2", nome: "Sentimos sua falta", finalidade: "Retenção", texto: "Oi, {{primeiro}}! Faz um tempinho que não te vemos no tatame. Está tudo bem? Bora voltar esta semana? 💪" },
-      { id: "msg3", nome: "Lembrete de pagamento", finalidade: "Financeiro", texto: "Oi, {{primeiro}}! Lembrete: a mensalidade de {{valor}} está em aberto. Qualquer dúvida, fale com a recepção." },
-      { id: "msg4", nome: "Feliz aniversário", finalidade: "Relacionamento", texto: "Parabéns, {{primeiro}}! 🎉 Toda a equipe da {{academia}} deseja um ótimo ano, dentro e fora do tatame." },
-      { id: "msg5", nome: "Graduação", finalidade: "Acadêmico", texto: "{{primeiro}}, você está apto(a) à próxima graduação! Fale com o professor no próximo treino. Oss!" },
-      { id: "msg6", nome: "Aviso aos responsáveis", finalidade: "Kids", texto: "Olá, {{primeiro}}! Aviso da {{academia}}: no sábado tem aula especial de graduação na turma kids. Contamos com a presença de {{crianca}}! 🥋" }
-    ],
+    modelosMsg: MODELOS_MSG.map(m => ({ ...m })),
     perfis: [
       { id: "admin", nome: "Administrador", descricao: "Acesso total", modulos: MODULOS.map(m => m[0]) },
       { id: "professor", nome: "Professor", descricao: "Turmas, alunos e graduações", modulos: ["dashboard", "agenda", "checkins", "alunos", "graduacoes", "acompanhamentos", "cronogramas", "modelos-aula", "habilidades"] },
-      { id: "recepcao", nome: "Recepção", descricao: "Atendimento e cobrança", modulos: ["dashboard", "agenda", "checkins", "alunos", "financeiro", "planos", "produtos", "contratos", "prospects", "comunicacao", "mensagens"] }
+      { id: "recepcao", nome: "Recepção", descricao: "Atendimento e cobrança", modulos: ["dashboard", "agenda", "checkins", "alunos", "financeiro", "planos", "produtos", "contratos", "prospects", "comunicacao", "mensagens"] },
+      { ...PERFIL_ESTAGIARIO, modulos: [...PERFIL_ESTAGIARIO.modulos] }
     ],
     usuarios: [
       { id: "u1", nome: "Rafael Monteiro", email: "rafael@exemplo.com", perfilId: "admin", ativo: true },

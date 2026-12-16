@@ -11,12 +11,18 @@ import { formaPadrao, noCartaoRecorrente } from "../logica/cobranca.js";
 import { resumoFechamento, despesasDoFechamento, mesFechado, trocarProfessor, marcarContar } from "../logica/fechamento.js";
 import { mesesCobertos, coberturaDe, cobertosNoMes, ultimoPagamento, valorSugerido, problemaNoLancamento, montarLancamento } from "../logica/lancamento.js";
 import { ehTaxaMatricula, ROTULO_TAXA } from "../logica/taxa-matricula.js";
+import { pixDaMensalidade } from "../logica/portal-financeiro.js";
+import { svgQR } from "../logica/qrcode.js";
+import { mensagemDeCobranca } from "../logica/modelos.js";
+import { botaoWhats } from "../ui/whats.js";
 import { notasDoMes, resumoDasNotas, textoDaNota, planilhaDasNotas, marcarEmitida, desmarcarEmitida, marcarVariasEmitidas } from "../logica/notas-fiscais.js";
 
 const estado = { comp: null, filtro: "Todos", visao: "Mensalidades" };
-const FORMAS = ["Pix", "Cartão", "Dinheiro", "Cartão recorrente"];
+const FORMAS = ["Pix", "Crédito", "Débito", "Dinheiro", "Cartão recorrente"];
+// Balcão: a baixa em um toque (a maquininha é a que a academia quiser; o sistema só registra a forma).
+export const FORMAS_BALCAO = ["Pix", "Crédito", "Débito", "Dinheiro"];
 
-function abrirPagamento(store, m, aluno, aoSalvar) {
+export function abrirPagamento(store, m, aluno, aoSalvar) {
   const hoje = hojeISO();
   let forma = formaPadrao(aluno, store.dados.planos);
   abrirFolha((el, fechar) => {
@@ -33,6 +39,44 @@ function abrirPagamento(store, m, aluno, aoSalvar) {
       Object.assign(m, { pagoEm: data, forma });
       store.salvar(); fechar(); toast("Pagamento registrado"); aoSalvar();
     };
+  });
+}
+
+// Mensalidade aberta pela página do aluno: valor, situação e, se ainda não foi paga, o Pix (QR code para o
+// aluno ler ali no balcão e o copia e cola), "Marcar como pago" e a cobrança no WhatsApp.
+export function abrirMensalidade(store, m, aluno, aoSalvar) {
+  const hoje = hojeISO(), d = store.dados, st = statusMensalidade(m, hoje);
+  const codigo = m.pagoEm ? "" : pixDaMensalidade(d.config?.pix, m, aluno?.nome || "");
+  const cobrar = !m.pagoEm && aluno ? mensagemDeCobranca(aluno, d, hoje) : null;
+  const dias = st === "atrasado" ? Math.round((Date.parse(hoje) - Date.parse(m.vencimento)) / 864e5) : 0;
+  abrirFolha((el, fechar) => {
+    el.innerHTML = `<h3>${ehTaxaMatricula(m) ? ROTULO_TAXA : `Mensalidade de ${competenciaTexto(m.competencia)}`}</h3>
+      <div class="mf-topo"><div><b class="mf-valor">${reais(m.valor)}</b><small>${esc(aluno?.nome || "")}</small></div>${PILL_STATUS[st]}</div>
+      <p class="muted" style="margin:0">${m.pagoEm ? `Pago em ${dataLonga(m.pagoEm)}${m.forma ? ` · ${esc(m.forma)}` : ""}`
+        : st === "atrasado" ? `Venceu em ${dataLonga(m.vencimento)}, há ${dias} ${dias === 1 ? "dia" : "dias"}.` : `Vence em ${dataLonga(m.vencimento)}.`}</p>
+      ${m.pagoEm ? "" : codigo ? `<div class="mf-pix">${svgQR(codigo)}<div><b>Pix de ${reais(m.valor)}</b><small>O aluno lê o QR code no app do banco. Se preferir, copie o código e mande para ele.</small>
+          <button class="btn sec peq" id="mf-copiar">Copiar Pix copia e cola</button></div></div>`
+        : `<p class="aviso" style="background:var(--soft);color:var(--muted2)">Para gerar o QR code do Pix aqui, cadastre a chave Pix em Configurações.</p>`}
+      ${m.pagoEm ? "" : `<div class="mf-receber"><b>Recebeu agora? Toque na forma</b>
+        <div class="mf-formas">${FORMAS_BALCAO.map(f => `<button type="button" class="btn sec" data-receber="${f}">${f}</button>`).join("")}</div>
+        <button type="button" class="link" id="mf-pagar">Pagou em outro dia</button></div>`}
+      <div class="acoes mf-acoes">${cobrar ? botaoWhats(cobrar.telefone, codigo ? `${cobrar.texto}\n\nPix copia e cola:\n${codigo}` : cobrar.texto, "Cobrar no WhatsApp") : ""}
+        ${m.pagoEm === hoje ? '<button class="btn ghost" id="mf-desfazer">Desfazer pagamento</button>' : ""}${m.pagoEm ? '<button class="btn" id="mf-fechar">Fechar</button>' : ""}</div>`;
+    el.querySelector("#mf-fechar")?.addEventListener("click", fechar);
+    el.querySelector("#mf-pagar")?.addEventListener("click", () => { fechar(); abrirPagamento(store, m, aluno, aoSalvar); });
+    // Um toque: pago hoje, na forma escolhida. A folha reabre já paga, com "Desfazer" para o toque errado.
+    el.querySelectorAll("[data-receber]").forEach(b => b.onclick = () => {
+      Object.assign(m, { pagoEm: hoje, forma: b.dataset.receber });
+      store.salvar(); fechar(); toast(`Pago ${{ Pix: "no Pix", Crédito: "no crédito", Débito: "no débito", Dinheiro: "em dinheiro" }[b.dataset.receber]} ✓`); aoSalvar();
+      abrirMensalidade(store, m, aluno, aoSalvar);
+    });
+    el.querySelector("#mf-desfazer")?.addEventListener("click", () => {
+      delete m.pagoEm; delete m.forma;
+      store.salvar(); fechar(); toast("Pagamento desfeito"); aoSalvar();
+    });
+    el.querySelector("#mf-copiar")?.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(codigo); toast("Pix copiado"); } catch { toast("Não deu para copiar neste navegador"); }
+    });
   });
 }
 
@@ -298,7 +342,7 @@ export default {
         <div class="sm-mes"><button class="btn sec peq" id="ant" aria-label="Mês anterior">‹</button>
           <div class="sm-nome"><b>${competenciaTexto(comp)}</b>${comp !== hoje.slice(0, 7) ? `<button class="link" id="atual">Voltar ao mês atual</button>` : ""}</div>
           <button class="btn sec peq" id="prox" aria-label="Próximo mês">›</button></div>
-        <div class="chips sm-visao">${["Mensalidades", "Fluxo de caixa", "Professores", "Notas fiscais"].map(v => `<button class="chip${estado.visao === v ? " on" : ""}" data-visao="${v}">${v}</button>`).join("")}</div>
+        <div class="chips seg seg2 sm-visao">${["Mensalidades", "Fluxo de caixa", "Professores", "Notas fiscais"].map(v => `<button class="chip${estado.visao === v ? " on" : ""}" data-visao="${v}">${v}</button>`).join("")}</div>
       </div>`;
     const ligarComum = () => {
       el.querySelector("#ant").onclick = () => { estado.comp = somarMeses(comp, -1); ctx.redesenhar(); };
@@ -359,7 +403,7 @@ export default {
         </div>
       </div>
       <div class="card">
-        <div class="chips" id="filtros" style="margin-bottom:10px">${["Todos", "Pago", "Pendente", "Atrasado", "Em atraso (todos os meses)"].map(f => `<button class="chip${estado.filtro === f ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
+        <div class="chips seg seg2" id="filtros" style="margin-bottom:10px">${["Todos", "Pago", "Pendente", "Atrasado", "Em atraso (todos os meses)"].map(f => `<button class="chip${estado.filtro === f ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
         ${visiveis.length ? `<table class="tabela resp"><thead><tr><th>${kids ? "Criança · responsável" : "Aluno"}</th><th>Mês</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th></th></tr></thead><tbody>${visiveis.map(m => {
           const a = alunos[m.alunoId], s = statusMensalidade(m, hoje);
           const plano = d.planos.find(p => p.id === (m.planoId || a?.plano)), cobre = (Number(m.meses) || 1) > 1 ? ` · cobre ${m.meses} meses` : "";

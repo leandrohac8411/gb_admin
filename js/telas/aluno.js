@@ -1,6 +1,6 @@
 // Ficha do aluno: dados, categoria IBJJF, frequência, próximo passo, mensalidades, graduações e check-ins.
 import { esc, iniciais, dataLonga, dataCurta, horaTexto, perguntar, toast, abrirFolha } from "../ui/util.js";
-import { telWhats } from "../ui/whats.js";
+import { telWhats, botaoWhats } from "../ui/whats.js";
 import { irmaos, mediaComportamento, CRITERIOS, NOMES_CRITERIOS } from "../logica/familia.js";
 import { reais, anelClaroSVG, competenciaTexto } from "../ui/util-admin.js";
 import { faixaSVG, nomeFaixa, faixasDe, corBase } from "../ui/faixa.js";
@@ -8,7 +8,9 @@ import { hojeISO } from "../logica/datas.js";
 import { atrasoQueBloqueia } from "../logica/portal-financeiro.js";
 import { categoriaIdade, categoriaPeso } from "../logica/categorias.js";
 import { aptidao, regrasDe, mesesEntre, idadeEm, passaParaAdulto, ehKids, progressoGraduacao, grausDoAluno, mesesMinimosKids } from "../logica/graduacao.js";
-import { statusMensalidade, inadimplentes } from "../logica/financeiro.js";
+import { statusMensalidade, inadimplentes, atrasadas } from "../logica/financeiro.js";
+import { mensagemDeCobranca } from "../logica/modelos.js";
+import { abrirMensalidade } from "./financeiro.js";
 import { noCartaoRecorrente } from "../logica/cobranca.js";
 import { limiteDoStore } from "../logica/academia.js";
 import { medalhasDoAluno, MEDALHAS, EMOJI_MEDALHA } from "../logica/eventos.js";
@@ -44,7 +46,11 @@ export default {
     const n30 = aulas30(a.id, presencasQueContam(d), hoje), apt = aptidao(a, presencasQueContam(d), hoje), prog = progressoGraduacao(a, apt);
     const devendo = inadimplentes(d.mensalidades, d.alunos, hoje).includes(a.id);
     const turmas = porId(d.turmas);
-    const mens = d.mensalidades.filter(m => m.alunoId === a.id).sort((x, y) => y.competencia.localeCompare(x.competencia)).slice(0, 4);
+    // Mensalidades: as 4 mais recentes e, sempre, todas as atrasadas (um mês antigo em aberto não some da lista).
+    const minhas = d.mensalidades.filter(m => m.alunoId === a.id), atraso = atrasadas(minhas, hoje);
+    const recentes = [...minhas].sort((x, y) => y.competencia.localeCompare(x.competencia)).slice(0, 4);
+    const mens = [...new Set([...atraso.itens.map(x => minhas.find(m => m.id === x.id)), ...recentes])].sort((x, y) => y.competencia.localeCompare(x.competencia));
+    const cobrar = atraso.qtd ? mensagemDeCobranca(a, d, hoje) : null;
     const grads = d.graduacoes.filter(g => g.alunoId === a.id).sort((x, y) => y.data.localeCompare(x.data));
     const ultimos = d.checkins.filter(c => c.alunoId === a.id).sort((x, y) => (y.data + y.hora).localeCompare(x.data + x.hora)).slice(0, 10);
     const proximo = a.status === "trancado" ? "Matrícula trancada: a contagem para graduação fica parada."
@@ -101,6 +107,10 @@ export default {
             ${avs.length > 1 ? `<small class="muted">Meses anteriores: ${avs.slice(1).map(v => `${competenciaTexto(v.mes).split(" ")[0].slice(0, 3)} ${String(mediaComportamento(d.avaliacoes, a.id, v.mes)).replace(".", ",")}`).join(" · ")}</small>` : ""}`
             : `<div class="vazio">Ainda sem avaliação. Avalie respeito, disciplina, atenção e coleguismo.</div>`}</div>
       </div>` : ""}
+      ${atraso.qtd ? `<div class="card atraso-card"><div class="atraso-cab"><div><b>${atraso.qtd === 1 ? "1 mensalidade em atraso" : `${atraso.qtd} mensalidades em atraso`}</b>
+          <small>total ${reais(atraso.total)} · a mais antiga venceu há ${atraso.itens[0].dias} ${atraso.itens[0].dias === 1 ? "dia" : "dias"}</small></div>
+          ${botaoWhats(cobrar.telefone, cobrar.texto, "Cobrar no WhatsApp")}</div>
+          <div class="atraso-lista">${atraso.itens.map(m => `<div class="mens-clica" data-mens="${esc(m.id)}" role="button" tabindex="0"><b>${ehTaxaMatricula(m) ? ROTULO_TAXA : competenciaTexto(m.competencia)}</b><small>venceu ${dataLonga(m.vencimento)} · ${m.dias} ${m.dias === 1 ? "dia" : "dias"}</small><span>${reais(m.valor)}</span></div>`).join("")}</div></div>` : ""}
       ${a.status === "trancado" && a.trancamento ? `<div class="aviso">Matrícula trancada em ${dataLonga(a.trancamento.data)} · motivo: <b>${esc(a.trancamento.motivo)}</b>${a.trancamento.obs ? ` · ${esc(a.trancamento.obs)}` : ""}</div>` : ""}
       <div class="grade2">
         <div class="card"><div class="card-cab"><h3>Frequência</h3><small>últimos 30 dias</small></div>
@@ -112,7 +122,7 @@ export default {
           <small class="muted">${Math.min(prog.feitas, prog.necessarias)} de ${prog.necessarias} aulas ${kids ? "desde a última graduação" : "na faixa para o próximo passo"}${!kids && apt.trocaFaixa ? ` · troca de faixa prevista para ${dataLonga(apt.trocaFaixa.data)}` : ""}</small>` : ""}</div>
         ${!kids && store.modo === "painel" ? `<div class="card"><div class="card-cab"><h3>Avaliação do professor</h3><small>semanal</small></div><div id="av-prof"><div class="vazio">Carregando…</div></div></div>` : ""}
         <div class="card"><div class="card-cab"><h3>Mensalidades</h3><a class="link" href="#financeiro">Financeiro</a></div>
-          ${mens.length ? `<div class="lista">${mens.map(m => `<div><div class="cresce"><b>${ehTaxaMatricula(m) ? ROTULO_TAXA : competenciaTexto(m.competencia)}</b><small>vence ${dataLonga(m.vencimento)}${m.pagoEm ? ` · pago em ${dataLonga(m.pagoEm)}` : ""}</small></div><b>${reais(m.valor)}</b>${PILL_STATUS[statusMensalidade(m, hoje)]}</div>`).join("")}</div>`
+          ${mens.length ? `<div class="lista">${mens.map(m => `<div class="mens-clica" data-mens="${esc(m.id)}" role="button" tabindex="0"><div class="cresce"><b>${ehTaxaMatricula(m) ? ROTULO_TAXA : competenciaTexto(m.competencia)}</b><small>vence ${dataLonga(m.vencimento)}${m.pagoEm ? ` · pago em ${dataLonga(m.pagoEm)}` : ""}</small></div><b>${reais(m.valor)}</b>${PILL_STATUS[statusMensalidade(m, hoje)]}</div>`).join("")}</div>`
             : `<div class="vazio">Nenhuma mensalidade lançada.</div>`}</div>
         <div class="card"><div class="card-cab"><h3>Graduações</h3><small>${grads.length}</small></div>
           ${grads.length ? `<div class="lista">${grads.map(g => `<div>${faixaSVG(g.faixa, g.graus, { mini: true, kids })}<div class="cresce"><b>${nomeFaixa(g.faixa)}${g.graus ? ` · ${g.graus}º grau` : ""}</b><small>${dataLonga(g.data)}</small></div></div>`).join("")}</div>`
@@ -129,6 +139,12 @@ export default {
       </div>`;
 
     el.querySelector("#editar").onclick = () => abrirFormAluno(store, a, () => ctx.redesenhar());
+    // Toque na mensalidade: abre a folha dela (Pix com QR code, marcar como pago, cobrar).
+    el.querySelectorAll("[data-mens]").forEach(b => b.onclick = b.onkeydown = e => {
+      if (e.type === "keydown" && e.key !== "Enter") return;
+      const m = d.mensalidades.find(x => x.id === b.dataset.mens);
+      if (m) abrirMensalidade(store, m, a, () => ctx.redesenhar());
+    });
     el.querySelectorAll("[data-contrato]").forEach(b => b.onclick = () => verContrato(store, d.contratos.find(c => c.id === b.dataset.contrato), a, () => ctx.redesenhar()));
     if (store.modo === "painel") { ligarCartaoRosto(el, store, a, ctx); ligarCartaoPortal(el, store, a, ctx); }
     const salvarStatus = msg => { store.salvar(); toast(msg); };

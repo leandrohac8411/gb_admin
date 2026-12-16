@@ -12,6 +12,7 @@ import { pagamentosDoProfessor } from "./fechamento.js";
 import { medalhasDoAluno } from "./eventos.js";
 import { feedbackDoProfessor } from "./feedback-aula.js";
 import { presencasQueContam } from "./aula-livre.js";
+import { professorDandoAula } from "./professor-aluno.js";
 
 export const DIAS_SUMIDO = 14, DIAS_AGENDA = 28, DIAS_ESCALA_ANTES = 90, DIAS_PRESENCAS = 90, DIAS_TROCAS = 60;
 
@@ -146,6 +147,7 @@ export function juntarPresencasProfessor(d, pedidos, novoId, hojeISO) {
     if (!t) continue;
     for (const alunoId of p.alunoIds || []) {
       if (!existe.has(alunoId) || d.checkins.some(c => c.alunoId === alunoId && c.turmaId === t.id && c.data === p.data)) continue;
+      if (professorDandoAula(d, alunoId, t.id, p.data)) continue; // quem deu a aula não treinou nela
       d.checkins.push({ id: novoId("c"), alunoId, turmaId: t.id, data: p.data, hora: t.horario, origem: "professor" });
       mudou = true;
     }

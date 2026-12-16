@@ -7,6 +7,7 @@ import { esc, temaCurto, saudacao, iniciais, horaTexto, numero, fotoSegura, data
 import { turmasDoDia, conteudoPrevisto, pintarFoto, minutosAgora, minutosDe } from "./comum.js";
 import { resumoBotaoEventos } from "../../logica/portal-eventos.js";
 import { avisoDoInicio } from "../../logica/portal-financeiro.js";
+import { atrasadas, mesesDoAtraso } from "../../logica/financeiro.js";
 import { ctx, trocarPerfil } from "../app.js";
 import { listaDePerfis } from "../logica/perfis.js";
 
@@ -67,8 +68,13 @@ export default {
     // Mensalidade atrasada ou vencendo em até 5 dias: um toque abre Pagamentos › A pagar.
     const pag = avisoDoInicio(e.financeiro, hoje), avisou = pag && ((e.avisosPagamento || []).includes(pag.mensalidade.id) || pag.mensalidade.avisado);
     const reais = v => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    const avisoPag = pag && !avisou ? `<a class="aviso-pag ${pag.tipo}" href="#pagamentos/aPagar"><b>${pag.tipo === "atrasado" ? "Mensalidade em atraso" : "Mensalidade vencendo"}</b>
-      <span>${pag.tipo === "atrasado" ? "venceu" : "vence"} ${dataLonga(pag.mensalidade.vencimento)} · ${reais(pag.mensalidade.valor)}</span><i aria-hidden="true">›</i></a>` : "";
+    // Em atraso: todas as vencidas, com os meses e o total (some só quando ele avisou que pagou todas).
+    const maiuscula = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const atr = atrasadas(e.financeiro?.aPagar, hoje), avisadas = new Set([...(e.avisosPagamento || []), ...atr.itens.filter(m => m.avisado).map(m => m.id)]);
+    const avisoPag = pag?.tipo === "atrasado" ? (atr.itens.every(m => avisadas.has(m.id)) ? "" : `<a class="aviso-pag atrasado" href="#pagamentos/aPagar"><b>${atr.qtd === 1 ? "Mensalidade em atraso" : `${atr.qtd} mensalidades em atraso`}</b>
+      <span>${atr.qtd === 1 ? `${maiuscula(mesesDoAtraso(atr))} · venceu ${dataLonga(atr.itens[0].vencimento)} · ${reais(atr.total)}` : `${maiuscula(mesesDoAtraso(atr))} · total ${reais(atr.total)}`}</span><i aria-hidden="true">›</i></a>`)
+      : pag && !avisou ? `<a class="aviso-pag ${pag.tipo}" href="#pagamentos/aPagar"><b>Mensalidade vencendo</b>
+      <span>vence ${dataLonga(pag.mensalidade.vencimento)} · ${reais(pag.mensalidade.valor)}</span><i aria-hidden="true">›</i></a>` : "";
 
     const linhas = turmas.map(t => {
       const feito = e.aulas.find(a => a.turmaId === t.id && a.data === hoje);

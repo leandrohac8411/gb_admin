@@ -3,7 +3,9 @@ import { problemaNaFoto } from "../logica/cadastro-rosto.js";
 import { botaoCamera, ligarCameras } from "../ui/camera.js";
 import { esc, abrirFolha, toast, dataLonga } from "../ui/util.js";
 import { normalizar, csv } from "../ui/util-admin.js";
-import { faixasDe, nomeFaixa, CORES_FAIXA, grausMax } from "../ui/faixa.js";
+import { botaoWhats } from "../ui/whats.js";
+import { mensagemDeCobranca } from "../logica/modelos.js";
+import { faixasDe, nomeFaixa, CORES_FAIXA, grausMax, corBase } from "../ui/faixa.js";
 import { hojeISO, somarDias, dataValida } from "../logica/datas.js";
 import { inadimplentes } from "../logica/financeiro.js";
 import { idadeEm, corrigirFaixa, datasDaGraduacao, corrigirDatasGraduacao } from "../logica/graduacao.js";
@@ -207,7 +209,8 @@ export default {
       history.replaceState(null, "", "#alunos");
     }
     const { store } = ctx, hoje = hojeISO(), kids = aba() === "kids";
-    const faixas = faixasDe(aba());
+    // Kids: o filtro é pela cor (cinza, amarela...), não pelas 13 faixas com ponta; cabe numa barra só.
+    const faixas = kids ? [...new Set(faixasDe("kids").map(corBase))] : faixasDe(aba());
     if (estado.faixa && !faixas.includes(estado.faixa)) estado.faixa = null;
     const lim = limiteDoStore(store);
     el.innerHTML = cabecalho("Alunos", "Matrículas, faixas e frequência.",
@@ -216,9 +219,9 @@ export default {
       abasCategoria(store.dados) +
       `<div class="card"><div class="filtros" style="margin-bottom:12px">
         <label class="busca">${icone("alunos")}<input id="busca" type="search" placeholder="${kids ? "Buscar pela criança ou responsável" : "Buscar aluno pelo nome"}" value="${esc(estado.busca)}" aria-label="Buscar aluno"></label>
-        <div class="chips" id="f-status">${["Todos", "Ativos", "Inadimplentes", "Trancados"].map(s => `<button class="chip${estado.status === s ? " on" : ""}" data-s="${s}">${s}</button>`).join("")}</div>
+        <div class="chips seg" id="f-status">${["Todos", "Ativos", "Inadimplentes", "Trancados"].map(s => `<button class="chip${estado.status === s ? " on" : ""}" data-s="${s}">${s === "Inadimplentes" ? '<span class="longo">Inadimplentes</span><span class="curto">Em atraso</span>' : s}</button>`).join("")}</div>
       </div>
-      <div class="chips" id="f-faixa" style="margin-bottom:6px">${faixas.map(f => `<button class="chip${estado.faixa === f ? " on" : ""}" data-f="${f}"><span class="bolinha" style="background:${CORES_FAIXA[f]}"></span>${nomeFaixa(f)}</button>`).join("")}</div>
+      <div class="chips seg" id="f-faixa" style="margin-bottom:6px">${faixas.map(f => `<button class="chip${estado.faixa === f ? " on" : ""}" data-f="${f}"><span class="bolinha" style="background:${CORES_FAIXA[f]}"></span>${nomeFaixa(f)}</button>`).join("")}</div>
       <div id="lista"></div></div>`;
 
     const lista = el.querySelector("#lista");
@@ -227,10 +230,12 @@ export default {
       const d = store.dados, devendo = new Set(inadimplentes(d.mensalidades, d.alunos, hoje)), q = normalizar(estado.busca);
       const daCategoria = d.alunos.filter(daAba);
       visiveis = daCategoria.filter(a =>
-        (!q || normalizar(a.nome).includes(q) || normalizar(a.responsavel?.nome).includes(q)) && (!estado.faixa || a.faixa === estado.faixa) &&
+        (!q || normalizar(a.nome).includes(q) || normalizar(a.responsavel?.nome).includes(q)) && (!estado.faixa || (kids ? corBase(a.faixa) : a.faixa) === estado.faixa) &&
         (estado.status === "Todos" || (estado.status === "Ativos" && a.status === "ativo") ||
           (estado.status === "Trancados" && a.status === "trancado") || (estado.status === "Inadimplentes" && devendo.has(a.id))))
         .sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
+      // Inadimplente: o WhatsApp já vem no nome, com o lembrete de pagamento escrito.
+      const cobrar = a => { const m = mensagemDeCobranca(a, d, hoje); return botaoWhats(m.telefone, m.texto, "Cobrar"); };
       const sub = a => kids
         ? `${anosTexto(idadeEm(a.nascimento, hoje))} · resp.: ${esc(a.responsavel?.nome || "—")}${a.responsavel?.telefone ? " " + esc(a.responsavel.telefone) : ""}`
         : `${esc(a.plano)}${a.telefone ? " · " + esc(a.telefone) : ""}`;
@@ -238,8 +243,9 @@ export default {
         ? `<table class="tabela resp"><thead><tr><th>${kids ? "Criança" : "Aluno"}</th><th>Faixa</th><th class="num">Aulas 30 dias</th><th>Desde</th><th>Status</th></tr></thead><tbody>` +
           visiveis.map(a => `<tr class="clica" data-id="${esc(a.id)}" tabindex="0"><td class="cheia">${pessoa(a, sub(a))}</td>
             <td>${faixaCelula(a)}</td><td class="num" data-l="Aulas 30d:">${aulas30(a.id, presencasQueContam(d), hoje)}</td>
-            <td class="esconde-m">${dataLonga(a.desde)}</td><td>${devendo.has(a.id) ? PILL_STATUS.inadimplente : PILL_STATUS[a.status]}</td></tr>`).join("") + `</tbody></table>`
+            <td class="esconde-m">${dataLonga(a.desde)}</td><td class="al-status">${devendo.has(a.id) ? PILL_STATUS.inadimplente + cobrar(a) : PILL_STATUS[a.status]}</td></tr>`).join("") + `</tbody></table>`
         : `<div class="vazio">Nenhum${kids ? "a criança encontrada" : " aluno encontrado"} com esses filtros.</div>`);
+      lista.querySelectorAll(".al-status .whats-btn").forEach(b => b.addEventListener("click", e => e.stopPropagation()));
       lista.querySelectorAll("tr[data-id]").forEach(tr => {
         const ir = () => ctx.ir(`aluno/${encodeURIComponent(tr.dataset.id)}`);
         tr.onclick = ir; tr.onkeydown = e => { if (e.key === "Enter") ir(); };

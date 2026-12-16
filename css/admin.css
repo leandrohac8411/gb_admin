@@ -1226,3 +1226,95 @@ input.input::-webkit-date-and-time-value{text-align:left;margin:0}
 .nf-barra span{flex:1;font-weight:800}
 @media (max-width:640px){.nf-lista>div{align-items:flex-start}.nf-sel{margin-top:2px}.nf-lista .cresce{flex:1 1 calc(100% - 32px)}}
 @media (max-width:640px){.nf-lista>div{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:8px;row-gap:10px}.nf-lista .cresce{grid-column:2}.nf-sel{grid-column:1;margin:1px 0 0}.nf-acoes{grid-column:1/-1}}
+
+/* Relatórios clicáveis: barras, faixas, motivos e planos abrem a lista de quem são */
+.barras button.col{border:0;background:none;padding:0;font:inherit;cursor:pointer;border-radius:10px}
+.barras button.col:hover .bar,.barras button.col:focus-visible .bar{filter:brightness(.93);box-shadow:0 0 0 3px var(--red-soft)}
+.barras button.col:focus-visible{outline:none}
+.rel-faixas{display:flex;flex-direction:column;gap:4px}
+.rel-faixa{display:grid;grid-template-columns:92px minmax(0,1fr) 52px;grid-template-areas:"nome trilho n" ". top top";column-gap:12px;row-gap:3px;align-items:center;
+  width:100%;padding:8px 10px;margin:0 -10px;width:calc(100% + 20px);border:0;border-radius:12px;background:none;font:inherit;text-align:left;cursor:pointer;color:inherit}
+.rel-faixa:hover,.rel-faixa:focus-visible{background:var(--soft);outline:none}
+.rel-faixa:disabled{cursor:default;opacity:.55;background:none}
+.rel-faixa-nome{grid-area:nome;font-size:12.5px;font-weight:700}
+.rel-trilho{grid-area:trilho;position:relative;height:14px;border-radius:6px;background:var(--soft);overflow:hidden}
+.rel-trilho i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.rel-trilho i.ativos{opacity:.28}
+.rel-faixa-n{grid-area:n;font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}.rel-faixa-n b{font-size:13px;color:var(--fg)}
+.rel-faixa-top{grid-area:top;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rel-tabela tr[data-rel-plano]{cursor:pointer}.rel-tabela tr[data-rel-plano]:hover td,.rel-tabela tr[data-rel-plano]:focus-visible td{background:var(--soft);outline:none}
+.grade2 .rel-alto{grid-row:span 2}
+.rel-mais{width:100%;margin-top:10px}
+.rel-folha{margin-top:6px}.rel-folha>a{color:inherit;text-decoration:none}.rel-folha .pessoa{flex:1;min-width:0}
+.pill.neutro{background:var(--soft);color:var(--muted)}
+@media (max-width:640px){.rel-faixa{grid-template-columns:70px minmax(0,1fr) 46px;column-gap:10px}.grade2 .rel-alto{grid-row:auto}}
+
+/* Filtros das telas (chips seg): barra segmentada que ocupa a largura, sem buraco no fim da linha.
+   No computador, uma linha de colunas iguais; no celular, linhas completas conforme quantos filtros há. */
+.chips.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;background:#f1f1f4;border-radius:12px}
+.chips.seg>.chip{justify-content:center;min-width:0;padding:8px 6px;border:0;border-radius:9px;background:transparent;box-shadow:none;color:#5b5e68;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips.seg>.chip:hover{color:var(--red);background:transparent}
+.chips.seg>.chip.on{background:#fff;color:var(--red);box-shadow:0 1px 3px rgba(20,20,30,.12)}
+.chips.seg>.chip .bolinha{flex:none}
+.filtros>.chips.seg{flex:1 1 340px}
+.chips.seg .curto{display:none}
+@media (max-width:640px){
+  /* Até 5 filtros: uma linha só, ocupando a largura; texto menor e nome curto onde houver. */
+  .filtros>.chips.seg{flex-basis:100%}
+  .chips.seg>.chip{font-size:11.5px;padding:8px 2px;gap:4px}
+  .chips.seg>.chip .bolinha{width:8px;height:8px}
+  .chips.seg .longo{display:none}.chips.seg .curto{display:inline}
+  .chips.seg:has(>:nth-child(6)){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chips.seg:has(>:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chips.seg:has(>:nth-child(7))>:last-child:nth-child(odd){grid-column:1/-1}
+  /* seg2: nomes compridos (Financeiro, Acompanhamentos) em duas linhas completas */
+  .chips.seg2{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chips.seg2:has(>:nth-child(5):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
+  .chips.seg2:has(>:nth-child(5):last-child)>*{grid-column:span 2}
+  .chips.seg2:has(>:nth-child(5):last-child)>:nth-child(n+4){grid-column:span 3}
+}
+@media (min-width:641px){.chips.seg:has(>:nth-child(7)){grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Acompanhamentos: no celular o nome ocupa a linha e os botões descem para baixo dele */
+.ac-acoes{display:flex;align-items:center;gap:8px;flex:none}
+@media (max-width:640px){
+  .lista>.ac-linha{flex-wrap:wrap;row-gap:8px}
+  .ac-linha>.cresce{flex:1 1 100%}
+  .ac-acoes{flex:1 1 100%;padding-left:48px}
+  .ac-acoes .btn{flex:1;justify-content:center}
+}
+
+/* Alunos: inadimplente com o botão de cobrar no WhatsApp junto do nome */
+/* O status e o botão ficam juntos, sempre no mesmo lugar: na tabela, na coluna Status; no celular, no fim do card. */
+.al-status .whats-btn{padding:5px 10px;font-size:11.5px;margin-left:8px;vertical-align:middle}
+@media (max-width:640px){.tabela.resp td.al-status{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}.al-status .whats-btn{margin-left:auto}}
+
+/* Página do aluno: todas as mensalidades em atraso, com o total e o botão de cobrar */
+.atraso-card{border:1px solid #f3cfcd;background:linear-gradient(180deg,var(--red-soft,#fbeceb),#fff 70%);margin-bottom:18px}
+.atraso-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.atraso-cab b{display:block;font-size:16px;color:var(--red)}.atraso-cab small{color:var(--muted2);font-size:12.5px}
+.atraso-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px;margin-top:12px}
+.atraso-lista>div{display:grid;grid-template-columns:1fr auto;grid-template-areas:"mes valor" "venc valor";column-gap:10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #f3e1e0}
+.atraso-lista b{grid-area:mes;font-size:13.5px}.atraso-lista small{grid-area:venc;font-size:11.5px;color:var(--muted)}
+.atraso-lista span{grid-area:valor;align-self:center;font-weight:800;font-size:13.5px}
+@media (max-width:640px){.atraso-cab .whats-btn{width:100%;justify-content:center}}
+
+/* Mensalidade clicável (página do aluno) e a folha dela com o Pix */
+.mens-clica{cursor:pointer;border-radius:12px;transition:background .15s}
+.lista>.mens-clica{margin:0 -8px;padding-left:8px;padding-right:8px}
+.mens-clica:hover,.mens-clica:focus-visible{background:var(--soft);outline:none}
+.atraso-lista>.mens-clica:hover,.atraso-lista>.mens-clica:focus-visible{background:#fff;border-color:var(--red);outline:none}
+.mf-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mf-valor{display:block;font-size:26px;font-weight:900;letter-spacing:-.02em}.mf-topo small{color:var(--muted);font-size:12.5px}
+.mf-pix{display:grid;grid-template-columns:168px 1fr;gap:16px;align-items:center;padding:14px;border-radius:16px;border:1px solid var(--line);background:#fff}
+.mf-pix .qr{width:100%;height:auto;display:block}
+.mf-pix b{display:block;font-size:14px}.mf-pix small{display:block;color:var(--muted);font-size:12px;margin:4px 0 10px}
+.mf-acoes{flex-wrap:wrap}.mf-acoes .whats-btn{padding:10px 14px}
+@media (max-width:640px){.mf-pix{grid-template-columns:1fr;justify-items:center;text-align:center}.mf-pix .qr{width:min(230px,70vw)}.mf-acoes>*{flex:1 1 100%;justify-content:center}}
+.mf-receber{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--soft)}
+.mf-receber>b{font-size:13px}
+.mf-formas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mf-formas .btn{justify-content:center;padding:11px 6px;background:#fff}
+.mf-receber .link{align-self:flex-start;background:none;border:0;padding:0;font:inherit;font-size:12.5px;font-weight:700;color:var(--red);cursor:pointer}
+@media (max-width:640px){.mf-formas{grid-template-columns:repeat(2,minmax(0,1fr))}}

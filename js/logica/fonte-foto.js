@@ -3,6 +3,7 @@
 // fonte = { alunos, professores, checkins, turmas, rostos: Map, prospectsDaAula, nomesConvidados, professorId,
 //           registrar({ lancar, convidados }) -> boolean, salvarFoto(registro) -> Promise, aprender(lista) -> Promise | null }
 import { aprenderDescritor } from "./reconhecimento.js";
+import { professorDandoAula } from "./professor-aluno.js";
 import { registrarConvidados, prospectsDeConvidados, nomesRecentes, chaveNome } from "./convidados.js";
 
 import { experimentaisAptos, aptoNaAula } from "./experimental.js";
@@ -38,6 +39,7 @@ export function fonteDoProfessor(e, turma, data, nuvem) {
     alunos, checkins, rostos: nuvem.rostos,
     professores: Object.entries(e.equipe?.professores || {}).map(([pid, p]) => ({ id: pid, nome: p.nome })),
     turmas: Object.entries(e.equipe?.turmas || {}).map(([tid, t]) => ({ id: tid, ...t })),
+    dando: pid => !!e.dono && e.dono(turma.id, data) === pid,
     prospectsDaAula: (e.equipe?.experimentais || []).filter(x => aptoNaAula(x, turma, data)).map(x => ({ id: x.id, nome: x.nome })), nomesConvidados: e.equipe?.convidados || [], professorId: e.eu?.id || "",
     async registrar({ lancar = [], convidados = [] }) {
       const antes = (e.pedidos || []).find(p => p.id === id), vistos = new Set(), conv = [];
@@ -62,10 +64,12 @@ export function fonteDoPainel(store, turma, data, hojeISO = data) {
     alunos: d.alunos, professores: d.professores || [], checkins: d.checkins, turmas: d.turmas || [], rostos: d.rostos,
     prospectsDaAula: experimentaisAptos(d.prospects, d.convidados, d.turmas, turma, data), nomesConvidados: nomesRecentes(d.convidados, hojeISO),
     professorId: turma.professorId || "",
+    dando: id => professorDandoAula(d, id, turma.id, data),
     registrar({ lancar = [], convidados = [] }) {
       const dd = store.dados;
       for (const l of lancar) {
         if (dd.checkins.some(c => c.alunoId === l.alunoId && c.turmaId === turma.id && c.data === data)) continue;
+        if (professorDandoAula(dd, l.alunoId, turma.id, data)) continue; // quem deu a aula não treinou nela
         dd.checkins.push({ id: store.novoId("c"), alunoId: l.alunoId, turmaId: turma.id, data, hora: turma.horario, origem: l.origem });
       }
       if (convidados.length) {

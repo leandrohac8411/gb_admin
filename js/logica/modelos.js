@@ -8,12 +8,13 @@ import { formatarCpf, formatarCnpj } from "./documentos-br.js";
 import { cobrancaDoPlano } from "./cobranca.js";
 import { presencasQueContam } from "./aula-livre.js";
 import { ehTaxaMatricula } from "./taxa-matricula.js";
+import { atrasadas, textoDoAtraso } from "./financeiro.js";
 
 const PERIODOS = { 1: "mês", 3: "trimestre", 6: "semestre", 12: "ano" };
 
 export const CAMPOS = ["nome", "primeiro", "crianca", "faixa", "plano", "valor", "desde", "data", "academia", "aulas30", "telefone",
   "contratante", "cpf", "endereco", "email", "aluno", "nascimento", "vencimento", "forma", "imagem", "cnpj", "enderecoAcademia", "responsavelAcademia", "cidade",
-  "inicio", "vigencia", "periodo", "frequencia", "taxaMatricula", "renovacao", "contatoAcademia", "razaoSocial"];
+  "inicio", "vigencia", "periodo", "frequencia", "taxaMatricula", "renovacao", "contatoAcademia", "razaoSocial", "atraso"];
 
 export function preencher(texto, vars) {
   return String(texto ?? "").replace(/\{\{\s*(\w+)\s*\}\}/g, (todo, k) => (vars[k] ?? todo));
@@ -24,7 +25,9 @@ export function varsDoAluno(a, d, hojeISO) {
   return {
     nome: a.nome, primeiro: a.nome.split(" ")[0], faixa: nomeFaixa(a.faixa).toLowerCase(), plano: plano?.nome || a.plano,
     valor: reais(a.valor), desde: dataLonga(a.desde), data: dataLonga(hojeISO), academia: d.config?.academia?.nome || "academia",
-    aulas30: String(aulasNosUltimos(a.id, presencasQueContam(d), hojeISO, 30)), telefone: a.telefone || "", crianca: ""
+    aulas30: String(aulasNosUltimos(a.id, presencasQueContam(d), hojeISO, 30)), telefone: a.telefone || "", crianca: "",
+    // O que está em aberto e vencido, com os meses e o total; sem atraso, a mensalidade do plano.
+    atraso: textoDoAtraso(atrasadas((d.mensalidades || []).filter(m => m.alunoId === a.id), hojeISO)) || `a mensalidade de ${reais(a.valor)}`
   };
 }
 
@@ -59,4 +62,13 @@ export function varsDoContrato(a, d, hojeISO) {
   // Dado que falta não some do texto: o {{campo}} continua visível para a recepção completar.
   for (const k of Object.keys(v)) if (v[k] === "" || v[k] == null) delete v[k];
   return v;
+}
+
+// Cobrança do inadimplente (botão no nome, em Alunos): o modelo de finalidade Financeiro preenchido,
+// no telefone de quem paga (o responsável, nas crianças). Sem modelo, o lembrete padrão.
+const COBRANCA_PADRAO = "Oi, {{primeiro}}! Consta em aberto {{atraso}}. Se já pagou, é só desconsiderar. Qualquer dúvida, fale com a recepção.\n\n_Mensagem automática da {{academia}}._";
+export function mensagemDeCobranca(a, d, hojeISO) {
+  const v = varsParaContato(a, d, hojeISO);
+  const modelo = (d.modelosMsg || []).find(m => m.id === "msg3") || (d.modelosMsg || []).find(m => m.finalidade === "Financeiro");
+  return { telefone: v.telefone || "", texto: preencher(modelo?.texto || COBRANCA_PADRAO, v) };
 }

@@ -83,6 +83,10 @@ export function brCodePix({ chave, nome, cidade, valor, txid }) {
   return corpo + crc16(corpo);
 }
 
+// Pix de uma mensalidade: o mesmo código no portal do aluno e no painel (txid = mês + nome).
+export const pixDaMensalidade = (pix, m, nome) => !pix?.chave ? "" :
+  brCodePix({ chave: pix.chave, nome: pix.nome, cidade: pix.cidade, valor: m.valor, txid: `${m.tipo === "matricula" ? "MAT" : ""}${m.competencia}${nome}` });
+
 // ---- "Já paguei" (academias/{id}/pagamentosAluno) ----
 // O pedido marca a mensalidade (avisoPago = dia do aviso, horário de Brasília) para a recepção conferir
 // no extrato e dar baixa. Pedido de mensalidade de outro aluno, já paga ou apagada: só some.

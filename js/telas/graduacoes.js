@@ -91,7 +91,7 @@ export default {
           <div class="kpi"><div class="kpi-top"><span>Graduações no ano</span></div><b>${d.graduacoes.filter(g => g.data.startsWith(hoje.slice(0, 4)) && alunos[g.alunoId] && daAba(alunos[g.alunoId])).length}</b><small>graus e faixas em ${hoje.slice(0, 4)}</small></div>
         </div>
       </div>
-      <div class="chips" id="sub-abas">${["Aptos", "Todos", "Histórico"].map(t => `<button class="chip${estado.aba === t ? " on" : ""}" data-sub="${t}">${t}${t === "Aptos" ? ` · ${aptos.length}` : ""}</button>`).join("")}</div>
+      <div class="chips seg" id="sub-abas">${["Aptos", "Todos", "Histórico"].map(t => `<button class="chip${estado.aba === t ? " on" : ""}" data-sub="${t}">${t}${t === "Aptos" ? ` · ${aptos.length}` : ""}</button>`).join("")}</div>
       ${conteudo}`;
 
     ligarAbas(el, ctx);

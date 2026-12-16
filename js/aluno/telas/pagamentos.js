@@ -3,7 +3,8 @@
 // "Já paguei" (a recepção confere no extrato e dá baixa) e recibo para imprimir ou salvar em PDF.
 import { hojeISO } from "../logica/datas.js";
 import { esc, dataLonga, mesAno, toast, abrirFolha, perguntar } from "../ui/util.js";
-import { situacaoDoPortal, abaInicial, brCodePix } from "../../logica/portal-financeiro.js";
+import { situacaoDoPortal, abaInicial, pixDaMensalidade } from "../../logica/portal-financeiro.js";
+import { svgQR } from "../../logica/qrcode.js";
 import { statusMensalidade } from "../../logica/financeiro.js";
 import { avisarPagamento } from "../dados.js";
 
@@ -22,10 +23,11 @@ function situacaoTexto(s, fin) {
 }
 
 function abrirPix(pix, m, nome) {
-  const codigo = brCodePix({ chave: pix.chave, nome: pix.nome, cidade: pix.cidade, valor: m.valor, txid: `${m.tipo === "matricula" ? "MAT" : ""}${m.competencia}${nome}` });
+  const codigo = pixDaMensalidade(pix, m, nome);
   abrirFolha((el, fechar) => {
     el.innerHTML = `<h3>Pagar com Pix</h3>
       <p class="muted" style="margin:0">${esc(mesDe(m.competencia, m))} · <b>${reais(m.valor)}</b><br>Para: ${esc(pix.nome)}</p>
+      <div class="pix-qr">${svgQR(codigo)}<small>Pagando de outro aparelho? Leia o QR code no app do banco.</small></div>
       <ol class="pix-passos"><li>Toque em <b>Copiar código</b>.</li><li>No app do seu banco, abra <b>Pix › Pix Copia e Cola</b> e cole.</li><li>Confira o nome e o valor e pague.</li></ol>
       <textarea class="input pix-codigo" readonly rows="4" aria-label="Código Pix copia e cola">${esc(codigo)}</textarea>
       <button class="btn" id="copiar">Copiar código</button>

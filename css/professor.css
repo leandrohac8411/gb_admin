@@ -139,7 +139,7 @@ a.btn{text-decoration:none}
 .pp-fb-nome small{flex-basis:100%;color:var(--muted,#777);font-size:12px}
 .pp-fb-revisar{background:#c8201b;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;text-transform:uppercase}
 .pp-fb-barra{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--line,#eee);margin-top:4px}
-.pp-fb-barra i.bem{background:#1f8a5b}.pp-fb-barra i.asvezes{background:#d98a16}.pp-fb-barra i.nao{background:#c8201b}
+.pp-fb-barra i.bem{background:var(--fg,#151517)}.pp-fb-barra i.asvezes{background:#bdb6b4}.pp-fb-barra i.nao{background:var(--red,#c8201b)}
 .pp-fb-dif{margin:0;font-size:13px}
 .pp-fb-qtd{display:block;font-style:normal;font-size:11px;color:var(--muted,#777)}
 /* Nota da aula (1 a 5), o que foi difícil e os comentários */
@@ -159,9 +159,9 @@ a.btn{text-decoration:none}
 .pp-fb-coments summary{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
 .pp-fb-coments summary::-webkit-details-marker{display:none}
 .pp-fb-ver{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--muted,#777)}
-.pp-fb-ver::after{content:" ▾"}
+.pp-fb-ver::after{content:" \25BE"}
 .pp-fb-coments[open] .pp-fb-ver{font-size:0}
-.pp-fb-coments[open] .pp-fb-ver::after{content:"fechar ▴";font-size:12.5px}
+.pp-fb-coments[open] .pp-fb-ver::after{content:"fechar \25B4";font-size:12.5px}
 .pp-fb-coments .pp-fb-bloco{padding:0 10px 10px}
 .pp-fb-coments .pp-fb-coment{background:var(--card,#fff)}
 .pp-fb-coment{margin:0;padding:8px 12px;border-left:3px solid var(--line,#ddd);background:var(--soft,#f7f7f7);border-radius:0 10px 10px 0;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -448,3 +448,32 @@ a.pp-linha{color:inherit;text-decoration:none}
 .pp-livre-escuro svg{stroke:#fff}
 .pp-foto-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pp-foto-bts .btn{padding-left:8px;padding-right:8px;font-size:14px}
+
+/* Como a turma saiu · versão 3 (cores do sistema: vermelho, preto e cinzas) */
+.pp-fb-hero{display:flex;align-items:center;gap:14px}
+.pp-fb-media-n{display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;height:72px;border-radius:20px;flex:none;color:#fff;
+  background:linear-gradient(135deg,#e10b16,#a4120f);box-shadow:0 8px 18px rgba(200,32,27,.25)}
+.pp-fb-media-n b{font:800 30px/1 var(--f-app);letter-spacing:-.02em}.pp-fb-media-n small{font-size:11px;font-weight:700;opacity:.85}
+.pp-fb-frase{display:block;font:800 17px var(--f-app)}
+.pp-fb-trend{font-size:12px;font-weight:700;color:var(--muted2,#6d6870)}.pp-fb-trend.cai{color:var(--red,#c8201b)}
+.pp-fb-dist{display:flex;gap:2px;height:10px;border-radius:99px;overflow:hidden;background:var(--soft,#efecea)}
+.pp-fb-dist i{display:block;height:100%}
+.pp-fb-dist .n5{background:var(--fg,#151517)}.pp-fb-dist .n4{background:#6d6870}.pp-fb-dist .n3{background:#bdb6b4}.pp-fb-dist .n2{background:#e9a3a0}.pp-fb-dist .n1{background:var(--red,#c8201b)}
+.pp-fb-extremos{display:flex;justify-content:space-between;font-size:11px;color:var(--muted,#7b757d);margin-top:-4px}
+.pp-fb-revisar-cx{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--red-soft,#fbeceb);border:1px solid #f3cfcd}
+.pp-fb-revisar-ic{width:36px;height:36px;border-radius:12px;background:var(--red,#c8201b);display:grid;place-items:center;flex:none}
+.pp-fb-revisar-ic svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pp-fb-revisar-cx small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red,#c8201b)}
+.pp-fb-revisar-cx b{display:block;font-size:14px}.pp-fb-revisar-cx span{font-size:12px;color:var(--muted2,#6d6870)}
+.pp-fb-sec{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line,#ebe7e6);padding-top:12px}
+.pp-fb-sec small{font-size:11.5px}
+.pp-fb-tec{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f3f1f0}
+.pp-fb-tec em{font:800 20px var(--f-app);font-style:normal;color:var(--fg,#151517)}.pp-fb-tec em small{font-size:12px}.pp-fb-tec em.baixo{color:var(--red,#c8201b)}
+.pp-fb-tec b{display:block;font-size:13.5px;line-height:1.25}.pp-fb-tec .pp-fb-barra{height:5px;gap:1px;margin-top:5px;background:var(--soft,#efecea)}
+.pp-fb-mais summary{list-style:none;cursor:pointer;margin:2px 0;padding:9px;border:1px dashed #d9d4d2;border-radius:12px;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted2,#6d6870)}
+.pp-fb-mais summary::-webkit-details-marker{display:none}.pp-fb-mais[open] summary{display:none}
+.pp-fb-leg{display:flex;gap:14px;font-size:11px;color:var(--muted2,#6d6870)}.pp-fb-leg span{display:flex;align-items:center;gap:5px}
+.pp-fb-leg i{width:8px;height:8px;border-radius:50%;display:inline-block}.pp-fb-leg i.bem{background:var(--fg,#151517)}.pp-fb-leg i.asvezes{background:#bdb6b4}.pp-fb-leg i.nao{background:var(--red,#c8201b)}
+.pp-fb-coments summary{flex-wrap:wrap}.pp-fb-coments .pp-fb-ver{color:var(--red,#c8201b)}
+.pp-fb-previa{flex-basis:100%;font-size:13px;font-weight:500;font-style:italic;color:#3a3d45;quotes:"\201C" "\201D"}
+.pp-fb-coments[open] .pp-fb-previa{display:none}

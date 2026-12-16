@@ -212,3 +212,14 @@ test("juntar: pedido antigo (dificuldade, sem nota) vira nota em vez de sumir", 
 test("difícil: só o que ainda é opção na tela", () => {
   assert.deepEqual(avaliacaoDaAula({ nota: 2, dificil: ["Ritmo rápido", "Técnica que saiu"], tecnicas: [{ nome: "Raspagem", resultado: "nao" }] }, { opcoes: ["Raspagem", "Ritmo rápido"] }).dificil, ["Ritmo rápido"]);
 });
+
+test("feedback: traz a nota da aula anterior da mesma turma (para a seta de subiu/caiu)", () => {
+  const d = base();
+  d.avaliacoesAula = [
+    { id: "t1_2026-12-01_a1", turmaId: "t1", data: "2026-12-01", alunoId: "a1", tecnicas: {}, nota: 3 },
+    { id: "t1_2026-12-08_a1", turmaId: "t1", data: "2026-12-08", alunoId: "a1", tecnicas: {}, nota: 5 },
+    { id: "t1_2026-12-08_a2", turmaId: "t1", data: "2026-12-08", alunoId: "a2", tecnicas: {}, nota: 4 }];
+  const f = feedbackDoProfessor(d, "p1", HOJE);
+  assert.equal(f["t1_2026-12-08"].anterior, 3);
+  assert.equal("anterior" in f["t1_2026-12-01"], false, "primeira aula: sem comparação");
+});

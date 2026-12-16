@@ -155,6 +155,13 @@ export function feedbackDoProfessor(d, professorId, hojeISO) {
       dificil: [...dificil].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, "pt-BR")),
       comentarios: comentarios.sort((a, b) => a.localeCompare(b, "pt-BR")) };
   }
+  // Nota da aula anterior da mesma turma (dada por ele): o cartão mostra se subiu ou caiu.
+  const ids = Object.keys(out).sort();
+  for (const id of ids) {
+    const turma = id.slice(0, id.lastIndexOf("_"));
+    const antes = ids.filter(x => x < id && x.slice(0, x.lastIndexOf("_")) === turma && out[x].media != null).pop();
+    if (antes && out[id].media != null) out[id].anterior = out[antes].media;
+  }
   return out;
 }
 

@@ -11,7 +11,7 @@ import { formaPadrao, noCartaoRecorrente } from "../logica/cobranca.js";
 import { resumoFechamento, despesasDoFechamento, mesFechado, trocarProfessor, marcarContar } from "../logica/fechamento.js";
 import { mesesCobertos, coberturaDe, cobertosNoMes, ultimoPagamento, valorSugerido, problemaNoLancamento, montarLancamento } from "../logica/lancamento.js";
 import { ehTaxaMatricula, ROTULO_TAXA } from "../logica/taxa-matricula.js";
-import { notasDoMes, resumoDasNotas, textoDaNota, planilhaDasNotas, marcarEmitida, desmarcarEmitida } from "../logica/notas-fiscais.js";
+import { notasDoMes, resumoDasNotas, textoDaNota, planilhaDasNotas, marcarEmitida, desmarcarEmitida, marcarVariasEmitidas } from "../logica/notas-fiscais.js";
 
 const estado = { comp: null, filtro: "Todos", visao: "Mensalidades" };
 const FORMAS = ["Pix", "Cartão", "Dinheiro", "Cartão recorrente"];
@@ -229,13 +229,15 @@ function notasFiscais(d, comp, kpi) {
     </div>
     <div class="card"><div class="card-cab"><h3>Pagamentos de ${esc(competenciaTexto(comp))}</h3>
       ${linhas.length ? `<button class="btn sec peq" id="nf-csv">${icone("documentos")}Baixar planilha do mês</button>` : ""}</div>
-      ${linhas.length ? `<div class="lista nf-lista">${linhas.map(l => `<div class="${l.nota ? "nf-ok" : ""}"><div class="cresce">
+      ${r.aEmitir > 1 ? `<label class="check nf-todos"><input type="checkbox" id="nf-todos"> Selecionar todas a emitir (${r.aEmitir})</label>` : ""}
+      ${linhas.length ? `<div class="lista nf-lista">${linhas.map(l => `<div class="${l.nota ? "nf-ok" : ""}">${l.nota ? "" : `<input type="checkbox" class="nf-sel" data-nf-sel="${esc(l.id)}" aria-label="Escolher ${esc(l.tomador.nome)}">`}<div class="cresce">
           <b>${esc(l.tomador.nome)} ${l.semCpf ? `<a class="pill alerta" href="#aluno/${encodeURIComponent(l.alunoId)}">sem CPF</a>` : `<small class="nf-cpf">${esc(l.tomador.cpf)}</small>`}</b>
           <small>${esc(l.descricao)}</small>
           <small>${reais(l.valor)} · pago em ${esc(dataLonga(l.pagoEm))}${l.forma ? ` · ${esc(l.forma)}` : ""}${l.nota ? ` · <b class="nf-num">nota ${l.nota.numero ? `nº ${esc(l.nota.numero)}` : "emitida"}</b>` : ""}</small></div>
           <div class="nf-acoes"><button class="btn sec peq" data-nf-copiar="${esc(l.id)}">Copiar dados</button>
           ${l.nota ? `<button class="btn ghost peq" data-nf-desfazer="${esc(l.id)}">Desfazer</button>` : `<button class="btn peq" data-nf-emitir="${esc(l.id)}">Marcar emitida</button>`}</div></div>`).join("")}</div>`
       : '<div class="vazio">Nenhuma mensalidade paga neste mês.</div>'}
+      <div class="nf-barra" id="nf-barra" hidden><span id="nf-qtd"></span><button class="btn ghost peq" id="nf-limpar">Limpar</button><button class="btn peq" id="nf-lote">Marcar emitidas</button></div>
     </div>`;
 }
 function ligarNotas(el, store, comp, redesenhar) {
@@ -261,6 +263,24 @@ function ligarNotas(el, store, comp, redesenhar) {
       f.querySelector("#nf-ok").onclick = () => { marcarEmitida(mens(l.id), f.querySelector("#nf-num").value, hojeISO()); store.salvar(); fechar(); toast("Nota marcada como emitida"); redesenhar(); };
     });
   });
+  // Várias de uma vez: escolhe nas caixas (ou todas) e marca sem número.
+  const caixas = [...el.querySelectorAll("[data-nf-sel]")], todos = el.querySelector("#nf-todos"), barra = el.querySelector("#nf-barra");
+  const escolhidas = () => caixas.filter(c => c.checked).map(c => c.dataset.nfSel);
+  const atualizar = () => {
+    const n = escolhidas().length;
+    barra.hidden = !n;
+    el.querySelector("#nf-qtd").textContent = n === 1 ? "1 nota escolhida" : `${n} notas escolhidas`;
+    if (todos) { todos.checked = n === caixas.length; todos.indeterminate = n > 0 && n < caixas.length; }
+  };
+  caixas.forEach(c => c.onchange = atualizar);
+  if (todos) todos.onchange = () => { caixas.forEach(c => { c.checked = todos.checked; }); atualizar(); };
+  el.querySelector("#nf-limpar").onclick = () => { caixas.forEach(c => { c.checked = false; }); atualizar(); };
+  el.querySelector("#nf-lote").onclick = async () => {
+    const ids = escolhidas();
+    if (!await perguntar(`Marcar ${ids.length === 1 ? "1 nota" : `${ids.length} notas`} como emitida${ids.length === 1 ? "" : "s"}?`, "Ficam sem número. Dá para pôr o número depois, desfazendo e marcando de novo.", "Marcar", "Cancelar")) return;
+    const n = marcarVariasEmitidas(d.mensalidades, ids, hojeISO());
+    store.salvar(); toast(n === 1 ? "1 nota marcada como emitida" : `${n} notas marcadas como emitidas`); redesenhar();
+  };
   el.querySelectorAll("[data-nf-desfazer]").forEach(b => b.onclick = async () => {
     if (!await perguntar("Desmarcar a nota?", "Ela volta para a lista de notas a emitir.", "Desmarcar", "Cancelar")) return;
     desmarcarEmitida(mens(b.dataset.nfDesfazer)); store.salvar(); toast("Nota desmarcada"); redesenhar();

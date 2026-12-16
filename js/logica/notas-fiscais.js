@@ -49,3 +49,11 @@ export function planilhaDasNotas(linhas) {
 
 export function marcarEmitida(m, numero, hojeISO) { m.nota = { emitidaEm: hojeISO, numero: String(numero || "").trim().slice(0, 30) }; }
 export function desmarcarEmitida(m) { delete m.nota; }
+
+// Várias de uma vez (caixas na lista): só as escolhidas que ainda não têm nota; sem número. Devolve quantas marcou.
+export function marcarVariasEmitidas(mensalidades, ids, hojeISO) {
+  const escolhidas = new Set(ids);
+  let n = 0;
+  for (const m of mensalidades || []) if (escolhidas.has(m.id) && !m.nota) { marcarEmitida(m, "", hojeISO); n++; }
+  return n;
+}

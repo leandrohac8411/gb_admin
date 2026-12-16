@@ -71,3 +71,15 @@ test("tela: Financeiro tem a visão Notas fiscais", async () => {
   const s = await readFile(new URL("../js/telas/financeiro.js", import.meta.url), "utf8");
   for (const t of ["\"Notas fiscais\"", "Copiar dados", "Marcar emitida", "Baixar planilha do mês", "notasDoMes("]) assert.ok(s.includes(t), t);
 });
+
+test("marcar várias de uma vez: só as escolhidas que ainda não têm nota, sem número", async () => {
+  const { marcarVariasEmitidas } = await import("../js/logica/notas-fiscais.js");
+  const ms = [{ id: "x1" }, { id: "x2", nota: { emitidaEm: "2026-12-01", numero: "9" } }, { id: "x3" }, { id: "x4" }];
+  assert.equal(marcarVariasEmitidas(ms, ["x1", "x2", "x3", "nao-existe"], "2026-12-16"), 2);
+  assert.deepEqual(ms.map(m => m.nota || null), [{ emitidaEm: "2026-12-16", numero: "" }, { emitidaEm: "2026-12-01", numero: "9" }, { emitidaEm: "2026-12-16", numero: "" }, null]);
+});
+
+test("tela: caixas para escolher várias notas e marcar todas de uma vez", async () => {
+  const s = await readFile(new URL("../js/telas/financeiro.js", import.meta.url), "utf8");
+  for (const t of ["data-nf-sel", "nf-todos", "Marcar emitidas", "marcarVariasEmitidas("]) assert.ok(s.includes(t), t);
+});

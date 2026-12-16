@@ -163,7 +163,11 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       if (!nuvem.ouvirInscricoes) return () => {};
       return nuvem.ouvirInscricoes(lista => juntarInscricoes(lista).then(mudou => { if (mudou) aoMudar?.(); }).catch(e => console.error(e)));
     },
+    // Cada etapa da abertura por si: uma que falhe não impede o espelho (acessos ao portal) de rodar no fim.
     async aoAbrir() {
+      let falha = null;
+      const etapa = async f => { try { await f(); } catch (e) { console.error(e); falha ||= e; } };
+      await etapa(async () => {
       const pendentes = await nuvem.checkinsPendentes(somarDias(hoje, -7));
       const { novos, apagar } = juntarCheckinsAluno(store.dados.checkins, pendentes, { turmas: store.dados.turmas || [], hoje });
       let gravou = true;
@@ -173,8 +177,9 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
         gravou = store.salvar() !== false && (await store.gravando) !== false;
       }
       if (gravou && apagar.length) await nuvem.apagarCheckinsAluno(apagar);
+      });
       // Inscrições em eventos pedidas pelo portal: entram na lista (ordem de chegada, respeitando as vagas).
-      if (nuvem.inscricoesPendentes) await juntarInscricoes(await nuvem.inscricoesPendentes());
+      if (nuvem.inscricoesPendentes) await etapa(async () => juntarInscricoes(await nuvem.inscricoesPendentes()));
       // Regras ainda sem pagamentosAluno (deploy pendente): o resto do espelho continua.
       if (nuvem.avisosPagamentoPendentes) await nuvem.avisosPagamentoPendentes().then(juntarAvisos).catch(e => console.error(e));
       // Portal do professor (regras novas podem ainda não estar publicadas: o resto continua).
@@ -188,12 +193,11 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
         catch (e) { console.error(e); }
       }
       // O que já está no banco entra na memória: assim um acesso que ninguém mais tem é apagado.
-      for (const a of await nuvem.lerAcessos()) {
-        memoria.acessos.set(a.id, JSON.stringify(acessoComparavel(a)));
-      }
+      await etapa(async () => { for (const a of await nuvem.lerAcessos()) memoria.acessos.set(a.id, JSON.stringify(acessoComparavel(a))); });
       // Aulas já no banco: as que não mudaram não são regravadas, e as antigas (mais de 30 dias) são apagadas.
-      for (const { id, turmaId, data, presentes } of await nuvem.lerAulas()) memoria.portalAulas.set(id, JSON.stringify({ turmaId, data, presentes }));
+      await etapa(async () => { for (const { id, turmaId, data, presentes } of await nuvem.lerAulas()) memoria.portalAulas.set(id, JSON.stringify({ turmaId, data, presentes })); });
       await sincronizar();
+      if (falha) throw falha;
     }
   };
 }

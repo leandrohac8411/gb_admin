@@ -263,3 +263,10 @@ test("uma parte do espelho recusada não impede as outras (acessos da equipe con
   await c.s.aoAbrir().catch(() => {});
   assert.deepEqual(da(c.gravados, "acessosEquipe")[0]?.gravar.map(([id]) => id), ["prof@x.com"]);
 });
+
+test("uma etapa da abertura falhando (check-ins pendentes) não impede o espelho de recriar os acessos", async () => {
+  const c = cenario();
+  c.nuvem.checkinsPendentes = async () => { throw new Error("recusado"); };
+  await c.s.aoAbrir().catch(() => {});
+  assert.deepEqual(da(c.gravados, "acessos")[0]?.gravar.map(([id]) => id), ["ana@x.com"]);
+});

@@ -232,7 +232,9 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
     const salvarPainel = store.salvar;
     store.salvar = () => { const ok = salvarPainel(); if (ok !== false) store.espelhando = portal.aposSalvar().catch(e => console.error(e)); return ok; };
     store.portal = portal;
-    portal.aoAbrir().then(() => { if (store.pronto && !haFolhaAberta()) desenhar(); }).catch(e => console.error(e))
+    // Falha no espelho aparece na tela (sem ele, alunos e professores não entram no portal).
+    portal.aoAbrir().then(() => { if (store.pronto && !haFolhaAberta()) desenhar(); })
+      .catch(e => { console.error(e); toast(`Portal: não consegui atualizar os acessos (${e?.code || e?.message || "erro"}).`); })
       // Enquanto o painel está aberto, a inscrição feita pelo portal entra na lista do evento na hora.
       .finally(() => {
         store.pararInscricoes = portal.ouvirInscricoes(() => { if (store.pronto && !haFolhaAberta()) desenhar(); });

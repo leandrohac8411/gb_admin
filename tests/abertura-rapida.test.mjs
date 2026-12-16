@@ -43,3 +43,8 @@ test("o espelho do portal só roda depois que o banco confirmou os dados", async
   assert.match(idx, /store\.dadosConfirmados = false;/);
   assert.match(idx, /if \(leitura\.doServidor\) store\.dadosConfirmados = true;/);
 });
+
+test("falha ao atualizar os acessos do portal aparece na tela, com o motivo", async () => {
+  const idx = await ler("js/telas/index.js");
+  assert.match(idx, /toast\(`Portal: não consegui atualizar os acessos \(\$\{e\?\.code \|\| e\?\.message \|\| "erro"\}\)\.`\)/);
+});

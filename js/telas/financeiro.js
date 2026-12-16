@@ -1,6 +1,6 @@
 // Financeiro: mensalidades por mês, totais, marcar como pago e novos lançamentos.
 import { esc, abrirFolha, toast, dataLonga, perguntar } from "../ui/util.js";
-import { reais, anelClaroSVG, competenciaTexto, somarMeses } from "../ui/util-admin.js";
+import { reais, anelClaroSVG, competenciaTexto, somarMeses, csv } from "../ui/util-admin.js";
 import { hojeISO, dataValida } from "../logica/datas.js";
 import { resumoFinanceiro, statusMensalidade } from "../logica/financeiro.js";
 import { icone } from "../menu.js";
@@ -11,6 +11,7 @@ import { formaPadrao, noCartaoRecorrente } from "../logica/cobranca.js";
 import { resumoFechamento, despesasDoFechamento, mesFechado, trocarProfessor, marcarContar } from "../logica/fechamento.js";
 import { mesesCobertos, coberturaDe, cobertosNoMes, ultimoPagamento, valorSugerido, problemaNoLancamento, montarLancamento } from "../logica/lancamento.js";
 import { ehTaxaMatricula, ROTULO_TAXA } from "../logica/taxa-matricula.js";
+import { notasDoMes, resumoDasNotas, textoDaNota, planilhaDasNotas, marcarEmitida, desmarcarEmitida } from "../logica/notas-fiscais.js";
 
 const estado = { comp: null, filtro: "Todos", visao: "Mensalidades" };
 const FORMAS = ["Pix", "Cartão", "Dinheiro", "Cartão recorrente"];
@@ -218,6 +219,54 @@ function ligarProfessores(el, ctx, comp, hoje) {
   });
 }
 
+// Notas fiscais: as pagas no mês (pela data do pagamento), com o tomador, o CPF e a descrição pronta.
+function notasFiscais(d, comp, kpi) {
+  const linhas = notasDoMes(d, comp), r = resumoDasNotas(linhas);
+  return `<div class="kpis">
+      ${kpi("A emitir", String(r.aEmitir), `${reais(r.valorAEmitir)} em notas`, r.aEmitir ? "destaque" : "")}
+      ${kpi("Emitidas", String(r.emitidas), `de ${linhas.length} pagamentos no mês`)}
+      ${kpi("Sem CPF", String(r.semCpf), r.semCpf ? "cadastre na ficha antes de emitir" : "todos com CPF", r.semCpf ? "ruim" : "")}
+    </div>
+    <div class="card"><div class="card-cab"><h3>Pagamentos de ${esc(competenciaTexto(comp))}</h3>
+      ${linhas.length ? `<button class="btn sec peq" id="nf-csv">${icone("documentos")}Baixar planilha do mês</button>` : ""}</div>
+      ${linhas.length ? `<div class="lista nf-lista">${linhas.map(l => `<div class="${l.nota ? "nf-ok" : ""}"><div class="cresce">
+          <b>${esc(l.tomador.nome)} ${l.semCpf ? `<a class="pill alerta" href="#aluno/${encodeURIComponent(l.alunoId)}">sem CPF</a>` : `<small class="nf-cpf">${esc(l.tomador.cpf)}</small>`}</b>
+          <small>${esc(l.descricao)}</small>
+          <small>${reais(l.valor)} · pago em ${esc(dataLonga(l.pagoEm))}${l.forma ? ` · ${esc(l.forma)}` : ""}${l.nota ? ` · <b class="nf-num">nota ${l.nota.numero ? `nº ${esc(l.nota.numero)}` : "emitida"}</b>` : ""}</small></div>
+          <div class="nf-acoes"><button class="btn sec peq" data-nf-copiar="${esc(l.id)}">Copiar dados</button>
+          ${l.nota ? `<button class="btn ghost peq" data-nf-desfazer="${esc(l.id)}">Desfazer</button>` : `<button class="btn peq" data-nf-emitir="${esc(l.id)}">Marcar emitida</button>`}</div></div>`).join("")}</div>`
+      : '<div class="vazio">Nenhuma mensalidade paga neste mês.</div>'}
+    </div>`;
+}
+function ligarNotas(el, store, comp, redesenhar) {
+  const d = store.dados, linhas = notasDoMes(d, comp), linha = id => linhas.find(l => l.id === id), mens = id => d.mensalidades.find(m => m.id === id);
+  el.querySelector("#nf-csv")?.addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv(planilhaDasNotas(linhas))], { type: "text/csv;charset=utf-8" }));
+    a.download = `notas-fiscais-${comp}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Planilha baixada");
+  });
+  el.querySelectorAll("[data-nf-copiar]").forEach(b => b.onclick = async () => {
+    const l = linha(b.dataset.nfCopiar);
+    try { await navigator.clipboard.writeText(textoDaNota(l)); toast(l.semCpf ? "Copiado, mas falta o CPF na ficha" : "Dados copiados"); }
+    catch { toast("Não deu para copiar neste navegador"); }
+  });
+  el.querySelectorAll("[data-nf-emitir]").forEach(b => b.onclick = () => {
+    const l = linha(b.dataset.nfEmitir);
+    abrirFolha((f, fechar) => {
+      f.innerHTML = `<h3>Nota emitida</h3><p class="muted" style="margin:0">${esc(l.tomador.nome)} · ${reais(l.valor)}</p>
+        <div class="field"><label for="nf-num">Número da nota <small class="muted">(opcional)</small></label><input class="input" id="nf-num" inputmode="numeric" maxlength="30"></div>
+        <div class="acoes"><button class="btn ghost" id="nf-x">Cancelar</button><button class="btn" id="nf-ok">Marcar emitida</button></div>`;
+      f.querySelector("#nf-x").onclick = fechar;
+      f.querySelector("#nf-ok").onclick = () => { marcarEmitida(mens(l.id), f.querySelector("#nf-num").value, hojeISO()); store.salvar(); fechar(); toast("Nota marcada como emitida"); redesenhar(); };
+    });
+  });
+  el.querySelectorAll("[data-nf-desfazer]").forEach(b => b.onclick = async () => {
+    if (!await perguntar("Desmarcar a nota?", "Ela volta para a lista de notas a emitir.", "Desmarcar", "Cancelar")) return;
+    desmarcarEmitida(mens(b.dataset.nfDesfazer)); store.salvar(); toast("Nota desmarcada"); redesenhar();
+  });
+}
+
 export default {
   titulo: "Financeiro",
   montar(el, params, ctx) {
@@ -229,7 +278,7 @@ export default {
         <div class="sm-mes"><button class="btn sec peq" id="ant" aria-label="Mês anterior">‹</button>
           <div class="sm-nome"><b>${competenciaTexto(comp)}</b>${comp !== hoje.slice(0, 7) ? `<button class="link" id="atual">Voltar ao mês atual</button>` : ""}</div>
           <button class="btn sec peq" id="prox" aria-label="Próximo mês">›</button></div>
-        <div class="chips sm-visao">${["Mensalidades", "Fluxo de caixa", "Professores"].map(v => `<button class="chip${estado.visao === v ? " on" : ""}" data-visao="${v}">${v}</button>`).join("")}</div>
+        <div class="chips sm-visao">${["Mensalidades", "Fluxo de caixa", "Professores", "Notas fiscais"].map(v => `<button class="chip${estado.visao === v ? " on" : ""}" data-visao="${v}">${v}</button>`).join("")}</div>
       </div>`;
     const ligarComum = () => {
       el.querySelector("#ant").onclick = () => { estado.comp = somarMeses(comp, -1); ctx.redesenhar(); };
@@ -241,6 +290,12 @@ export default {
     if (estado.visao === "Professores") {
       el.innerHTML = cabecalho("Financeiro", "Fechamento do mês: aulas dadas × valor por aula de cada professor.") + seletorMes + professoresDoMes(ctx, comp, hoje, kpi);
       ligarComum(); ligarProfessores(el, ctx, comp, hoje);
+      return;
+    }
+
+    if (estado.visao === "Notas fiscais") {
+      el.innerHTML = cabecalho("Financeiro", "Mensalidades pagas no mês, prontas para emitir a nota no Emissor Nacional (gov.br) ou mandar ao contador.") + seletorMes + notasFiscais(d, comp, kpi);
+      ligarComum(); ligarNotas(el, store, comp, ctx.redesenhar);
       return;
     }
 

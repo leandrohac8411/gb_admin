@@ -1200,3 +1200,10 @@ h1 .etq-exemplo{font-size:10px;letter-spacing:.08em}
 /* Configurações em abas */
 .cfg-abas{flex-wrap:wrap}
 .cfg-aba{display:flex;flex-direction:column;gap:18px}
+/* Financeiro › Notas fiscais */
+.nf-lista .cresce small{display:block}
+.nf-cpf{font-weight:600;color:var(--muted2);margin-left:6px}
+.nf-acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.nf-ok .cresce>b{color:var(--muted2)}
+.nf-num{color:var(--good)}
+@media (max-width:640px){.nf-lista>div{flex-wrap:wrap}.nf-lista .cresce{flex:1 1 100%}.nf-acoes{flex:1 1 100%;justify-content:stretch}.nf-acoes .btn{flex:1}}

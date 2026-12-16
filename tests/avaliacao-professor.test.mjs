@@ -44,9 +44,17 @@ test("semana: adultos que treinaram na semana com ele, com quantas aulas, e quem
   assert.deepEqual(l.map(a => [a.id, a.aulas, a.feita]), [["a1", 2, false], ["a2", 1, true]]);
 });
 
-test("mês: crianças ativas, quem falta avaliar primeiro", () => {
-  const l = paraAvaliarMes(estado, "2026-12-17", [{ alunoId: "k2", tipo: "mes", periodo: "2026-12" }]);
+test("mês: crianças ativas que treinaram com ele nos últimos 30 dias, quem falta avaliar primeiro", () => {
+  const e = { ...estado, espelho: { presencas: { "t1_2026-12-15": ["k1"], "t1_2026-11-20": ["k2"], "t1_2026-10-01": ["k1"] } }, pedidos: [] };
+  const l = paraAvaliarMes(e, "2026-12-17", [{ alunoId: "k2", tipo: "mes", periodo: "2026-12" }]);
   assert.deepEqual(l.map(a => [a.id, a.feita]), [["k1", false], ["k2", true]]);
+});
+
+test("mês: a criança da turma de outro professor (Mini Campeões × Kids) fica de fora; a da chamada dele entra", () => {
+  const e = { ...estado, espelho: { presencas: { "tk_2026-12-15": ["k1"], "tm_2026-12-15": ["k2"] } }, pedidos: [{ id: "tm_2026-12-16", alunoIds: ["k3"] }],
+    alunos: { ...estado.alunos, k3: { nome: "Ivo", categoria: "kids", status: "ativo" } },
+    dono: turmaId => (turmaId === "tm" ? "p2" : "p1") };
+  assert.deepEqual(paraAvaliarMes(e, "2026-12-17").map(a => a.id), ["k3", "k1"]);
 });
 
 test("evolução: última nota por posição e se subiu ou caiu desde a anterior", () => {
@@ -85,4 +93,10 @@ test("telas: professor avalia (Semana | Mês), aluno vê em Evolução › Profe
   assert.match(await ler("js/logica/portal-equipe.js"), /posicoes: \{ adulto: posicoesDa\(d\.config, "adulto"\), kids: posicoesDa\(d\.config, "kids"\) \}/);
   assert.match(await ler("js/telas/admin.js"), /id="cf-pos-\$\{cat\}"/);
   assert.match(await ler("js/telas/aluno.js"), /avaliacoesDoAluno\(a\.id\)/);
+});
+
+test("semana: só conta as aulas que ele deu (aula de outro professor, ou trocada, fica de fora)", () => {
+  const e = { ...estado, espelho: { presencas: { "t1_2026-12-15": ["a1"], "t7_2026-12-15": ["a3"], "t1_2026-12-16": ["a2"] } }, pedidos: [],
+    dono: (turmaId, data) => (turmaId === "t7" ? "p2" : data === "2026-12-16" ? "p2" : "p1") };
+  assert.deepEqual(paraAvaliarSemana(e, "2026-12-17").map(a => a.id), ["a1"]);
 });

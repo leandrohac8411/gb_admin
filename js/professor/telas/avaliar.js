@@ -85,7 +85,7 @@ export default {
             <span class="pp-av">${esc(iniciais(a.nome))}</span>
             <span class="pp-cham-nome"><b>${esc(a.nome)}</b><span class="pp-etqs">${miniFaixa(a.faixa || "branca", mes)}${mes ? "" : `<small class="muted">${a.aulas} ${a.aulas === 1 ? "aula" : "aulas"}</small>`}</span></span>
             <span class="av-estado">${a.feita ? "Avaliado" : "Avaliar"}</span></button>`).join("")}</div>`
-        : `<p class="muted pp-vazio">${mes ? "Nenhuma criança nas suas turmas." : "Ninguém treinou com você esta semana ainda."}</p>`}`;
+        : `<p class="muted pp-vazio">${mes ? "Nenhuma criança treinou com você nos últimos 30 dias." : "Ninguém treinou com você esta semana ainda."}</p>`}`;
       el.querySelectorAll("[data-id]").forEach(b => b.onclick = () => {
         const a = lista.find(x => x.id === b.dataset.id);
         const antes = (minhas || []).find(x => x.alunoId === a.id && x.tipo === tipo && x.periodo === periodo);

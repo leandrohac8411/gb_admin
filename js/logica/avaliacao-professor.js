@@ -35,9 +35,12 @@ export function avaliacaoValida(v) {
   return "";
 }
 
+// Presenças do espelho são da academia toda: só as aulas que ele deu (turma dele, escala e trocas).
+const aulaDele = (e, id) => !e.dono || !e.eu?.id || e.dono(id.slice(0, id.lastIndexOf("_")), id.slice(id.lastIndexOf("_") + 1)) === e.eu.id;
+
 const feitaPor = (feitas, tipo, periodo) => new Set((feitas || []).filter(f => f.tipo === tipo && f.periodo === periodo).map(f => f.alunoId));
 
-// Adultos que treinaram na semana nas turmas dele (espelho) ou na chamada/foto que ele mandou.
+// Adultos que treinaram na semana nas aulas que ele deu (espelho) ou na chamada/foto que ele mandou.
 export function paraAvaliarSemana(e, hojeISO, feitas = []) {
   const ini = semanaDe(hojeISO), fim = somarDias(ini, 6), aulas = new Map();
   const somar = (id, ids) => {
@@ -45,7 +48,7 @@ export function paraAvaliarSemana(e, hojeISO, feitas = []) {
     if (data < ini || data > fim) return;
     for (const a of new Set(ids || [])) aulas.set(a, (aulas.get(a) || new Set()).add(id));
   };
-  for (const [id, ids] of Object.entries(e.espelho?.presencas || {})) somar(id, ids);
+  for (const [id, ids] of Object.entries(e.espelho?.presencas || {})) if (aulaDele(e, id)) somar(id, ids);
   for (const p of e.pedidos || []) somar(p.id, p.alunoIds);
   const ok = feitaPor(feitas, "semana", ini);
   return [...aulas].filter(([id]) => e.alunos?.[id] && (e.alunos[id].categoria || "adulto") === "adulto")
@@ -53,10 +56,14 @@ export function paraAvaliarSemana(e, hojeISO, feitas = []) {
     .sort((x, y) => x.feita - y.feita || x.nome.localeCompare(y.nome, "pt-BR"));
 }
 
-// Crianças ativas das turmas dele; quem falta no mês primeiro.
+// Crianças ativas que treinaram com ele nos últimos 30 dias (aulas dele ou a chamada/foto que ele mandou):
+// cada professor avalia as das turmas que dá (Mini Campeões, Kids...). Quem falta no mês primeiro.
 export function paraAvaliarMes(e, hojeISO, feitas = []) {
-  const ok = feitaPor(feitas, "mes", hojeISO.slice(0, 7));
-  return Object.entries(e.alunos || {}).filter(([, a]) => a.categoria === "kids" && (a.status || "ativo") === "ativo")
+  const ok = feitaPor(feitas, "mes", hojeISO.slice(0, 7)), desde = somarDias(hojeISO, -29), dele = new Set();
+  const somar = (id, ids) => { const data = id.slice(id.lastIndexOf("_") + 1); if (data >= desde && data <= hojeISO) for (const a of ids || []) dele.add(a); };
+  for (const [id, ids] of Object.entries(e.espelho?.presencas || {})) if (aulaDele(e, id)) somar(id, ids);
+  for (const p of e.pedidos || []) somar(p.id, p.alunoIds);
+  return Object.entries(e.alunos || {}).filter(([id, a]) => dele.has(id) && a.categoria === "kids" && (a.status || "ativo") === "ativo")
     .map(([id, a]) => ({ id, ...a, feita: ok.has(id) }))
     .sort((x, y) => x.feita - y.feita || x.nome.localeCompare(y.nome, "pt-BR"));
 }

@@ -6,7 +6,7 @@ const ler = c => readFile(new URL(`../${c}`, import.meta.url), "utf8");
 
 test("ouvirPainel entrega os dados sem esperar os rostos e avisa quando os rostos chegam", async () => {
   const s = await ler("js/nuvem/painel.js");
-  assert.match(s, /if \(docs\) cb\(\{ docs, rostos: rostos \|\| \[\], rostosProntos: rostos !== null \}\)/);
+  assert.match(s, /if \(docs\) cb\(\{ docs, rostos: rostos \|\| \[\], rostosProntos: rostos !== null, doServidor: servidor \}\)/);
   const idx = await ler("js/telas/index.js");
   assert.match(idx, /store\.rostosProntos = false/);
   assert.match(idx, /if \(leitura\.rostosProntos && !store\.rostosProntos\) \{ store\.rostosProntos = true; rostosOk\(\); \}/);
@@ -26,4 +26,14 @@ test("sair por inatividade mantém a cópia do aparelho; o botão Sair continua 
   const idx = await ler("js/telas/index.js");
   assert.match(idx, /sessionStorage\.setItem\(CHAVE_INATIVO, "1"\); \} catch \{ \/\* segue \*\/ \}\n    fb\.sairMantendoCopia\(\);/);
   assert.match(idx, /"Sair", "Cancelar"\)\) fb\.sairELimpar\(\);/);
+});
+
+test("o painel só abre com os dados confirmados pelo banco; sem internet, usa a cópia depois de 8 segundos", async () => {
+  // A cópia do aparelho pode estar incompleta: abrir com ela mostrava a academia vazia e pedia o nome do dono.
+  const s = await ler("js/nuvem/painel.js");
+  assert.match(s, /onSnapshot\(collection\(db, \.\.\.caminho\("painel"\)\), \{ includeMetadataChanges: true \}/);
+  assert.match(s, /doServidor: servidor/);
+  const idx = await ler("js/telas/index.js");
+  assert.match(idx, /if \(store\.base && \(leitura\.doServidor \|\| semRede\)\) primeira\(\);/);
+  assert.match(idx, /setTimeout\(\(\) => \{ semRede = true; if \(store\.base\) primeira\(\); \}, 8000\)/);
 });

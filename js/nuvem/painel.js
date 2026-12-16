@@ -10,9 +10,16 @@ import { caminho } from "../logica/academia.js";
 // Ouve as duas coleções. Os dados das telas não esperam os rostos (pesados: só servem para a foto da turma):
 // a tela abre com os dados e os rostos chegam depois (rostosProntos diz se já vieram).
 export function ouvirPainel(cb, erro) {
-  let docs = null, rostos = null;
-  const avisar = () => { if (docs) cb({ docs, rostos: rostos || [], rostosProntos: rostos !== null }); };
-  const p1 = onSnapshot(collection(db, ...caminho("painel")), s => { docs = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); avisar(); }, erro);
+  // servidor: já chegou uma leitura confirmada pelo banco (a cópia do aparelho pode estar incompleta).
+  let docs = null, rostos = null, servidor = false;
+  const avisar = () => { if (docs) cb({ docs, rostos: rostos || [], rostosProntos: rostos !== null, doServidor: servidor }); };
+  const p1 = onSnapshot(collection(db, ...caminho("painel")), { includeMetadataChanges: true }, s => {
+    const doServidor = !s.metadata.fromCache;
+    // Só metadados (gravação confirmada, cópia que o banco confirmou de novo): nada muda.
+    if (docs && !s.docChanges().length && (servidor || !doServidor)) return;
+    servidor = servidor || doServidor;
+    docs = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); avisar();
+  }, erro);
   const p2 = onSnapshot(collection(db, ...caminho("rostos")), s => { rostos = s.docs.map(d => ({ id: d.id, ...d.data() })); avisar(); }, erro);
   return () => { p1(); p2(); };
 }

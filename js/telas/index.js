@@ -200,8 +200,12 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   const sincronia = criarSincronia(store, { haFolhaAberta, desenhar: () => store.pronto && redesenhar(), mudou: ctl.mudou,
     // A configuração pode mudar em outro aparelho: as regras de graduação acompanham.
     aplicar: leitura => { ctl.aplicar(leitura); aplicarRegras(store.dados.config.regras, store.dados.config.regrasKids); } });
-  let primeira, rostosOk;
+  let primeira, rostosOk, semRede = false;
   const pronta = new Promise(ok => { primeira = ok; });
+  // Abre só com os dados confirmados pelo banco: a cópia do aparelho pode estar incompleta (abria como academia
+  // vazia e pedia o nome do dono). Sem internet, depois de 8 segundos abre com a cópia mesmo.
+  const esperaRede = setTimeout(() => { semRede = true; if (store.base) primeira(); }, 8000);
+  pronta.then(() => clearTimeout(esperaRede));
   // Rostos chegam depois da tela: a foto da turma espera por eles (store.rostosCarregados).
   store.rostosProntos = false;
   store.rostosCarregados = new Promise(ok => { rostosOk = ok; });
@@ -210,7 +214,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   ouvirPainel(leitura => {
     if (!leitura.docs.meta) return;
     sincronia.receber(leitura);
-    if (store.base) primeira();
+    if (store.base && (leitura.doServidor || semRede)) primeira();
     if (leitura.rostosProntos && !store.rostosProntos) { store.rostosProntos = true; rostosOk(); }
     store.portal?.aposSalvar().catch(e => console.error(e));
   },

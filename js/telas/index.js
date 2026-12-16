@@ -208,12 +208,15 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   pronta.then(() => clearTimeout(esperaRede));
   // Rostos chegam depois da tela: a foto da turma espera por eles (store.rostosCarregados).
   store.rostosProntos = false;
+  // Espelho do portal só com dados confirmados pelo banco (a cópia do aparelho pode estar incompleta).
+  store.dadosConfirmados = false;
   store.rostosCarregados = new Promise(ok => { rostosOk = ok; });
   // Leitura sem o painel/meta é do cache ainda vazio: espera a do servidor.
   // Mudança vinda do banco (outro aparelho, rosto novo): o espelho do portal também acompanha (só grava o que mudou).
   ouvirPainel(leitura => {
     if (!leitura.docs.meta) return;
     sincronia.receber(leitura);
+    if (leitura.doServidor) store.dadosConfirmados = true;
     if (store.base && (leitura.doServidor || semRede)) primeira();
     if (leitura.rostosProntos && !store.rostosProntos) { store.rostosProntos = true; rostosOk(); }
     store.portal?.aposSalvar().catch(e => console.error(e));

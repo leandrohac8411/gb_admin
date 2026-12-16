@@ -51,10 +51,19 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
   // Uma falha não trava as próximas: a memória não mudou, então a próxima vez tenta de novo.
   const sincronizar = () => (fila = fila.catch(() => {}).then(async () => {
     // Rostos ainda chegando: espera (a foto do aluno no portal vem deles). O painel chama de novo quando chegam.
-    if (store.rostosProntos === false) return;
+    // Dados ainda da cópia do aparelho (pode estar incompleta): espera os do banco. Senão, quem "sumiu" da
+    // cópia perdia o acesso ao portal.
+    if (store.rostosProntos === false || store.dadosConfirmados === false) return;
     const novos = calcular();
-    for (const colecao of ["portalGrade", "acessos", "portal", "portalAulas", "portalEquipe", "acessosEquipe", "portalProfessor"]) {
+    let falha = null;
+    // Cada parte por si: uma recusada (regra ainda não publicada, por exemplo) não impede as outras.
+    for (const colecao of ["acessos", "acessosEquipe", "portalGrade", "portal", "portalAulas", "portalEquipe", "portalProfessor"]) try {
       const m = mudancasEspelho(memoria[colecao], novos[colecao]);
+      // Trava: apagar mais da metade dos acessos de uma vez é sinal de dados incompletos, não de gente saindo.
+      if ((colecao === "acessos" || colecao === "acessosEquipe") && m.apagar.length > 1 && m.apagar.length * 2 > memoria[colecao].size) {
+        console.warn(`Espelho: ${m.apagar.length} acessos sumiriam de uma vez em ${colecao}; nada foi apagado.`);
+        m.apagar = [];
+      }
       if (!m.gravar.length && !m.apagar.length) continue;
       if (colecao === "acessos" || colecao === "acessosEquipe") {
         // Um acesso por vez: a recusa de um (e-mail de outra academia) não impede os outros.
@@ -72,7 +81,8 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       await nuvem.gravarEspelho(m, colecao);
       for (const [id, obj] of m.gravar) memoria[colecao].set(id, JSON.stringify(obj));
       for (const id of m.apagar) memoria[colecao].delete(id);
-    }
+    } catch (e) { falha ||= e; }
+    if (falha) throw falha;
   }));
 
   // Inscrições em eventos pedidas pelo portal: entram na lista (ordem de chegada, respeitando as vagas)

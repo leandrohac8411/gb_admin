@@ -37,3 +37,9 @@ test("o painel só abre com os dados confirmados pelo banco; sem internet, usa a
   assert.match(idx, /if \(store\.base && \(leitura\.doServidor \|\| semRede\)\) primeira\(\);/);
   assert.match(idx, /setTimeout\(\(\) => \{ semRede = true; if \(store\.base\) primeira\(\); \}, 8000\)/);
 });
+
+test("o espelho do portal só roda depois que o banco confirmou os dados", async () => {
+  const idx = await ler("js/telas/index.js");
+  assert.match(idx, /store\.dadosConfirmados = false;/);
+  assert.match(idx, /if \(leitura\.doServidor\) store\.dadosConfirmados = true;/);
+});

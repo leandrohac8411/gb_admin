@@ -239,3 +239,27 @@ test("rostos ainda chegando: o espelho espera (senão a foto do aluno sumiria do
   await c.s.aposSalvar();
   assert.ok(da(c.gravados, "portal").length);
 });
+
+test("dados ainda não confirmados pelo banco (cópia do aparelho): o espelho não grava nem apaga nada", async () => {
+  const c = cenario({ acessosNoBanco: [{ id: "ana@x.com", alunoId: "a1", nome: "Ana", ativo: true, academiaId: "gb" }] });
+  c.store.dadosConfirmados = false;
+  c.store.dados.alunos = [];
+  await c.s.aoAbrir();
+  assert.deepEqual(c.gravados, []);
+});
+
+test("trava: nunca apaga mais da metade dos acessos de uma vez (cópia incompleta)", async () => {
+  const banco = ["b@x.com", "c@x.com", "d@x.com", "e@x.com"].map((id, i) => ({ id, alunoId: `z${i}`, nome: "X", ativo: true, academiaId: "gb" }));
+  const c = cenario({ acessosNoBanco: banco });
+  await c.s.aoAbrir();
+  for (const g of da(c.gravados, "acessos")) assert.deepEqual(g.apagar, []);
+});
+
+test("uma parte do espelho recusada não impede as outras (acessos da equipe continuam)", async () => {
+  const c = cenario();
+  c.store.dados.professores = [{ id: "p1", nome: "Prof", email: "prof@x.com", programas: [] }];
+  const gravar = c.nuvem.gravarEspelho;
+  c.nuvem.gravarEspelho = async (m, colecao) => { if (colecao === "portalGrade" || colecao === "portalEquipe") throw new Error("recusado"); return gravar(m, colecao); };
+  await c.s.aoAbrir().catch(() => {});
+  assert.deepEqual(da(c.gravados, "acessosEquipe")[0]?.gravar.map(([id]) => id), ["prof@x.com"]);
+});

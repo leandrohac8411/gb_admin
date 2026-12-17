@@ -8,6 +8,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db, configurado } from "./firebase.js";
 import { caminho } from "../logica/academia.js";
+import { criarRegistro } from "../nuvem/auditoria-base.js";
 import { rostoNuvem } from "../logica/validar-nuvem.js";
 import { fotoAulaNuvem, idFotoAula } from "../logica/foto-aula.js";
 import { comVolta } from "../logica/conta-acao.js";
@@ -60,8 +61,8 @@ export const ouvirMinhasPresencas = (professorId, cb, erro) =>
 export const ouvirMeusEventos = (professorId, cb, erro) =>
   onSnapshot(query(collection(db, ...caminho("eventosProfessor")), where("professorId", "==", professorId)), s => cb(lista(s)), erro);
 export const cancelarEvento = id => deleteDoc(doc(db, ...caminho("eventosProfessor"), id));
-export const enviarEvento = ({ professorId, titulo, tipo, publico, data, hora, local, vagas, descricao }) =>
-  addDoc(collection(db, ...caminho("eventosProfessor")), { professorId, titulo, tipo, publico, data, hora, local, vagas, descricao, criadoEm: serverTimestamp() });
+export const enviarEvento = ({ professorId, titulo, tipo, publico, data, hora, local, vagas, descricao }) => registrando(
+  addDoc(collection(db, ...caminho("eventosProfessor")), { professorId, titulo, tipo, publico, data, hora, local, vagas, descricao, criadoEm: serverTimestamp() }), "evento", { colecao: "eventosProfessor", rotulo: titulo });
 
 // "Vou participar" de um evento (ou "não vou mais"): um pedido por evento, que o painel junta.
 export const participarEvento = (professorId, eventoId, quer) =>
@@ -69,10 +70,18 @@ export const participarEvento = (professorId, eventoId, quer) =>
 export const ouvirMinhasParticipacoes = (professorId, cb, erro) =>
   onSnapshot(query(collection(db, ...caminho("participacaoProfessor")), where("professorId", "==", professorId)), s => cb(lista(s)), erro);
 
+/* ---------- Auditoria (o dono vê quem entrou e o que fez) ---------- */
+const registrarAuditoria = criarRegistro(db, auth, "professor");
+let quem = {};
+export const definirQuem = q => { quem = q || {}; };
+export const registrarEntrada = () => registrarAuditoria({ ...quem, tipo: "entrou" });
+// Registra depois que a gravação deu certo, sem mudar o que a função devolve.
+const registrando = (promessa, acao, alvo) => Promise.resolve(promessa).then(r => { registrarAuditoria({ ...quem, tipo: "acao", acao, ...(alvo ? { alvo } : {}) }); return r; });
+
 /* ---------- Pedidos do professor (o painel junta) ---------- */
 // Troca vale na hora: para = outro professor habilitado, ou null (deixa em aberto); pegar = de: eu, para: eu.
-export const gravarTroca = ({ turmaId, data, de, para }) =>
-  setDoc(doc(db, ...caminho("trocasAula"), idAula(turmaId, data)), { turmaId, data, de, para: para || null, em: serverTimestamp() });
+export const gravarTroca = ({ turmaId, data, de, para }) => registrando(
+  setDoc(doc(db, ...caminho("trocasAula"), idAula(turmaId, data)), { turmaId, data, de, para: para || null, em: serverTimestamp() }), "troca", { colecao: "aulas", id: idAula(turmaId, data) });
 // Um documento por aula com o assunto extra e o plano do dia (tema + técnicas no lugar da grade GB).
 // Grava o documento inteiro: quem chama manda também a parte que não mudou. Tudo vazio = apaga.
 export function gravarAssunto({ turmaId, data, professorId, texto = "", tema = "", tecnicas = [] }) {
@@ -82,18 +91,18 @@ export function gravarAssunto({ turmaId, data, professorId, texto = "", tema = "
   if (!t && !tm && !tecs.length) return deleteDoc(ref);
   return setDoc(ref, { turmaId, data, professorId, texto: t, ...(tm ? { tema: tm } : {}), ...(tecs.length ? { tecnicas: tecs } : {}) });
 }
-export const enviarPresenca = ({ turmaId, data, professorId, alunoIds, convidados }) =>
+export const enviarPresenca = ({ turmaId, data, professorId, alunoIds, convidados }) => registrando(
   setDoc(doc(db, ...caminho("presencasProfessor"), idAula(turmaId, data)), {
     turmaId, data, professorId, alunoIds: [...new Set(alunoIds || [])].slice(0, 80), convidados: (convidados || []).slice(0, 20), criadoEm: serverTimestamp()
-  });
+  }), "chamada", { colecao: "aulas", id: idAula(turmaId, data) });
 
 /* ---------- Foto da aula e rostos (os mesmos do painel) ---------- */
 // Avaliação com estrelas (adulto semanal, kids mensal): grava a dele e ouve as dele.
-export const salvarAvaliacao = v =>
+export const salvarAvaliacao = v => registrando(
   setDoc(doc(db, ...caminho("avaliacoesProfessor"), `${v.alunoId}_${v.periodo}_${v.professorId}`), {
     alunoId: v.alunoId, professorId: v.professorId, professorNome: v.professorNome || "", tipo: v.tipo, periodo: v.periodo,
     posicoes: v.posicoes || {}, comportamento: v.comportamento || {}, comentario: v.comentario || "", comentarioComportamento: v.comentarioComportamento || "",
-    criadoEm: serverTimestamp() });
+    criadoEm: serverTimestamp() }), "avaliacao", { colecao: "alunos", id: v.alunoId });
 export const ouvirMinhasAvaliacoes = (professorId, cb, erro) =>
   onSnapshot(query(collection(db, ...caminho("avaliacoesProfessor")), where("professorId", "==", professorId)), s => cb(lista(s)), erro);
 // Check-ins que os alunos fizeram pelo celular nesta aula (o painel junta depois; aqui só para a chamada).
@@ -107,7 +116,7 @@ export async function fotoDaAula(turmaId, data) {
 export function salvarFotoAula(dados) {
   const f = fotoAulaNuvem(dados);
   if (!f) return invalido();
-  return setDoc(doc(db, ...caminho("fotos"), idFotoAula(f.turmaId, f.data)), { ...f, atualizadoEm: serverTimestamp() });
+  return registrando(setDoc(doc(db, ...caminho("fotos"), idFotoAula(f.turmaId, f.data)), { ...f, atualizadoEm: serverTimestamp() }), "foto-aula", { colecao: "aulas", id: idFotoAula(f.turmaId, f.data) });
 }
 // Miniatura do rosto dele (a foto cadastrada em Professores), para o Perfil.
 export async function minhaFoto(professorId) {

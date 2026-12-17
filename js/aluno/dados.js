@@ -3,7 +3,7 @@
 import * as n from "./nuvem.js";
 import { aulaParaGravar } from "../logica/portal-diario.js";
 import { idCheckinAluno } from "../logica/portal-checkin.js";
-import { criarEnviador } from "../logica/feedback-aula.js";
+import { criarEnviador, notaDaAula } from "../logica/feedback-aula.js";
 import { hojeISO } from "./logica/datas.js";
 
 let aluno = null; // { alunoId, presente(turmaId, data) }
@@ -14,7 +14,7 @@ const daAcademia = () => Promise.reject(new Error("A grade e o currículo são d
 export function salvarPerfil(uid, parcial) {
   const p = {};
   if (Number.isInteger(parcial.metaSemanal)) p.metaSemanal = parcial.metaSemanal;
-  return Object.keys(p).length ? n.salvarPreferencias(aluno.alunoId, p) : Promise.resolve();
+  return Object.keys(p).length ? n.salvarPerfilAluno(aluno.alunoId, p) : Promise.resolve();
 }
 
 /* ---------- Aulas: check-in novo grava a presença (checkinsAluno) e o diário; editar grava só o diário ---------- */
@@ -27,6 +27,8 @@ export async function salvarAula(uid, aula) {
       data: aula.data, hora: aula.horaCheckin || aula.horario, distancia: Math.min(100, Math.round(aula.local.distancia || 0)) });
   }
   await n.salvarDiario(aluno.alunoId, aula.turmaId, aula.data, texto);
+  // A avaliação vai ao professor pelo enviador automático; para a auditoria conta quando o aluno salva com nota.
+  if (notaDaAula(aula) != null) n.registrarAcao("avaliou-aula", { colecao: "aulas", id: `${aula.turmaId}_${aula.data}` });
   return `${aula.turmaId}_${aula.data}`;
 }
 // "Excluir" no portal apaga só as anotações: a presença é da academia.

@@ -18,6 +18,7 @@ export const ICONES = {
   prospects: '<circle cx="10" cy="8" r="4"/><path d="M3 20c1-4 4-6 7-6 1.5 0 3 .4 4 1.2M19 14v6M16 17h6"/>',
   comunicacao: '<path d="M4 5h16v11H9l-5 4z"/>',
   relatorios: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  auditoria: '<path d="M12 3 4 6v6c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
   documentos: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/>',
   mensagens: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   permissoes: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
@@ -43,7 +44,7 @@ export const MENU = [
   { grupo: "Operação", itens: [item("financeiro", "Financeiro", true), item("planos", "Planos"),
     item("contratos", "Contratos"), item("prospects", "Prospects"), item("comunicacao", "Comunicação"), item("relatorios", "Relatórios")] },
   { grupo: "Administração", itens: [item("documentos", "Modelos de documentos"), item("mensagens", "Modelos de mensagens"),
-    item("permissoes", "Permissões"), item("config", "Configurações")] }
+    item("permissoes", "Permissões"), item("auditoria", "Auditoria"), item("config", "Configurações")] }
 ];
 
 export const icone = nome => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ""}</svg>`;

@@ -7,6 +7,7 @@ import { perfilInicial, acessoDoPerfil, chaveDoPerfil } from "./logica/perfis.js
 import { hojeISO } from "./logica/datas.js";
 import { lembrarAcademia } from "../ui/logo.js";
 import { definirAcademiaAtual } from "../logica/academia.js";
+import { deveRegistrarEntrada } from "../logica/auditoria.js";
 
 const $tela = document.getElementById("tela");
 const $menu = document.getElementById("menu");
@@ -111,6 +112,8 @@ export async function iniciar(user) {
   try { guardado = localStorage.getItem(chaveDoPerfil(ctx.usuario.email)); } catch { /* modo privado */ }
   await abrirPerfil(perfilInicial(ctx.acesso, guardado));
   desenhar();
+  // Auditoria: uma entrada a cada 4 horas por conta (quem abre e fecha o celular não enche a lista do dono).
+  try { if (deveRegistrarEntrada(localStorage, "aluno", ctx.usuario.uid, Date.now())) nuvem.registrarEntrada(); } catch { /* modo privado */ }
   // Diário antigo (de antes do BJJ Core multiacademia): o aluno leva para dentro da academia em segundo plano.
   // Quem tem muitos treinos levava minutos, com a entrada travada. O diário aparece aos poucos (a tela ouve as mudanças).
   import("./migrar-diario.js").then(m => m.migrarDiarioAntigo(ctx.acesso.alunoId)).catch(e => console.error(e));
@@ -122,6 +125,7 @@ async function abrirPerfil(id) {
   if (ctx.estado?.parar) ctx.estado.parar();
   const acesso = acessoDoPerfil(ctx.acesso, id);
   ctx.perfilAtual = acesso.alunoId;
+  nuvem.definirQuem({ nome: acesso.nome, papel: "aluno", pessoaId: acesso.alunoId });
   ctx.estado = iniciarEstado({ ...ctx.usuario, nome: acesso.nome }, acesso, dadosMudaram);
 }
 

@@ -72,7 +72,7 @@ function telaModelos(tipo) {
     titulo: tipo.titulo,
     montar(el, params, ctx) {
       const { store } = ctx, d = store.dados, hoje = hojeISO(), ativos = ativosOrdenados(d);
-      if (tipo.colecao === "modelosDoc" && atualizarContratoPadrao(d.modelosDoc)) store.salvar();
+      if (tipo.colecao === "modelosDoc" && atualizarContratoPadrao(d.modelosDoc)) store.salvar({ sistema: true });
       const temPadrao = tipo.colecao === "modelosDoc" && d.modelosDoc.some(m => m.id === CONTRATO_PADRAO.id);
       if (!ativos.some(a => a.id === estado.alunoId)) estado.alunoId = ativos[0]?.id || null;
       const aluno = ativos.find(a => a.id === estado.alunoId), vars = aluno ? varsParaContato(aluno, d, hoje) : {};

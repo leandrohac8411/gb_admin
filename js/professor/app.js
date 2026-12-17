@@ -6,6 +6,7 @@ import { esc } from "../aluno/ui/util.js";
 import { hojeISO } from "../logica/datas.js";
 import { lembrarAcademia } from "../ui/logo.js";
 import { definirAcademiaAtual } from "../logica/academia.js";
+import { deveRegistrarEntrada } from "../logica/auditoria.js";
 
 const $tela = document.getElementById("tela");
 const $menu = document.getElementById("menu");
@@ -103,6 +104,9 @@ export async function iniciar(user) {
   const academia = await nuvem.lerAcademia(ctx.acesso.academiaId).catch(() => null);
   if (academia?.status !== "ativa") { ctx.situacao = "suspensa"; return desenhar(); }
   ctx.situacao = "pronto";
+  // Auditoria: quem é e uma entrada a cada 4 horas (o dono vê se o professor está usando o portal).
+  nuvem.definirQuem({ nome: ctx.acesso.nome, papel: "professor", pessoaId: ctx.acesso.professorId });
+  try { if (deveRegistrarEntrada(localStorage, "professor", ctx.usuario.uid, Date.now())) nuvem.registrarEntrada(); } catch { /* modo privado */ }
   const { iniciarEstado } = await import("./estado.js");
   ctx.estado = iniciarEstado({ ...ctx.usuario, nome: ctx.acesso.nome }, ctx.acesso, dadosMudaram);
   desenhar();

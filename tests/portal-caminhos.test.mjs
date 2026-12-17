@@ -43,7 +43,7 @@ test("aluno manda a avaliação da aula para o professor, sem travar o diário",
   assert.match(nuvem, /export const enviarAvaliacao = \(alunoId, turmaId, data, \{ tecnicas, nota, dificil, comentario \}\) =>/);
   assert.match(nuvem, /caminho\("avaliacoesAula"\), `\$\{alunoId\}_\$\{turmaId\}_\$\{data\}`/);
   assert.match(nuvem, /criadoEm: serverTimestamp\(\)/);
-  assert.match(dados, /import \{ criarEnviador \} from "\.\.\/logica\/feedback-aula\.js"/);
+  assert.match(dados, /import \{ criarEnviador, notaDaAula \} from "\.\.\/logica\/feedback-aula\.js"/);
   assert.match(nuvem, /enviarAvaliacao/); // a avaliação vazia agora vai pelo enviador (excluirAula marca RETIRAR)
   const tela = readFileSync("js/aluno/telas/checkin.js", "utf8");
   assert.ok(tela.includes("Sua avaliação vai para o professor da aula, sem o seu nome. Em turma pequena, ele pode deduzir quem marcou."));

@@ -41,7 +41,7 @@ function imprimir(d, ct, texto, fimHtml) {
 export function verContrato(store, ct, aluno, pronto) {
   const d = store.dados;
   // Contrato padrão antigo (v1) sem edição da academia vira o texto novo.
-  if (store.modo === "painel" && atualizarContratoPadrao(d.modelosDoc)) store.salvar();
+  if (store.modo === "painel" && atualizarContratoPadrao(d.modelosDoc)) store.salvar({ sistema: true });
   const modelo = modeloDo(d, ct), assinado = ct.status === "assinado";
   const texto = assinado && ct.textoAssinado ? ct.textoAssinado
     : aluno && modelo ? preencher(modelo.texto, varsDoModelo(modelo, aluno, d, ct.emissao)) : "Modelo ou aluno não encontrado.";
@@ -118,7 +118,7 @@ export async function buscarAssinaturas(store) {
   const antes = store.dados.contratos.filter(c => c.status === "assinado").length;
   const { mudou, apagar } = receberAssinaturas(store.dados, await nuvem.linksDaAcademia(academiaAtual()));
   const n = store.dados.contratos.filter(c => c.status === "assinado").length - antes;
-  if (mudou) { store.salvar(); toast(`${n} contrato(s) assinado(s) pelo link`); }
+  if (mudou) { store.salvar({ sistema: true }); toast(`${n} contrato(s) assinado(s) pelo link`); }
   for (const t of apagar) nuvem.apagarLink(t).catch(e => console.error(e));
   return mudou ? n : 0;
 }

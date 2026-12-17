@@ -505,6 +505,24 @@ service cloud.firestore {
         && request.resource.data.comentarioComportamento is string && request.resource.data.comentarioComportamento.size() <= 300
         && request.resource.data.criadoEm == request.time;
     }
+    // Auditoria: quem entrou e quem mexeu no quê. Cada um só acrescenta em nome próprio, com a hora do servidor;
+    // ninguém altera; só o dono lê e só ele limpa o que passou de 180 dias.
+    function auditoriaOk(d) {
+      return d.keys().hasOnly(['em', 'uid', 'nome', 'papel', 'perfil', 'app', 'tipo', 'acao', 'alvo', 'itens', 'pessoaId'])
+        && d.uid == request.auth.uid
+        && d.em == request.time
+        && d.app in ['painel', 'professor', 'aluno']
+        && d.tipo in ['entrou', 'editou', 'acao']
+        && d.nome is string && d.nome.size() <= 120
+        && (!('acao' in d) || (d.acao is string && d.acao.size() <= 40))
+        && (!('itens' in d) || (d.itens is list && d.itens.size() <= 20));
+    }
+    match /academias/{a}/auditoria/{id} {
+      allow read: if dono(a) || superadmin();
+      allow update: if false;
+      allow delete: if (dono(a) || superadmin()) && resource.data.em < request.time - duration.value(180, 'd');
+      allow create: if (membro(a) || superadmin() || professorDa(a) || alunoDa(a)) && auditoriaOk(request.resource.data);
+    }
     // Assunto extra e plano do dia da aula, escritos pelo professor.
     // O aluno só lê, para ver o assunto extra das próximas aulas no portal dele.
     match /academias/{a}/assuntosAula/{id} {

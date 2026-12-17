@@ -17,6 +17,7 @@ import { salvarComAviso } from "../logica/mesclar.js";
 import { vigiarInatividade } from "../logica/inatividade.js";
 import { criarSincroniaPortal } from "../logica/portal-sincronia.js";
 import { mensalidadesQueFaltam } from "../logica/lancamento.js";
+import { emLotes, deveRegistrarEntrada } from "../logica/auditoria.js";
 import { montarLogin } from "./login.js";
 import dashboard from "./dashboard.js";
 import alunos from "./alunos.js";
@@ -29,6 +30,7 @@ import * as gestao from "./gestao.js";
 import * as operacao from "./operacao.js";
 import * as admin from "./admin.js";
 import eventos from "./eventos.js";
+import auditoria from "./auditoria.js";
 import evento from "./evento.js";
 import escala from "./escala.js";
 
@@ -174,6 +176,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   store.modo = "painel";
   store.academia = { id: academia.id, nome: academia.nome, plano: academia.plano || null, status: academia.status };
   store.membro = membro;
+  store.superadmin = usuario.uid === SUPERADMIN_UID;
   // Suporte: o dono do BJJ Core dentro de outra academia (a faixa no topo avisa).
   store.suporte = suporte;
   const { lerAcademia } = await import("../nuvem/academias.js");
@@ -191,7 +194,16 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
     }
     throw e;
   };
+  // Auditoria: quem mexeu no quê (só o dono lê). Nome e perfil de quem está logado.
+  const { registrarAuditoria } = await import("../nuvem/auditoria.js");
+  const quemSou = () => {
+    if (!membro && usuario.uid === SUPERADMIN_UID) return { nome: "BJJ Core (suporte)", papel: "superadmin", perfil: "BJJ Core" };
+    const d = store.dados || {}, u = (d.usuarios || []).find(x => String(x.email || "").toLowerCase() === String(usuario.email || "").toLowerCase());
+    const perfil = membro?.papel === "dono" ? "Administrador" : d.perfis?.find(p => p.id === u?.perfilId)?.nome || "Equipe";
+    return { nome: u?.nome || nomeDoMembro(membro, usuario.email), papel: membro?.papel || (usuario.uid === SUPERADMIN_UID ? "superadmin" : "equipe"), perfil };
+  };
   const ctl = ligarStoreAoBanco(store, {
+    registrar: itens => emLotes(itens).forEach(lote => registrarAuditoria({ ...quemSou(), tipo: "editou", itens: lote })),
     // Sem nome de verdade (vazio, "Responsável" antigo ou começo do e-mail): aparece como Administrador.
     usuario: { nome: nomeDoMembro(membro, usuario.email) }, avisar: toast,
     gravar: (escritas, existentes) => salvarComAviso(gravarEscritas(escritas, existentes).catch(conferirSuspensa), null, msg => { if (!suspensa) toast(msg); })
@@ -226,12 +238,13 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
     e => conferirSuspensa(e).catch(err => { if (!suspensa) falhaBanco(err); }));
   await pronta;
   store.pronto = true;
+  try { if (deveRegistrarEntrada(localStorage, "painel", usuario.uid, Date.now())) registrarAuditoria({ ...quemSou(), tipo: "entrou" }); } catch { /* sem localStorage */ }
   // Portal do aluno: depois de cada salvar, o espelho acompanha; ao abrir, os check-ins feitos pelos
   // alunos no celular entram na lista de presença. Uma falha aqui nunca derruba o painel.
   try {
     const portal = criarSincroniaPortal({ store, nuvem: await import("../nuvem/portal.js"), hoje: hojeISO(), academiaId: academia.id });
     const salvarPainel = store.salvar;
-    store.salvar = () => { const ok = salvarPainel(); if (ok !== false) store.espelhando = portal.aposSalvar().catch(e => console.error(e)); return ok; };
+    store.salvar = (opcoes) => { const ok = salvarPainel(opcoes); if (ok !== false) store.espelhando = portal.aposSalvar().catch(e => console.error(e)); return ok; };
     store.portal = portal;
     // Falha no espelho aparece na tela (sem ele, alunos e professores não entram no portal).
     portal.aoAbrir().then(() => { if (store.pronto && !haFolhaAberta()) desenhar(); })
@@ -263,7 +276,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
     if (n !== ativosGravados) { ativosGravados = n; gravarResumo(n).catch(e => console.error(e)); }
   };
   const salvarComResumo = store.salvar;
-  store.salvar = () => { const ok = salvarComResumo(); if (ok !== false) conferirResumo(); return ok; };
+  store.salvar = (opcoes) => { const ok = salvarComResumo(opcoes); if (ok !== false) conferirResumo(); return ok; };
   conferirResumo();
   elLogin.hidden = true; elAdmin.hidden = false;
   definirSair(async () => {
@@ -294,7 +307,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   }, "Apagar dados de exemplo", () => temExemplos(store.dados));
   // Perfil Estagiário nas academias antigas: só o dono grava Perfis e modelos.
   // Modelos de mensagem com o texto de exemplo antigo ganham o aviso de mensagem automática.
-  if ((membro?.papel === "dono" || superadmin) && [completarPerfis(store.dados.perfis), atualizarModelosMsg(store.dados.modelosMsg)].some(Boolean)) store.salvar();
+  if ((membro?.papel === "dono" || superadmin) && [completarPerfis(store.dados.perfis), atualizarModelosMsg(store.dados.modelosMsg)].some(Boolean)) store.salvar({ sistema: true });
   gerarMensalidadesDoMes(store);
   registrarTelas();
   desenhar();
@@ -336,7 +349,7 @@ function gerarMensalidadesDoMes(store) {
   const comp = hojeISO().slice(0, 7), novas = mensalidadesQueFaltam(store.dados, comp);
   if (!novas.length) return;
   store.dados.mensalidades.push(...novas);
-  store.salvar();
+  store.salvar({ sistema: true });
   toast(`${novas.length} mensalidade${novas.length === 1 ? "" : "s"} do mês gerada${novas.length === 1 ? "" : "s"}`);
 }
 
@@ -379,7 +392,7 @@ function registrarTelas() {
     "modelos-aula": gestao.modelosAula, habilidades: gestao.habilidades,
     planos: operacao.planos, contratos: operacao.contratos, prospects: operacao.prospects,
     comunicacao: operacao.comunicacao, relatorios: operacao.relatorios,
-    documentos: admin.documentos, mensagens: admin.mensagens, permissoes: admin.permissoes, config: admin.config }).forEach(([rota, tela]) => registrar(rota, tela));
+    documentos: admin.documentos, mensagens: admin.mensagens, permissoes: admin.permissoes, auditoria, config: admin.config }).forEach(([rota, tela]) => registrar(rota, tela));
 }
 
 async function iniciar() {

@@ -7,6 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db, configurado } from "./firebase.js";
 import { caminho } from "../logica/academia.js";
+import { criarRegistro } from "../nuvem/auditoria-base.js";
 import { comVolta } from "../logica/conta-acao.js";
 import { emailConfirmacao, emailNovaSenha } from "../logica/email-proprio.js";
 // E-mails do login: o BJJ Core manda com o visual dele; o do Firebase fica de reserva.
@@ -57,14 +58,23 @@ export async function fotoDaAula(turmaId, data) {
 }
 
 /* ---------- Do aluno: diário (cada aula num texto JSON), metas, peso e check-in ---------- */
+/* ---------- Auditoria (o dono vê quem entrou e o que fez) ---------- */
+const registrarAuditoria = criarRegistro(db, auth, "aluno");
+let quem = {};
+export const definirQuem = q => { quem = q || {}; };
+export const registrarEntrada = () => registrarAuditoria({ ...quem, tipo: "entrou" });
+export const registrarAcao = (acao, alvo) => registrarAuditoria({ ...quem, tipo: "acao", acao, ...(alvo ? { alvo } : {}) });
+// Registra depois que a gravação deu certo, sem mudar o que a função devolve.
+const registrando = (promessa, acao, alvo) => Promise.resolve(promessa).then(r => { registrarAuditoria({ ...quem, tipo: "acao", acao, ...(alvo ? { alvo } : {}) }); return r; });
+
 export const ouvirDiario = (alunoId, cb, erro) => onSnapshot(collection(db, ...caminho("diarios", alunoId), "aulas"), s => cb(s.docs.map(d => {
   const x = d.data();
   let aula = {};
   try { aula = JSON.parse(x.aula || "{}"); } catch { /* texto estragado: fica sem as anotações */ }
   return { ...aula, id: d.id, turmaId: x.turmaId, data: x.data };
 })), erro);
-export const salvarDiario = (alunoId, turmaId, data, texto) =>
-  setDoc(doc(db, ...caminho("diarios", alunoId), "aulas", idAula(turmaId, data)), { turmaId, data, aula: texto, atualizadoEm: serverTimestamp() });
+export const salvarDiario = (alunoId, turmaId, data, texto) => registrando(
+  setDoc(doc(db, ...caminho("diarios", alunoId), "aulas", idAula(turmaId, data)), { turmaId, data, aula: texto, atualizadoEm: serverTimestamp() }), "diario", { colecao: "aulas", id: idAula(turmaId, data) });
 // Avaliação da aula (técnicas, nota de 1 a 5, o que foi difícil e o comentário; nada das anotações):
 // o painel soma e o professor vê os totais e os comentários, sem nome.
 export const enviarAvaliacao = (alunoId, turmaId, data, { tecnicas, nota, dificil, comentario }) =>
@@ -73,14 +83,16 @@ export const apagarDiario = (alunoId, aulaId) => deleteDoc(doc(db, ...caminho("d
 
 export const ouvirPreferencias = (alunoId, cb, erro) => onSnapshot(doc(db, ...caminho("diarios", alunoId)), s => cb(s.exists() ? s.data() : {}), erro);
 export const salvarPreferencias = (alunoId, parcial) => setDoc(doc(db, ...caminho("diarios", alunoId)), parcial, { merge: true });
+// Perfil editado pelo aluno (hoje, a meta da semana).
+export const salvarPerfilAluno = (alunoId, parcial) => registrando(salvarPreferencias(alunoId, parcial), "perfil");
 
 export async function listarPesos(alunoId) {
   const s = await getDocs(query(collection(db, ...caminho("diarios", alunoId), "pesos"), orderBy("data", "desc"), limit(20)));
   return s.docs.map(d => ({ id: d.id, ...d.data() }));
 }
-export const registrarPeso = (alunoId, { data, kg }) => addDoc(collection(db, ...caminho("diarios", alunoId), "pesos"), { data, kg });
+export const registrarPeso = (alunoId, { data, kg }) => registrando(addDoc(collection(db, ...caminho("diarios", alunoId), "pesos"), { data, kg }), "peso");
 
-export const fazerCheckin = ({ id, ...dados }) => setDoc(doc(db, ...caminho("checkinsAluno"), id), { ...dados, criadoEm: serverTimestamp() });
+export const fazerCheckin = ({ id, ...dados }) => registrando(setDoc(doc(db, ...caminho("checkinsAluno"), id), { ...dados, criadoEm: serverTimestamp() }), "checkin", { colecao: "aulas", id: idAula(dados.turmaId, dados.data) });
 export const meusCheckins = (alunoId, cb, erro) => onSnapshot(query(collection(db, ...caminho("checkinsAluno")), where("alunoId", "==", alunoId)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), erro);
 // Quem participou de uma aula (espelho do painel, últimos 30 dias).
 export async function presentesDaAula(turmaId, data) {
@@ -90,13 +102,13 @@ export async function presentesDaAula(turmaId, data) {
 
 /* ---------- Eventos: o pedido de inscrição (entrar ou sair) que o painel junta nos inscritos ---------- */
 export const ouvirInscricoes = (alunoId, cb, erro) => onSnapshot(query(collection(db, ...caminho("inscricoesAluno")), where("alunoId", "==", alunoId)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), erro);
-export const pedirInscricao = ({ alunoId, eventoId, quer, acompanhantes }) =>
-  setDoc(doc(db, ...caminho("inscricoesAluno"), `${alunoId}_${eventoId}`), { alunoId, eventoId, quer, acompanhantes, criadoEm: serverTimestamp() });
+export const pedirInscricao = ({ alunoId, eventoId, quer, acompanhantes }) => registrando(
+  setDoc(doc(db, ...caminho("inscricoesAluno"), `${alunoId}_${eventoId}`), { alunoId, eventoId, quer, acompanhantes, criadoEm: serverTimestamp() }), "inscricao", { colecao: "eventos", id: eventoId });
 
 /* ---------- Pagamentos: o "já paguei" que o painel junta na mensalidade (a recepção confere e dá baixa) ---------- */
 export const ouvirAvisosPagamento = (alunoId, cb, erro) => onSnapshot(query(collection(db, ...caminho("pagamentosAluno")), where("alunoId", "==", alunoId)), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), erro);
-export const avisarPagamento = ({ alunoId, mensalidadeId }) =>
-  setDoc(doc(db, ...caminho("pagamentosAluno"), `${alunoId}_${mensalidadeId}`), { alunoId, mensalidadeId, criadoEm: serverTimestamp() });
+export const avisarPagamento = ({ alunoId, mensalidadeId }) => registrando(
+  setDoc(doc(db, ...caminho("pagamentosAluno"), `${alunoId}_${mensalidadeId}`), { alunoId, mensalidadeId, criadoEm: serverTimestamp() }), "pagamento", { colecao: "mensalidades", id: mensalidadeId });
 
 /* ---------- Academia do aluno (BJJ Core): para saber se está ativa ---------- */
 export async function lerAcademia(id) {

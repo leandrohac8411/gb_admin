@@ -1,6 +1,7 @@
 // Liga o store ao banco (etapa 2). O store.salvar() de sempre passa a gravar no Firestore só o que mudou.
 // Nada é gravado antes da 1ª leitura do banco: sem ela, o fictício recém-gerado sobrescreveria tudo.
 import { deDocs, diferencas, canonico } from "./baldes.js";
+import { itensDoSalvar } from "./auditoria.js";
 
 const LIMITE_DOC = 900_000; // o Firestore aceita até 1 MiB por documento
 
@@ -14,7 +15,8 @@ const mapaRostos = rostos => new Map((rostos || []).map(r => [r.id, {
   descritores: ["d0", "d1", "d2"].map(k => r[k]).filter(Array.isArray), mini: r.mini || null, consentimento: r.consentimento
 }]));
 
-export function ligarStoreAoBanco(store, { gravar, avisar, usuario }) {
+// registrar(itens): auditoria do que a pessoa mudou; salvar({ sistema: true }) é gravação automática e não registra.
+export function ligarStoreAoBanco(store, { gravar, avisar, usuario, registrar = null }) {
   store.base = null;
   let atual = null, rostosSig = "";
   const ctl = {
@@ -32,8 +34,9 @@ export function ligarStoreAoBanco(store, { gravar, avisar, usuario }) {
       return assinatura(deDocs(docs).base, assinaturaRostos(rostos)) !== atual;
     }
   };
-  store.salvar = () => {
+  store.salvar = (opcoes = {}) => {
     if (!store.base) return false;
+    const antes = store.base;
     const existentes = new Set(Object.keys(store.base.itens));
     const { escritas, base } = diferencas(store.base, store.dados, Date.now, store.novoId);
     if (!escritas.length) return true;
@@ -42,6 +45,10 @@ export function ligarStoreAoBanco(store, { gravar, avisar, usuario }) {
     store.base = base;
     atual = assinatura(base, rostosSig);
     store.gravando = gravar(escritas, existentes);
+    if (registrar && !opcoes?.sistema) {
+      try { const itens = itensDoSalvar(antes, escritas, store.dados); if (itens.length) registrar(itens); }
+      catch (e) { console.error(e); }
+    }
     return true;
   };
   return ctl;

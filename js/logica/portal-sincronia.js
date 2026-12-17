@@ -92,7 +92,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
   const juntarInscricoes = pedidos => (filaInscricoes = filaInscricoes.catch(() => {}).then(async () => {
     if (!pedidos?.length) return false;
     const r = juntarInscricoesAluno(store.dados.eventos || [], pedidos, { alunos: store.dados.alunos || [], hoje });
-    const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+    const ok = !r.mudou || (store.salvar({ sistema: true }) !== false && (await store.gravando) !== false);
     if (ok) await nuvem.apagarInscricoesAluno(r.apagar);
     return r.mudou;
   }));
@@ -102,7 +102,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
   const juntarAvisos = pedidos => (filaAvisos = filaAvisos.catch(() => {}).then(async () => {
     if (!pedidos?.length) return false;
     const r = juntarAvisosPagamento(store.dados.mensalidades || [], pedidos);
-    const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+    const ok = !r.mudou || (store.salvar({ sistema: true }) !== false && (await store.gravando) !== false);
     if (ok) await nuvem.apagarAvisosPagamento(r.apagar);
     return r.mudou;
   }));
@@ -117,7 +117,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       : tipo === "participacao" ? juntarParticipacaoProfessor(store.dados, pedidos, hoje)
       : tipo === "avaliacao" ? juntarAvaliacoesAula(store.dados, pedidos, hoje)
       : juntarPresencasProfessor(store.dados, pedidos, p => store.novoId(p), hoje);
-    const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+    const ok = !r.mudou || (store.salvar({ sistema: true }) !== false && (await store.gravando) !== false);
     if (ok && r.apagar.length) await (tipo === "trocas" ? nuvem.apagarTrocas(r.apagar) : tipo === "eventos" ? nuvem.apagarEventosProfessor(r.apagar) : tipo === "participacao" ? nuvem.apagarParticipacoesProfessor(r.apagar) : tipo === "avaliacao" ? nuvem.apagarAvaliacoesAula(r.apagar) : nuvem.apagarPresencasProfessor(r.apagar));
     return r.mudou;
   }));
@@ -146,7 +146,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       return nuvem.ouvirPedidosBot(lista => (fila = fila.catch(() => {}).then(async () => {
         if (!lista?.length) return;
         const r = juntarPedidosBot(store.dados, lista, p => store.novoId(p), hoje);
-        const ok = !r.mudou || (store.salvar() !== false && (await store.gravando) !== false);
+        const ok = !r.mudou || (store.salvar({ sistema: true }) !== false && (await store.gravando) !== false);
         if (ok && r.apagar.length) await nuvem.apagarPedidosBot(r.apagar);
         if (r.mudou) aoMudar?.();
       })).catch(e => console.error(e)));
@@ -156,7 +156,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       let fila = Promise.resolve();
       return nuvem.ouvirAvaliacoesKids(lista => (fila = fila.catch(() => {}).then(async () => {
         if (!juntarAvaliacoesKids(store.dados, lista).mudou) return;
-        if (store.salvar() !== false && (await store.gravando) !== false) aoMudar?.();
+        if (store.salvar({ sistema: true }) !== false && (await store.gravando) !== false) aoMudar?.();
       })).catch(e => console.error(e)));
     },
     // Painel aberto: recebe as inscrições na hora. Devolve a função que para de ouvir.
@@ -177,7 +177,7 @@ export function criarSincroniaPortal({ store, nuvem, hoje, academiaId }) {
       if (novos.length) {
         store.dados.checkins.push(...novos);
         // Só apaga os pendentes depois que o banco confirmou; senão eles ficam para a próxima abertura.
-        gravou = store.salvar() !== false && (await store.gravando) !== false;
+        gravou = store.salvar({ sistema: true }) !== false && (await store.gravando) !== false;
       }
       if (gravou && apagar.length) await nuvem.apagarCheckinsAluno(apagar);
       });

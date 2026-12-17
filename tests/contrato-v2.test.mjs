@@ -71,10 +71,10 @@ const TEXTO_V1 = (await import("data:text/javascript;base64," + Buffer.from(v1).
 import { readFileSync } from "node:fs";
 test("folha do contrato: atualiza o modelo antigo, mostra o que falta e não envia incompleto", () => {
   const f = readFileSync("js/telas/contrato-folha.js", "utf8");
-  assert.ok(f.includes('if (store.modo === "painel" && atualizarContratoPadrao(d.modelosDoc)) store.salvar();'));
+  assert.ok(f.includes('if (store.modo === "painel" && atualizarContratoPadrao(d.modelosDoc)) store.salvar({ sistema: true });'));
   assert.ok(f.includes('const faltam = assinado ? [] : camposQueFaltam(texto);'));
   assert.ok(f.includes('<div class="ct-faltam"'));
   assert.ok(f.includes('if (faltam.length) { toast(`Complete antes de enviar: ${faltam[0]}`); return; }'));
   const ad = readFileSync("js/telas/admin.js", "utf8");
-  assert.ok(ad.includes('if (tipo.colecao === "modelosDoc" && atualizarContratoPadrao(d.modelosDoc)) store.salvar();'));
+  assert.ok(ad.includes('if (tipo.colecao === "modelosDoc" && atualizarContratoPadrao(d.modelosDoc)) store.salvar({ sistema: true });'));
 });

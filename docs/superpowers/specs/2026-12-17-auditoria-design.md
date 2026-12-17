@@ -165,3 +165,10 @@ ações de portal ≈ 200/dia. Total bem abaixo de 1 mil gravações/dia.
   para gravar/ler, `js/telas/auditoria.js` para a tela).
 - Lista exata de campos internos ignorados na comparação.
 - Formato da frase de cada tipo de ação, desde que leia como gente.
+
+## Mudança (17/12/2026, depois da entrega)
+
+O dono pediu que a auditoria fique **só com o dono do BJJ Core** (superadmin), e não com o dono/administrador
+de cada academia. A regra passou a `read: superadmin()` e `delete: superadmin()` (180 dias); o item "Auditoria"
+some do menu de quem não é o dono do BJJ Core; no Painel do dono, cada academia ganhou o botão "Auditoria",
+que entra no suporte direto na tela.

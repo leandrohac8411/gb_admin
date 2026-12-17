@@ -506,7 +506,7 @@ service cloud.firestore {
         && request.resource.data.criadoEm == request.time;
     }
     // Auditoria: quem entrou e quem mexeu no quê. Cada um só acrescenta em nome próprio, com a hora do servidor;
-    // ninguém altera; só o dono lê e só ele limpa o que passou de 180 dias.
+    // ninguém altera; só o dono do BJJ Core lê e só ele limpa o que passou de 180 dias.
     function auditoriaOk(d) {
       return d.keys().hasOnly(['em', 'uid', 'nome', 'papel', 'perfil', 'app', 'tipo', 'acao', 'alvo', 'itens', 'pessoaId'])
         && d.uid == request.auth.uid
@@ -518,9 +518,9 @@ service cloud.firestore {
         && (!('itens' in d) || (d.itens is list && d.itens.size() <= 20));
     }
     match /academias/{a}/auditoria/{id} {
-      allow read: if dono(a) || superadmin();
+      allow read: if superadmin();
       allow update: if false;
-      allow delete: if (dono(a) || superadmin()) && resource.data.em < request.time - duration.value(180, 'd');
+      allow delete: if superadmin() && resource.data.em < request.time - duration.value(180, 'd');
       allow create: if (membro(a) || superadmin() || professorDa(a) || alunoDa(a)) && auditoriaOk(request.resource.data);
     }
     // Assunto extra e plano do dia da aula, escritos pelo professor.

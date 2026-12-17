@@ -72,6 +72,7 @@ export async function montarBjjcore(el, { nuvem, gerarDados, sair, entrarSuporte
         <td><b>${l.ativos}</b> de ${l.limite || "—"} ${pillLimite(l)}</td>
         <td>${pillStatus(l.status)}</td><td>${esc(l.criadaEm.split("-").reverse().join("/"))}</td>
         <td class="num bc-linha-acoes"><button class="btn sec peq" data-suporte="${esc(l.id)}">Entrar para suporte</button>
+          <button class="btn sec peq" data-auditoria="${esc(l.id)}">Auditoria</button>
           <button class="btn sec peq" data-plano="${esc(l.id)}">Plano</button>
           <button class="btn sec peq" data-status="${esc(l.id)}">${l.status === "ativa" ? "Suspender" : "Reativar"}</button></td></tr>`).join("")}</tbody></table>`
       : '<div class="vazio">Nenhuma academia ainda. Comece por "Nova academia" (ou pela migração da GB Sobradinho, abaixo).</div>'}</div>
@@ -81,6 +82,8 @@ export async function montarBjjcore(el, { nuvem, gerarDados, sair, entrarSuporte
   $("#bc-sair").onclick = sair;
   $("#bc-minha")?.addEventListener("click", irParaMinhaAcademia);
   el.querySelectorAll("[data-suporte]").forEach(b => b.onclick = () => entrarSuporte(b.dataset.suporte));
+  // Auditoria da academia: entra no suporte direto na tela (só o dono do BJJ Core a vê).
+  el.querySelectorAll("[data-auditoria]").forEach(b => b.onclick = () => entrarSuporte(b.dataset.auditoria, "auditoria"));
   el.querySelectorAll("[data-status]").forEach(b => b.onclick = async () => {
     const { academia: a } = lista.find(x => x.academia.id === b.dataset.status);
     const suspender = a.status === "ativa";

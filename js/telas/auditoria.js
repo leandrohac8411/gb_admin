@@ -1,4 +1,4 @@
-// Auditoria (só o dono): quem entrou, o que fez nos portais e quem editou ou excluiu o quê no painel.
+// Auditoria (só o dono do BJJ Core, dentro de cada academia): quem entrou, o que fez nos portais e quem editou ou excluiu o quê no painel.
 // Lê academias/{a}/auditoria (a regra só deixa o dono); as pendências dos professores vêm dos dados do painel.
 import { esc, abrirFolha } from "../ui/util.js";
 import { cabecalho } from "./comum.js";
@@ -167,8 +167,8 @@ export default {
   titulo: "Auditoria",
   montar(el, _params, ctx) {
     const { store } = ctx, d = store.dados, agora = Date.now();
-    const dono = store.membro?.papel === "dono" || store.superadmin || store.modo === "demo" || !!ctx.auditoria;
-    if (!dono) { el.innerHTML = `${cabecalho("Auditoria")}<section class="card"><p class="muted" style="margin:0">Só o dono da academia vê a auditoria.</p></section>`; return; }
+    const dono = store.superadmin || store.modo === "demo" || !!ctx.auditoria;
+    if (!dono) { el.innerHTML = `${cabecalho("Auditoria")}<section class="card"><p class="muted" style="margin:0">Só o dono do BJJ Core vê a auditoria.</p></section>`; return; }
     // Fora do banco (demonstração) não há o que ler.
     if (estado.eventos === null && !ctx.auditoria && store.modo !== "painel") { estado.eventos = []; estado.fim = true; }
     // Voltou para a tela depois de um tempo: lê de novo (o que aconteceu enquanto isso aparece).

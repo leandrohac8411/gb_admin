@@ -18,6 +18,7 @@ import { vigiarInatividade } from "../logica/inatividade.js";
 import { criarSincroniaPortal } from "../logica/portal-sincronia.js";
 import { mensalidadesQueFaltam } from "../logica/lancamento.js";
 import { emLotes, deveRegistrarEntrada } from "../logica/auditoria.js";
+import { MENU } from "../menu.js";
 import { montarLogin } from "./login.js";
 import dashboard from "./dashboard.js";
 import alunos from "./alunos.js";
@@ -130,7 +131,7 @@ async function entrarNaAcademia(fb, usuario) {
 const CHAVE_MODO = "bjjcore:modo";
 const modoBjjcore = () => { try { return sessionStorage.getItem(CHAVE_MODO) || ""; } catch { return ""; } };
 const definirModoBjjcore = m => { try { if (m) sessionStorage.setItem(CHAVE_MODO, m); else sessionStorage.removeItem(CHAVE_MODO); } catch { /* segue */ } };
-const irPara = m => { definirModoBjjcore(m); location.hash = ""; location.reload(); };
+const irPara = (m, rota = "") => { definirModoBjjcore(m); location.hash = rota; location.reload(); };
 
 // Painel do dono do BJJ Core: academias, planos, suspender/reativar, academia nova e suporte.
 async function abrirBjjcore(fb, usuario, { membro, academia }) {
@@ -141,7 +142,7 @@ async function abrirBjjcore(fb, usuario, { membro, academia }) {
   await montarBjjcore(elLogin, {
     nuvem, gerarDados,
     sair: () => { definirModoBjjcore(""); fb.sairELimpar(); },
-    entrarSuporte: id => irPara(`suporte:${id}`),
+    entrarSuporte: (id, rota = "") => irPara(`suporte:${id}`, rota),
     // A academia do próprio dono do BJJ Core (a GB Sobradinho), se ele for membro de uma ativa.
     irParaMinhaAcademia: membro && academia?.status === "ativa" ? () => irPara("") : null,
     // Migração da GB Sobradinho (raiz do banco → academias/gb-sobradinho); some quando não há mais nada antigo.
@@ -294,7 +295,9 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   definirPermissoes(() => {
     const d = store.dados, permitidas = telasPermitidas({ usuarios: d.usuarios, perfis: d.perfis, email: usuario.email, papel: membro?.papel, superadmin });
     const perfil = d.perfis?.find(p => p.id === perfilDoEmail(d.usuarios, usuario.email));
-    return { permitidas, papel: membro?.papel === "dono" ? "Administrador" : superadmin ? "BJJ Core" : perfil?.nome || "Equipe" };
+    // Auditoria: só o dono do BJJ Core (o dono da academia e a equipe não veem).
+    const semAuditoria = s => new Set([...(s || MENU.flatMap(g => g.itens.map(i => i.rota)))].filter(r => r !== "auditoria"));
+    return { permitidas: superadmin ? permitidas : semAuditoria(permitidas), papel: membro?.papel === "dono" ? "Administrador" : superadmin ? "BJJ Core" : perfil?.nome || "Equipe" };
   });
   definirStore(store);
   quandoRestaurar(async () => {

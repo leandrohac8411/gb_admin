@@ -5,14 +5,14 @@ import { readFileSync } from "node:fs";
 const regras = readFileSync("firestore.rules", "utf8");
 const bloco = (regras.match(/match \/academias\/\{a\}\/auditoria\/\{id\} \{[\s\S]*?\n    \}/) || [""])[0];
 
-test("auditoria: só o dono lê, ninguém altera", () => {
+test("auditoria: só o dono do BJJ Core lê, ninguém altera", () => {
   assert.ok(bloco, "bloco da auditoria");
-  assert.match(bloco, /allow read: if dono\(a\) \|\| superadmin\(\);/);
+  assert.match(bloco, /allow read: if superadmin\(\);/);
   assert.match(bloco, /allow update: if false;/);
 });
 
-test("auditoria: dono apaga só depois de 180 dias", () => {
-  assert.match(bloco, /allow delete: if \(dono\(a\) \|\| superadmin\(\)\) && resource\.data\.em < request\.time - duration\.value\(180, 'd'\);/);
+test("auditoria: dono do BJJ Core apaga só depois de 180 dias", () => {
+  assert.match(bloco, /allow delete: if superadmin\(\) && resource\.data\.em < request\.time - duration\.value\(180, 'd'\);/);
 });
 
 test("auditoria: cada um grava só em nome próprio, com hora do servidor", () => {

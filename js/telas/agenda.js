@@ -3,6 +3,7 @@ import { esc, abrirFolha, perguntar, toast, horaTexto } from "../ui/util.js";
 import { hojeISO, segundaDaSemana, somarDias } from "../logica/datas.js";
 import { semanaDoCiclo, aulaPadrao } from "../logica/ciclo.js";
 import { icone } from "../menu.js";
+import { choqueDeHorario } from "../logica/turmas-horario.js";
 import { cabecalho, nomeProfessor, DIAS_CURTOS, DIAS_LONGOS } from "./comum.js";
 import { publicoKids } from "../dados-ficticios.js";
 import { temaDaAula, diaDeReferencia } from "../logica/tema.js";
@@ -58,7 +59,8 @@ function abrirFormTurma(store, turma, aoSalvar) {
       const falha = !/^\d{2}:\d{2}$/.test(horario) ? "Escolha o horário."
         : !programa ? "Marque GB1, GB2 (ou os dois) ou Kids."
         : kids && !(Number.isInteger(imin) && Number.isInteger(imax) && imin >= 3 && imax <= 17 && imin <= imax) ? "Idades entre 3 e 17 anos, mínima menor ou igual à máxima."
-        : d.turmas.some(x => x !== turma && x.diaSemana === diaSemana && x.horario === horario) ? "Já existe uma turma nesse dia e horário." : "";
+        : choqueDeHorario(d.turmas, { diaSemana, horario, categoria: kids ? "kids" : "adulto", idadeMin: imin, idadeMax: imax }, turma)
+          ? "Já existe uma turma nesse dia e horário. Só turmas Kids de idades diferentes podem dividir o horário." : "";
       if (falha) { erro.textContent = falha; erro.hidden = false; return; }
       const campos = { diaSemana, horario, programa, professorId: el.querySelector("#t-prof").value, modeloAulaId: el.querySelector("#t-modelo").value || undefined, categoria: kids ? "kids" : "adulto", livre: el.querySelector("#t-livre").checked || undefined,
         ...(kids ? { idadeMin: imin, idadeMax: imax, publico: publicoKids(imin, imax) } : { idadeMin: undefined, idadeMax: undefined, publico: undefined }) };
@@ -109,8 +111,9 @@ export default {
         <div class="ga-canto"></div>
         ${dias.map(({ i, data }) => `<div class="ga-dia${data === hoje ? " hoje" : ""}"><b>${DIAS_CURTOS[i]} ${data.slice(8)}/${data.slice(5, 7)}</b>${ab(data) ? `<small>Aula ${ab(data)}</small>` : ""}</div>`).join("")}
         ${horarios.map(h => `<div class="ga-hora">${horaTexto(h)}</div>` + dias.map(({ i, data }) => {
-          const t = visiveis.find(x => x.diaSemana === i && x.horario === h);
-          return t ? cartao(t, data, false) : `<div class="ga-vazio${data === hoje ? " hoje" : ""}"></div>`;
+          const ts = visiveis.filter(x => x.diaSemana === i && x.horario === h);
+          return ts.length > 1 ? `<div class="ga-juntas">${ts.map(t => cartao(t, data, false)).join("")}</div>`
+            : ts.length ? cartao(ts[0], data, false) : `<div class="ga-vazio${data === hoje ? " hoje" : ""}"></div>`;
         }).join("")).join("")}
       </div>
       <div class="semana lista-agenda">${dias.map(({ i, data }) => {

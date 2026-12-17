@@ -1371,3 +1371,4 @@ input.input::-webkit-date-and-time-value{text-align:left;margin:0}
   .aud-linha .pill{margin-left:56px}
   .aud-sit{flex-basis:100%;text-align:left}
 }
+.ga-juntas{display:flex;flex-direction:column;gap:6px;min-width:0}

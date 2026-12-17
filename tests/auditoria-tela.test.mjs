@@ -6,7 +6,7 @@ import { MODULOS } from "../js/dados-extras.js";
 import { linhasDoMovimento } from "../js/telas/auditoria.js";
 
 test("menu tem Auditoria, mas ela não é módulo de perfil", () => {
-  assert.match(readFileSync("js/menu.js", "utf8"), /item\("auditoria", "Auditoria"\)/);
+  assert.doesNotMatch(readFileSync("js/menu.js", "utf8"), /item\("auditoria"/);
   assert.ok(!MODULOS.some(([id]) => id === "auditoria"));
   assert.match(readFileSync("js/telas/index.js", "utf8"), /auditoria,/);
 });
@@ -33,9 +33,9 @@ test("movimento: filtra por tipo e período e escreve em frases", () => {
   assert.equal(linhasDoMovimento(ev, { tipo: "portais", periodo: "30", pessoa: "" }, agora).length, 2);
 });
 
-test("menu: auditoria só para o dono do BJJ Core; atalho no Painel do dono", () => {
+test("auditoria fora do menu da academia; só pelo botão do Painel do dono", () => {
   const idx = readFileSync("js/telas/index.js", "utf8");
-  assert.match(idx, /permitidas: superadmin \? permitidas : semAuditoria\(permitidas\)/);
+  assert.doesNotMatch(idx, /semAuditoria/);
   assert.match(idx, /entrarSuporte: \(id, rota = ""\) => irPara\(`suporte:\$\{id\}`, rota\)/);
   const bc = readFileSync("js/telas/bjjcore.js", "utf8");
   assert.match(bc, /data-auditoria="\$\{esc\(l\.id\)\}"/);

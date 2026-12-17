@@ -172,3 +172,5 @@ O dono pediu que a auditoria fique **só com o dono do BJJ Core** (superadmin), 
 de cada academia. A regra passou a `read: superadmin()` e `delete: superadmin()` (180 dias); o item "Auditoria"
 some do menu de quem não é o dono do BJJ Core; no Painel do dono, cada academia ganhou o botão "Auditoria",
 que entra no suporte direto na tela.
+Depois, a pedido do dono, a "Auditoria" saiu de vez do menu lateral da academia (nem o dono do BJJ Core a vê
+ali): ela abre só pelo botão "Auditoria" de cada academia no Painel do dono.

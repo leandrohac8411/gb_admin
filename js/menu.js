@@ -44,7 +44,7 @@ export const MENU = [
   { grupo: "Operação", itens: [item("financeiro", "Financeiro", true), item("planos", "Planos"),
     item("contratos", "Contratos"), item("prospects", "Prospects"), item("comunicacao", "Comunicação"), item("relatorios", "Relatórios")] },
   { grupo: "Administração", itens: [item("documentos", "Modelos de documentos"), item("mensagens", "Modelos de mensagens"),
-    item("permissoes", "Permissões"), item("auditoria", "Auditoria"), item("config", "Configurações")] }
+    item("permissoes", "Permissões"), item("config", "Configurações")] }
 ];
 
 export const icone = nome => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ""}</svg>`;

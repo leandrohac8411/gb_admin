@@ -18,7 +18,6 @@ import { vigiarInatividade } from "../logica/inatividade.js";
 import { criarSincroniaPortal } from "../logica/portal-sincronia.js";
 import { mensalidadesQueFaltam } from "../logica/lancamento.js";
 import { emLotes, deveRegistrarEntrada } from "../logica/auditoria.js";
-import { MENU } from "../menu.js";
 import { montarLogin } from "./login.js";
 import dashboard from "./dashboard.js";
 import alunos from "./alunos.js";
@@ -295,9 +294,7 @@ async function abrirPainelLogado(fb, usuario, { academia, membro, suporte = fals
   definirPermissoes(() => {
     const d = store.dados, permitidas = telasPermitidas({ usuarios: d.usuarios, perfis: d.perfis, email: usuario.email, papel: membro?.papel, superadmin });
     const perfil = d.perfis?.find(p => p.id === perfilDoEmail(d.usuarios, usuario.email));
-    // Auditoria: só o dono do BJJ Core (o dono da academia e a equipe não veem).
-    const semAuditoria = s => new Set([...(s || MENU.flatMap(g => g.itens.map(i => i.rota)))].filter(r => r !== "auditoria"));
-    return { permitidas: superadmin ? permitidas : semAuditoria(permitidas), papel: membro?.papel === "dono" ? "Administrador" : superadmin ? "BJJ Core" : perfil?.nome || "Equipe" };
+    return { permitidas, papel: membro?.papel === "dono" ? "Administrador" : superadmin ? "BJJ Core" : perfil?.nome || "Equipe" };
   });
   definirStore(store);
   quandoRestaurar(async () => {

@@ -181,7 +181,7 @@ function fluxoDeCaixa(el, ctx, comp, hoje, kpi) {
   const meses = [somarMeses(comp, -2), somarMeses(comp, -1), comp].map(c => ({ c, ...fluxoDoMes(d, c) }));
   const max = Math.max(1, ...meses.flatMap(m => [m.entradas, m.saidas]));
   const despesas = d.despesas.filter(x => x.data.startsWith(comp)).sort((a, b) => a.data.localeCompare(b.data));
-  return `<div class="kpis">
+  return `<div class="kpis lista-m">
       ${kpi("Entradas", reais(f.entradas), "mensalidades pagas no mês", "destaque")}
       ${kpi("Saídas", reais(f.saidas), `${despesas.length} despesas`)}
       ${kpi("Saldo do mês", reais(f.saldo), f.saldo >= 0 ? "sobrou no caixa" : "faltou no caixa", f.saldo < 0 ? "ruim" : "")}
@@ -226,7 +226,7 @@ function professoresDoMes(ctx, comp, hoje, kpi) {
       <b class="fc-total">${reais(p.total)}</b></summary>
       <div class="fc-aulas">${dadas.filter(a => a.professorId === p.professorId).map(linha).join("")}</div></details>`;
   const semValor = r.professores.filter(p => p.semValor);
-  return `<div class="kpis">
+  return `<div class="kpis lista-m">
       ${kpi("Total a pagar", reais(r.total), `${r.professores.length} professor${r.professores.length === 1 ? "" : "es"}`, "destaque")}
       ${kpi("Aulas dadas", String(dadas.length), "com presença ou contadas")}
       ${kpi("Sem alunos", String(vazias.length), "não entram na conta")}
@@ -266,7 +266,7 @@ function ligarProfessores(el, ctx, comp, hoje) {
 // Notas fiscais: as pagas no mês (pela data do pagamento), com o tomador, o CPF e a descrição pronta.
 function notasFiscais(d, comp, kpi) {
   const linhas = notasDoMes(d, comp), r = resumoDasNotas(linhas);
-  return `<div class="kpis">
+  return `<div class="kpis lista-m">
       ${kpi("A emitir", String(r.aEmitir), `${reais(r.valorAEmitir)} em notas`, r.aEmitir ? "destaque" : "")}
       ${kpi("Emitidas", String(r.emitidas), `de ${linhas.length} pagamentos no mês`)}
       ${kpi("Sem CPF", String(r.semCpf), r.semCpf ? "cadastre na ficha antes de emitir" : "todos com CPF", r.semCpf ? "ruim" : "")}
@@ -337,7 +337,7 @@ export default {
     const { store } = ctx, d = store.dados, hoje = hojeISO();
     if (!estado.comp) estado.comp = hoje.slice(0, 7);
     const comp = estado.comp;
-    const kpi = (rotulo, valor, sub, classe = "") => `<div class="kpi ${classe}"><div class="kpi-top"><span>${rotulo}</span></div><b>${valor}</b><small>${sub}</small></div>`;
+    const kpi = (rotulo, valor, sub, classe = "") => `<div class="kpi ${classe}"><div class="kpi-top"><span>${rotulo}</span></div><b${String(valor).length > 6 ? ' class="longo"' : ""}>${String(valor).replace(/^R\$\s?/, '<span class="moeda">R$</span>')}</b><small>${sub}</small></div>`;
     const seletorMes = `<div class="card seletor-mes">
         <div class="sm-mes"><button class="btn sec peq" id="ant" aria-label="Mês anterior">‹</button>
           <div class="sm-nome"><b>${competenciaTexto(comp)}</b>${comp !== hoje.slice(0, 7) ? `<button class="link" id="atual">Voltar ao mês atual</button>` : ""}</div>
@@ -390,7 +390,7 @@ export default {
     el.innerHTML = cabecalho("Financeiro", "Mensalidades e recebimentos (valores fictícios).", `<button class="btn" id="lancar">${icone("financeiro")}Novo lançamento</button>`) +
       seletorMes + abasCategoria(d) +
       `<div class="resumo-fin">
-        <div class="kpis">
+        <div class="kpis lista-m">
           ${kpi("Previsto", reais(r.previsto), `${doMes.length} mensalidades`)}
           ${kpi("Recebido", reais(r.recebido), `das mensalidades de ${competenciaTexto(comp).split(" ")[0].toLowerCase()}`, "destaque")}
           ${kpi("Pendente", reais(r.pendente), "a vencer")}
@@ -403,14 +403,14 @@ export default {
         </div>
       </div>
       <div class="card">
-        <div class="chips seg seg2" id="filtros" style="margin-bottom:10px">${["Todos", "Pago", "Pendente", "Atrasado", "Em atraso (todos os meses)"].map(f => `<button class="chip${estado.filtro === f ? " on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
-        ${visiveis.length ? `<table class="tabela resp"><thead><tr><th>${kids ? "Criança · responsável" : "Aluno"}</th><th>Mês</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th></th></tr></thead><tbody>${visiveis.map(m => {
+        <div class="chips seg seg2" id="filtros" style="margin-bottom:10px">${["Todos", "Pago", "Pendente", "Atrasado", "Em atraso (todos os meses)"].map(f => `<button class="chip${estado.filtro === f ? " on" : ""}" data-f="${f}">${f.startsWith("Em atraso") ? '<span class="longo">Em atraso (todos os meses)</span><span class="curto">Todos os atrasos</span>' : f}</button>`).join("")}</div>
+        ${visiveis.length ? `<table class="tabela resp mens"><thead><tr><th>${kids ? "Criança · responsável" : "Aluno"}</th><th>Mês</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th></th></tr></thead><tbody>${visiveis.map(m => {
           const a = alunos[m.alunoId], s = statusMensalidade(m, hoje);
           const plano = d.planos.find(p => p.id === (m.planoId || a?.plano)), cobre = (Number(m.meses) || 1) > 1 ? ` · cobre ${m.meses} meses` : "";
           const sub = ehTaxaMatricula(m) ? ROTULO_TAXA : a?.categoria === "kids" ? `resp.: ${esc(a.responsavel?.nome || "—")}${cobre}` : `${esc(plano?.nome || a?.plano || "")}${cobre}`;
-          return `<tr><td class="cheia">${a ? `<a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, sub)}</a>` : "—"}</td><td class="${estado.filtro.startsWith("Em atraso") ? "" : "esconde-m"}" data-l="Mês:">${competenciaTexto(m.competencia)}</td>
-            <td data-l="Vence:">${dataLonga(m.vencimento)}</td><td class="num"><b>${reais(m.valor)}</b></td><td>${PILL_STATUS[s]}${m.pagoEm ? `<br><small class="muted">${dataLonga(m.pagoEm)} · ${esc(m.forma || "")}</small>` : m.avisoPago ? `<br><small class="aviso-pago" title="O aluno tocou em 'Já paguei' no portal. Confira no extrato e marque como pago.">Aluno avisou que pagou · ${dataLonga(m.avisoPago)}</small>` : ""}</td>
-            <td class="num">${s === "pago" ? "" : `<button class="btn sec peq" data-pagar="${esc(m.id)}">Marcar pago</button>`}</td></tr>`;
+          return `<tr><td class="m-pessoa cheia">${a ? `<a href="#aluno/${encodeURIComponent(a.id)}">${pessoa(a, sub)}</a>` : "—"}</td><td class="m-mes${estado.filtro.startsWith("Em atraso") ? "" : " esconde-m"}" data-l="Mês:">${competenciaTexto(m.competencia)}</td>
+            <td class="m-vence" data-l="Vence:">${dataLonga(m.vencimento)}</td><td class="m-valor num"><b>${reais(m.valor)}</b></td><td class="m-status">${PILL_STATUS[s]}${m.pagoEm ? `<br><small class="muted">${dataLonga(m.pagoEm)} · ${esc(m.forma || "")}</small>` : m.avisoPago ? `<br><small class="aviso-pago" title="O aluno tocou em 'Já paguei' no portal. Confira no extrato e marque como pago.">Aluno avisou que pagou · ${dataLonga(m.avisoPago)}</small>` : ""}</td>
+            <td class="m-acao num">${s === "pago" ? "" : `<button class="btn sec peq pagar" data-pagar="${esc(m.id)}">Marcar pago</button>`}</td></tr>`;
         }).join("")}</tbody></table>` : `<div class="vazio">Nenhuma mensalidade com esse filtro.</div>`}
         ${cobertos.length && (estado.filtro === "Todos" || estado.filtro === "Pago") ? `<div class="cobertos"><h4>Já pagos por plano de mais meses <small class="muted">${cobertos.length}</small></h4>
           <div class="lista">${cobertos.map(({ alunoId, mensalidade: m }) => { const a = alunos[alunoId], p = d.planos.find(x => x.id === m.planoId);

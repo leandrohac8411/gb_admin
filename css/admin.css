@@ -143,7 +143,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 .kpi .kpi-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--muted2)}
 .kpi .kpi-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--fg)}
 .kpi .kpi-ic .ic{width:18px;height:18px}
-.kpi b{font-size:clamp(22px,1.9vw,28px);font-weight:800;letter-spacing:-.8px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi b{font-size:clamp(22px,1.9vw,28px);font-weight:800;letter-spacing:-.8px;line-height:1.1;white-space:nowrap}
 .kpi small{font-size:11.5px;color:var(--muted)}
 .kpi.destaque{background:var(--red);border-color:var(--red);color:#fff}
 .kpi.destaque .kpi-top,.kpi.destaque small{color:rgba(255,255,255,.82)}
@@ -305,7 +305,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 .dist .trilho i{display:block;height:100%;border-radius:6px;border:1px solid rgba(0,0,0,.08)}
 .aviso{background:var(--red-soft);color:var(--red);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600;margin:0}
 .kpis.kpis2{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
-@media (max-width:599px){.kpi b{font-size:23px}}
+
 /* Celular: 2 cartões por linha; se sobrar um sozinho embaixo, ele ocupa a linha toda. */
 @media (max-width:699px){.kpis,.kpis.kpis2{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis>:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}
 
@@ -1372,3 +1372,31 @@ input.input::-webkit-date-and-time-value{text-align:left;margin:0}
   .aud-sit{flex-basis:100%;text-align:left}
 }
 .ga-juntas{display:flex;flex-direction:column;gap:6px;min-width:0}
+
+/* Cartões do resumo: o valor encolhe com o cartão (nunca corta com reticências). */
+.kpi{container-type:inline-size}
+.kpi b.longo{font-size:clamp(14px,13cqi,36px);letter-spacing:-.04em}
+/* Mensalidade no celular: nome e status em cima, mês/vencimento e valor no meio, botão no fim. */
+@media (max-width:640px){
+  .tabela.resp.mens tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pessoa pessoa" "mes valor" "vence status" "acao acao";gap:4px 12px;align-items:center;padding:14px 0}
+  .tabela.resp.mens td{width:auto}
+  .tabela.resp.mens .m-pessoa{grid-area:pessoa;min-width:0;margin-bottom:4px}
+  .tabela.resp.mens .m-status{grid-area:status;text-align:right}
+  .tabela.resp.mens .m-mes{grid-area:mes;font-size:13px}
+  .tabela.resp.mens .m-vence{grid-area:vence;font-size:13px}
+  .tabela.resp.mens .m-mes.esconde-m+.m-vence{grid-area:mes}
+  .tabela.resp.mens .m-valor{grid-area:valor;text-align:right;font-size:17px}
+  .tabela.resp.mens .m-acao{grid-area:acao;text-align:left}
+  .tabela.resp.mens .m-acao:empty{display:none}
+  .tabela.resp.mens .m-acao .btn{width:100%;justify-content:center;margin-top:4px}
+}
+/* "Marcar pago": o mesmo verde do selo Pago. */
+.btn.pagar{background:var(--good-soft);color:var(--good);border-color:#bfe6cd}
+.btn.pagar:hover{background:var(--good);color:#fff;border-color:var(--good)}
+.kpi b .moeda{font-size:.55em;font-weight:800;letter-spacing:0;margin-right:.25em;opacity:.75}
+/* Cartões do Financeiro no celular: dois a dois, compactos (sem vazio), número grande e R$ pequeno. */
+@media (max-width:640px){
+  .kpis.lista-m{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpis.lista-m .kpi{min-height:0;padding:14px 14px 15px}
+  .kpis.lista-m .kpi b{font-size:clamp(14px,16cqi,30px);letter-spacing:-.04em}
+}

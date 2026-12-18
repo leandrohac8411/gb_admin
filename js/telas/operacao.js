@@ -22,7 +22,7 @@ import { presencasQueContam } from "../logica/aula-livre.js";
 
 const erroEm = (el, sel, msg) => { const e = el.querySelector(sel); e.textContent = msg; e.hidden = false; };
 const opcoes = (lista, atual) => lista.map(v => Array.isArray(v) ? v : [v, v]).map(([v, t]) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(t)}</option>`).join("");
-const kpi = (rotulo, valor, sub = "", classe = "") => `<div class="kpi ${classe}"><div class="kpi-top"><span>${rotulo}</span></div><b>${valor}</b><small>${sub}</small></div>`;
+const kpi = (rotulo, valor, sub = "", classe = "") => `<div class="kpi ${classe}"><div class="kpi-top"><span>${rotulo}</span></div><b${String(valor).length > 6 ? ' class="longo"' : ""}>${valor}</b><small>${sub}</small></div>`;
 // Com "chave", cada barra vira botão (Relatórios: toque mostra quem são as pessoas).
 const barras = (itens, destaque = -1, attr = "") => {
   const max = Math.max(1, ...itens.map(i => i.n));

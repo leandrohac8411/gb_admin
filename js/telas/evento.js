@@ -18,7 +18,7 @@ import {
 
 const estado = { busca: "", eventoId: null };
 const grauTexto = n => (n ? `${n}º grau` : "sem grau");
-const kpi = (rotulo, valor, sub = "") => `<div class="kpi"><div class="kpi-top"><span>${rotulo}</span></div><b>${valor}</b><small>${sub}</small></div>`;
+const kpi = (rotulo, valor, sub = "") => `<div class="kpi"><div class="kpi-top"><span>${rotulo}</span></div><b${String(valor).length > 6 ? ' class="longo"' : ""}>${valor}</b><small>${sub}</small></div>`;
 const vazio = t => `<div class="vazio">${t}</div>`;
 
 // ---------- Conteúdo por tipo ----------

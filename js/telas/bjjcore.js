@@ -64,7 +64,7 @@ export async function montarBjjcore(el, { nuvem, gerarDados, sair, entrarSuporte
     <div class="kpis">
       <div class="kpi"><div class="kpi-top"><span>Academias ativas</span></div><b>${ativas.length}</b><small>${lista.length - ativas.length} suspensa(s)</small></div>
       <div class="kpi"><div class="kpi-top"><span>Alunos ativos</span></div><b>${ativas.reduce((s, x) => s + x.linha.ativos, 0)}</b><small>somando as academias ativas</small></div>
-      <div class="kpi destaque"><div class="kpi-top"><span>Receita por mês</span></div><b>${reais(ativas.reduce((s, x) => s + (Number(x.linha.plano?.valor) || 0), 0))}</b><small>planos das academias ativas</small></div>
+      <div class="kpi destaque"><div class="kpi-top"><span>Receita por mês</span></div><b class="longo">${reais(ativas.reduce((s, x) => s + (Number(x.linha.plano?.valor) || 0), 0))}</b><small>planos das academias ativas</small></div>
     </div>
     <div class="card">${lista.length ? `<table class="tabela resp"><thead><tr><th>Academia</th><th>Plano</th><th>Alunos ativos</th><th>Status</th><th>Entrada</th><th></th></tr></thead><tbody>${lista.map(({ linha: l }) => `<tr>
         <td class="cheia"><b>${esc(l.nome)}</b><br><small class="muted">${esc(l.cidade)} · ${esc(l.id)}</small></td>
